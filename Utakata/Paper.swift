@@ -45,8 +45,9 @@ struct Paper: UIViewRepresentable {
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
           justify-content:center; box-sizing:border-box; padding:22px 13.5px 16px;
-          font:18px "Hiragino Mincho ProN",serif; color:light-dark(#191919,#efefed);
+          font:18px "Hiragino Mincho ProN",serif; color:#191919;
         }
+        @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; width:63px; min-height:calc(100svh - 38px);
