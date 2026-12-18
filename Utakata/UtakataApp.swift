@@ -1,0 +1,152 @@
+import SwiftUI
+
+@main
+struct UtakataApp: App {
+    var body: some Scene {
+        WindowGroup { Library() }
+    }
+}
+
+enum Page: String, CaseIterable {
+    case featured = "おすすめ", recent = "新着", drafts = "下書き", sequence = "連作"
+}
+
+struct Library: View {
+    @State private var page = Page.featured
+    @State private var contents = false
+    @State private var editing = false
+    @State private var arranging = false
+    @State private var text = ""
+    @State private var title = "潮の町"
+    @State private var drafts = [
+        "洗ひたるコップの底に海のある朝をふたりで遅れて起きる",
+        "洗ひたるグラスの底にまだ海があるから水をそそがずにゐる"
+    ]
+    @State private var order = [6, 7, 8, 9, 10, 11]
+
+    private let poems = [
+        "冬の駅ひとりが海のほうを向きやがてみんなが海のほう向く",
+        "こどもの手ほどの明るさ残しつつ水の底まで沈む手ぶくろ",
+        "ゆうぐれの団地のどこかで卵割る音がしたかと思えば小雨",
+        "母の字のままのわたしの名をつけて春のひかりに傘をひらいた",
+        "雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる",
+        "自転車の籠の底から砂の出る九月の終りを川まで歩く",
+        "遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく",
+        "海沿ひの町に時計を買ひに来て時刻を訊けば波の音する",
+        "きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く",
+        "バス停の名前にのこる造船所ひとり降りれば風ばかり吹く",
+        "まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと",
+        "夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく"
+    ]
+    private let poets = ["水原 澪", "小野 梢", "日野 凪", "佐野 文", "冬野 律", "木下 環"]
+
+    private var verses: [Verse] {
+        switch page {
+        case .drafts:
+            return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
+        case .sequence:
+            return order.enumerated().map { Verse(text: poems[$0.element], caption: String($0.offset + 1)) }
+        case .featured, .recent:
+            let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
+            return ids.map { Verse(text: poems[$0], caption: $0 < 6 ? poets[$0] : poets[0]) }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("目次", systemImage: "line.3.horizontal") { contents = true }
+                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                Spacer()
+                switch page {
+                case .drafts:
+                    Button("別案") { edit(drafts.last ?? "") }
+                case .sequence:
+                    Button("構成") { arranging = true }
+                default:
+                    Button("下書き", systemImage: "square.and.pencil") { page = .drafts }
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 48)
+            .overlay {
+                Text(page == .sequence ? title : page.rawValue)
+                    .font(.custom("HiraMinProN-W3", size: 16))
+                    .tracking(2).lineLimit(1).padding(.horizontal, 72)
+            }
+            Paper(verses: verses)
+        }
+        .tint(.primary)
+        .sheet(isPresented: $contents) {
+            NavigationStack {
+                List {
+                    Section("読む") { links([.featured, .recent]) }
+                    Section("詠む") { links([.drafts, .sequence]) }
+                }
+                .listStyle(.plain)
+                .navigationTitle("目次")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("閉じる") { contents = false } }
+            }
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $editing) {
+            NavigationStack {
+                TextEditor(text: $text)
+                    .font(.custom("HiraMinProN-W3", size: 19))
+                    .lineSpacing(10).padding()
+                    .navigationTitle("別案（終了時に消去）")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消") { editing = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("比較") {
+                                drafts.append(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                                page = .drafts
+                                editing = false
+                            }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+            }
+            .interactiveDismissDisabled()
+        }
+        .sheet(isPresented: $arranging) {
+            NavigationStack {
+                List {
+                    TextField("連作の題", text: $title)
+                    ForEach(order, id: \.self) { id in
+                        Text(poems[id]).font(.custom("HiraMinProN-W3", size: 16))
+                    }
+                    .onMove { order.move(fromOffsets: $0, toOffset: $1) }
+                }
+                .environment(\.editMode, .constant(.active))
+                .navigationTitle("連作の構成")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("通読") { arranging = false } }
+            }
+        }
+    }
+
+    private func links(_ pages: [Page]) -> some View {
+        ForEach(pages, id: \.self) { item in
+            Button {
+                page = item
+                contents = false
+            } label: {
+                HStack {
+                    Text(item.rawValue).font(.custom("HiraMinProN-W3", size: 18))
+                    Spacer()
+                    if page == item { Image(systemName: "checkmark") }
+                }.frame(minHeight: 40)
+            }
+        }
+    }
+
+    private func edit(_ original: String) {
+        text = original
+        editing = true
+    }
+}
