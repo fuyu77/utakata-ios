@@ -1,6 +1,49 @@
 import SwiftUI
 import WebKit
 
+enum AuthorDisplay: String, CaseIterable {
+    case image = "画像のみ", name = "名前のみ", both = "画像と名前", hidden = "非表示"
+}
+
+struct Poet: Equatable {
+    let name: String
+    let avatar: Avatar
+
+    enum Avatar {
+        case sea, hills, sunset, flower, moon, leaf
+
+        var svg: String {
+            let sky: String
+            let motif: String
+            switch self {
+            case .sea:
+                sky = "#b8dbe3"
+                motif = ##"<path fill="#387891" d="M0 12Q5 9 11 12T22 12V22H0Z"/><path fill="white" d="M6 11L12 3V11Z"/>"##
+            case .hills:
+                sky = "#eee2bd"
+                motif = ##"<path fill="#739575" d="M0 18L8 5L22 22H0Z"/><path fill="#395f51" d="M3 22L18 7L22 12V22Z"/>"##
+            case .sunset:
+                sky = "#f6ceb1"
+                motif = ##"<circle fill="#d35b38" cx="14" cy="10" r="6"/><path fill="#9b6266" d="M0 14H22V22H0Z"/>"##
+            case .flower:
+                sky = "#bd7187"
+                motif = ##"<path fill="#ffe4dc" d="M11 9C2 0 1 14 9 11C0 20 14 21 11 13C20 22 21 8 13 11C22 2 8 1 11 9Z"/>"##
+            case .moon:
+                sky = "#343f66"
+                motif = ##"<path fill="#fff1bd" d="M15 4A8 8 0 1 0 18 15A8 8 0 0 1 15 4Z"/>"##
+            case .leaf:
+                sky = "#d4deae"
+                motif = ##"<path fill="#4b7954" d="M4 18Q2 4 18 4Q18 20 4 18L13 9Z"/>"##
+            }
+            return """
+            <svg aria-hidden="true" viewBox="0 0 22 22" width="22" height="22">
+              <rect width="22" height="22" fill="\(sky)"/>\(motif)
+            </svg>
+            """
+        }
+    }
+}
+
 struct Verse: Equatable {
     enum Part: Equatable {
         case text(String)
@@ -16,10 +59,12 @@ struct Verse: Equatable {
 
     let parts: [Part]
     let caption: String?
+    let poet: Poet?
 
-    init(parts: [Part], caption: String? = nil) {
+    init(parts: [Part], caption: String? = nil, poet: Poet? = nil) {
         self.parts = parts
         self.caption = caption
+        self.poet = poet
     }
 
     init(text: String, caption: String) {
@@ -39,7 +84,14 @@ struct Verse: Equatable {
             case .combined(let digits): "<span>\(escape(digits))</span>"
             }
         }.joined()
-        let footer = caption.map { "<footer>\(escape($0))</footer>" } ?? ""
+        let footer: String
+        if let poet {
+            footer = """
+            <footer class="author">\(poet.avatar.svg)<span>\(escape(poet.name))</span></footer>
+            """
+        } else {
+            footer = caption.map { "<footer>\(escape($0))</footer>" } ?? ""
+        }
         return "<article><div>\(body)</div>\(footer)</article>"
     }
 }
@@ -47,14 +99,28 @@ struct Verse: Equatable {
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
 
-    class Coordinator {
+    let authorDisplay: AuthorDisplay
+
+    class Coordinator: NSObject, WKNavigationDelegate {
         var previous: [Verse]?
+        var display: AuthorDisplay?
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            applyDisplay(to: webView)
+        }
+
+        func applyDisplay(to web: WKWebView) {
+            guard let display else { return }
+            web.callAsyncJavaScript("document.body.dataset.author = mode",
+                                    arguments: ["mode": display.rawValue], in: nil, in: .page)
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
+        web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.isDirectionalLockEnabled = true
         web.scrollView.showsHorizontalScrollIndicator = false
@@ -63,7 +129,13 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
-        guard context.coordinator.previous != verses else { return }
+        let changed = context.coordinator.display != authorDisplay
+        context.coordinator.display = authorDisplay
+        if context.coordinator.previous == verses {
+            // 作者表示だけの変更では、読みかけの位置を保つ。
+            if changed { context.coordinator.applyDisplay(to: web) }
+            return
+        }
         context.coordinator.previous = verses
         web.loadHTMLString("""
         <!doctype html>
@@ -86,10 +158,18 @@ struct Paper: UIViewRepresentable {
           font-kerning:none; font-variant-east-asian:full-width;
         }
         rt { font-size:9px }
-        article span { text-combine-upright:all; -webkit-text-combine:horizontal }
-        footer { margin-top:auto; padding-top:20px; font-size:12px; opacity:.72 }
+        article div span { text-combine-upright:all; -webkit-text-combine:horizontal }
+        footer { margin-top:auto; padding-top:20px; font-size:12px }
+        footer:not(.author), .author span { opacity:.72 }
+        .author { display:flex; flex-direction:column; align-items:center; gap:5px }
+        .author svg { border-radius:7px }
+        [data-author="\(AuthorDisplay.hidden.rawValue)"] .author,
+        [data-author="\(AuthorDisplay.name.rawValue)"] .author svg { display:none }
+        [data-author="\(AuthorDisplay.image.rawValue)"] .author span {
+          position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+        }
         </style>
-        <body>\(verses.map(\.html).joined())</body></html>
+        <body data-author="\(authorDisplay.rawValue)">\(verses.map(\.html).joined())</body></html>
         """, baseURL: nil)
     }
 }

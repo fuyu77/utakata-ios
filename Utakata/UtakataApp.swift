@@ -13,7 +13,7 @@ enum Page: String, CaseIterable {
 
 struct Library: View {
     @State private var page = Page.featured
-    @State private var showsPoets = false
+    @State private var authorDisplay = AuthorDisplay.image
     @State private var contents = false
     @State private var editing = false
     @State private var arranging = false
@@ -39,7 +39,14 @@ struct Library: View {
         [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
         [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")],
     ]
-    private let poets = ["水原 澪", "小野 梢", "日野 凪", "佐野 文", "冬野 律", "木下 環"]
+    private let poets = [
+        Poet(name: "水原 澪", avatar: .sea),
+        Poet(name: "小野 梢", avatar: .hills),
+        Poet(name: "日野 凪", avatar: .sunset),
+        Poet(name: "佐野 文", avatar: .flower),
+        Poet(name: "冬野 律", avatar: .moon),
+        Poet(name: "木下 環", avatar: .leaf)
+    ]
 
     private var verses: [Verse] {
         switch page {
@@ -51,7 +58,7 @@ struct Library: View {
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
             return ids.map { id in
                 let poet = id < poets.count ? poets[id] : poets[0]
-                return Verse(parts: poems[id], caption: showsPoets ? poet : nil)
+                return Verse(parts: poems[id], poet: poet)
             }
         }
     }
@@ -79,7 +86,7 @@ struct Library: View {
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 72)
             }
-            Paper(verses: verses)
+            Paper(verses: verses, authorDisplay: authorDisplay)
         }
         .tint(.primary)
         .preferredColorScheme(page == .featured || page == .recent ? .light : nil)
@@ -87,7 +94,11 @@ struct Library: View {
             NavigationStack {
                 List {
                     Section("読む") { links([.featured, .recent]) }
-                    Toggle("作者名を表示", isOn: $showsPoets)
+                    Picker("作者表示", selection: $authorDisplay) {
+                        ForEach(AuthorDisplay.allCases, id: \.self) { option in
+                            Text(option.rawValue)
+                        }
+                    }
                     Section("詠む") { links([.drafts, .sequence]) }
                 }
                 .listStyle(.plain)
