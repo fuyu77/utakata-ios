@@ -206,12 +206,15 @@ struct Paper: UIViewRepresentable {
         .publication, .author { display:flex; flex-direction:column; align-items:center; gap:5px }
         .publication { padding-top:11px }
         .author svg { border-radius:7px }
-        button {
+        .publication button {
+          -webkit-tap-highlight-color:transparent;
+          -webkit-user-select:none; user-select:none;
           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
           width:46px; height:44px; padding:0; border:0; background:none;
           font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
+        .publication button:active svg { transform:scale(.88) }
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         [data-likes="\(LikeDisplay.hidden.rawValue)"] .publication { padding-top:20px }
