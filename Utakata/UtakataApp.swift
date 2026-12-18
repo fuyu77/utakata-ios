@@ -14,6 +14,7 @@ enum Page: String, CaseIterable {
 struct Library: View {
     @State private var page = Page.featured
     @State private var authorDisplay = AuthorDisplay.image
+    @State private var likeDisplay = LikeDisplay.count
     @State private var contents = false
     @State private var editing = false
     @State private var arranging = false
@@ -39,6 +40,7 @@ struct Library: View {
         [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
         [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")],
     ]
+    private let likeCounts = [12, 0, 3, 108, 5, 27, 1, 8, 26, 4, 19, 2]
     private let poets = [
         Poet(name: "水原 澪", avatar: .sea),
         Poet(name: "小野 梢", avatar: .hills),
@@ -58,7 +60,7 @@ struct Library: View {
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
             return ids.map { id in
                 let poet = id < poets.count ? poets[id] : poets[0]
-                return Verse(parts: poems[id], poet: poet)
+                return Verse(parts: poems[id], publication: .init(id: id, poet: poet, likes: likeCounts[id]))
             }
         }
     }
@@ -86,7 +88,7 @@ struct Library: View {
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 72)
             }
-            Paper(verses: verses, authorDisplay: authorDisplay)
+            Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay)
         }
         .tint(.primary)
         .preferredColorScheme(page == .featured || page == .recent ? .light : nil)
@@ -96,6 +98,11 @@ struct Library: View {
                     Section("読む") { links([.featured, .recent]) }
                     Picker("作者表示", selection: $authorDisplay) {
                         ForEach(AuthorDisplay.allCases, id: \.self) { option in
+                            Text(option.rawValue)
+                        }
+                    }
+                    Picker("いいね表示", selection: $likeDisplay) {
+                        ForEach(LikeDisplay.allCases, id: \.self) { option in
                             Text(option.rawValue)
                         }
                     }

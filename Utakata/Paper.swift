@@ -5,6 +5,10 @@ enum AuthorDisplay: String, CaseIterable {
     case image = "画像のみ", name = "名前のみ", both = "画像と名前", hidden = "非表示"
 }
 
+enum LikeDisplay: String, CaseIterable {
+    case count = "ハートと件数", heart = "ハートのみ", hidden = "非表示"
+}
+
 struct Poet: Equatable {
     let name: String
     let avatar: Avatar
@@ -59,12 +63,18 @@ struct Verse: Equatable {
 
     let parts: [Part]
     let caption: String?
-    let poet: Poet?
+    struct Publication: Equatable {
+        let id: Int
+        let poet: Poet
+        let likes: Int
+    }
 
-    init(parts: [Part], caption: String? = nil, poet: Poet? = nil) {
+    let publication: Publication?
+
+    init(parts: [Part], caption: String? = nil, publication: Publication? = nil) {
         self.parts = parts
         self.caption = caption
-        self.poet = poet
+        self.publication = publication
     }
 
     init(text: String, caption: String) {
@@ -85,9 +95,18 @@ struct Verse: Equatable {
             }
         }.joined()
         let footer: String
-        if let poet {
+        if let publication {
+            let poet = publication.poet
             footer = """
-            <footer class="author">\(poet.avatar.svg)<span>\(escape(poet.name))</span></footer>
+            <footer class="publication">
+              <button type="button" aria-pressed="false" data-id="\(publication.id)" data-count="\(publication.likes)">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+                  <path d="M8 14C6 12 1 9 1 5.5A3.8 3.8 0 0 1 8 3.5A3.8 3.8 0 0 1 15 5.5C15 9 10 12 8 14Z"/>
+                </svg>
+                <span>\(publication.likes)</span>
+              </button>
+              <div class="author">\(poet.avatar.svg)<span>\(escape(poet.name))</span></div>
+            </footer>
             """
         } else {
             footer = caption.map { "<footer>\(escape($0))</footer>" } ?? ""
@@ -100,19 +119,40 @@ struct Paper: UIViewRepresentable {
     let verses: [Verse]
 
     let authorDisplay: AuthorDisplay
+    let likeDisplay: LikeDisplay
 
-    class Coordinator: NSObject, WKNavigationDelegate {
+    class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var previous: [Verse]?
         var display: AuthorDisplay?
+        var likes: LikeDisplay?
+        private var liked = Set<Int>()
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let id = message.body as? Int, let web = message.webView else { return }
+            if !liked.insert(id).inserted { liked.remove(id) }
+            applyDisplay(to: web)
+        }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             applyDisplay(to: webView)
         }
 
         func applyDisplay(to web: WKWebView) {
-            guard let display else { return }
-            web.callAsyncJavaScript("document.body.dataset.author = mode",
-                                    arguments: ["mode": display.rawValue], in: nil, in: .page)
+            guard let display, let likes else { return }
+            web.callAsyncJavaScript("""
+                document.body.dataset.author = authorMode;
+                document.body.dataset.likes = likeMode;
+                for (const button of document.querySelectorAll('.publication button')) {
+                    const pressed = liked.includes(Number(button.dataset.id));
+                    const count = Number(button.dataset.count) + Number(pressed);
+                    button.setAttribute('aria-pressed', String(pressed));
+                    button.setAttribute('aria-label', showCount ? 'いいね ' + count + '件' : 'いいね');
+                    button.querySelector('span').textContent = count;
+                }
+                """, arguments: [
+                    "authorMode": display.rawValue, "likeMode": likes.rawValue,
+                    "liked": Array(liked), "showCount": likes == .count
+                ], in: nil, in: .page)
         }
     }
 
@@ -120,6 +160,7 @@ struct Paper: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
+        web.configuration.userContentController.add(context.coordinator, name: "like")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.isDirectionalLockEnabled = true
@@ -129,10 +170,11 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
-        let changed = context.coordinator.display != authorDisplay
+        let changed = context.coordinator.display != authorDisplay || context.coordinator.likes != likeDisplay
+        context.coordinator.likes = likeDisplay
         context.coordinator.display = authorDisplay
         if context.coordinator.previous == verses {
-            // 作者表示だけの変更では、読みかけの位置を保つ。
+            // 表示設定だけの変更では、読みかけの位置を保つ。
             if changed { context.coordinator.applyDisplay(to: web) }
             return
         }
@@ -153,23 +195,43 @@ struct Paper: UIViewRepresentable {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px);
         }
-        article div {
+        article > div {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
         rt { font-size:9px }
-        article div span { text-combine-upright:all; -webkit-text-combine:horizontal }
+        article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
-        footer:not(.author), .author span { opacity:.72 }
-        .author { display:flex; flex-direction:column; align-items:center; gap:5px }
+        footer:not(.publication), .author span { opacity:.72 }
+        .publication, .author { display:flex; flex-direction:column; align-items:center; gap:5px }
+        .publication { padding-top:11px }
         .author svg { border-radius:7px }
+        button {
+          display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+          width:46px; height:44px; padding:0; border:0; background:none;
+          font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
+        }
+        button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
+        button[aria-pressed="true"] { color:#d45972 }
+        button[aria-pressed="true"] svg { fill:currentColor }
+        [data-likes="\(LikeDisplay.hidden.rawValue)"] .publication { padding-top:20px }
+        [data-likes="\(LikeDisplay.hidden.rawValue)"][data-author="\(AuthorDisplay.hidden.rawValue)"] .publication,
+        [data-likes="\(LikeDisplay.hidden.rawValue)"] button,
+        [data-likes="\(LikeDisplay.heart.rawValue)"] button span { display:none }
         [data-author="\(AuthorDisplay.hidden.rawValue)"] .author,
         [data-author="\(AuthorDisplay.name.rawValue)"] .author svg { display:none }
         [data-author="\(AuthorDisplay.image.rawValue)"] .author span {
           position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
         }
         </style>
-        <body data-author="\(authorDisplay.rawValue)">\(verses.map(\.html).joined())</body></html>
+        <body data-author="\(authorDisplay.rawValue)" data-likes="\(likeDisplay.rawValue)">
+        \(verses.map(\.html).joined())
+        <script>
+        for (const button of document.querySelectorAll('.publication button')) {
+            button.onclick = () => window.webkit.messageHandlers.like.postMessage(Number(button.dataset.id));
+        }
+        </script>
+        </body></html>
         """, baseURL: nil)
     }
 }
