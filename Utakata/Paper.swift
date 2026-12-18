@@ -121,11 +121,68 @@ struct Paper: UIViewRepresentable {
     let authorDisplay: AuthorDisplay
     let likeDisplay: LikeDisplay
 
-    class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var display: AuthorDisplay?
         var likes: LikeDisplay?
         private var liked = Set<Int>()
+
+        private enum ScrollLock {
+            case horizontal(y: CGFloat)
+            case vertical(x: CGFloat)
+
+            func constrained(_ point: CGPoint) -> CGPoint {
+                switch self {
+                case .horizontal(let y): CGPoint(x: point.x, y: y)
+                case .vertical(let x): CGPoint(x: x, y: point.y)
+                }
+            }
+        }
+
+        private var scrollLock: ScrollLock?
+
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            scrollLock = nil
+            guard !scrollView.isZooming, scrollView.zoomScale == 1,
+                  scrollView.contentSize.width > scrollView.bounds.width,
+                  scrollView.contentSize.height > scrollView.bounds.height else { return }
+
+            let pan = scrollView.panGestureRecognizer
+            let delta = pan.translation(in: scrollView)
+            let direction = delta == .zero ? pan.velocity(in: scrollView) : delta
+            let offset = scrollView.contentOffset
+            // 斜めの操作は横送りを優先。跳ね返りの途中で触れた場合も余白を固定しない。
+            if abs(direction.y) > abs(direction.x) * 1.5 {
+                let maxX = scrollView.contentSize.width - scrollView.bounds.width
+                scrollLock = .vertical(x: min(max(offset.x, 0), maxX))
+            } else {
+                let maxY = scrollView.contentSize.height - scrollView.bounds.height
+                scrollLock = .horizontal(y: min(max(offset.y, 0), maxY))
+            }
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard let scrollLock, !scrollView.isZooming else { return }
+            let point = scrollLock.constrained(scrollView.contentOffset)
+            if point != scrollView.contentOffset { scrollView.contentOffset = point }
+        }
+
+        func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint,
+                                       targetContentOffset target: UnsafeMutablePointer<CGPoint>) {
+            if let scrollLock { target.pointee = scrollLock.constrained(target.pointee) }
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            if !decelerate { scrollLock = nil }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            scrollLock = nil
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            scrollLock = nil
+        }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let id = message.body as? Int, let web = message.webView else { return }
@@ -163,7 +220,7 @@ struct Paper: UIViewRepresentable {
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.scrollView.isDirectionalLockEnabled = true
+        web.scrollView.delegate = context.coordinator
         web.scrollView.showsHorizontalScrollIndicator = false
         web.isOpaque = false
         return web
