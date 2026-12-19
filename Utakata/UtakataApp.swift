@@ -18,6 +18,7 @@ struct Library: View {
     @State private var page = Page.featured
     @State private var authorDisplay = AuthorDisplay.image
     @State private var likeDisplay = LikeDisplay.count
+    @State private var glassBar = true
     @State private var contents = false
     @State private var editing = false
     @State private var arranging = false
@@ -131,6 +132,13 @@ struct Library: View {
                         .tracking(2).lineLimit(1).padding(.horizontal, 72)
                 }
             }
+            .background {
+                if #available(iOS 26.0, *), glassBar {
+                    Color.clear
+                        .glassEffect(.regular, in: Capsule())
+                        .padding(.horizontal, 12)
+                }
+            }
         }
         .tint(.primary)
         .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
@@ -138,6 +146,9 @@ struct Library: View {
             NavigationStack {
                 List {
                     Section("読む") { links(Page.feeds) }
+                    if #available(iOS 26.0, *) {
+                        Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
+                    }
                     Picker("作者表示", selection: $authorDisplay) {
                         ForEach(AuthorDisplay.allCases, id: \.self) { option in
                             Text(option.rawValue)
