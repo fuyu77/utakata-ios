@@ -8,7 +8,10 @@ struct UtakataApp: App {
 }
 
 enum Page: String, CaseIterable {
-    case featured = "おすすめ", recent = "新着", drafts = "下書き", sequence = "連作"
+    case featured = "おすすめ", recent = "新着", following = "フォロー中"
+    case drafts = "下書き", sequence = "連作"
+
+    static let feeds: [Page] = [.featured, .recent, .following]
 }
 
 struct Library: View {
@@ -50,17 +53,51 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
+    private func poetIndex(for id: Int) -> Int {
+        id < poets.count ? id : 0
+    }
+
     private var verses: [Verse] {
         switch page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element], caption: String($0.offset + 1)) }
-        case .featured, .recent:
+        case .featured, .recent, .following:
+            // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
-            return ids.map { id in
-                let poet = id < poets.count ? poets[id] : poets[0]
+            let followedPoets = [0, 2, 4]
+            return ids.compactMap { id in
+                let index = poetIndex(for: id)
+                if page == .following && !followedPoets.contains(index) { return nil }
+                let poet = poets[index]
                 return Verse(parts: poems[id], publication: .init(id: id, poet: poet, likes: likeCounts[id]))
+            }
+        }
+    }
+
+    private var feedTabs: some View {
+        HStack(spacing: 14) {
+            ForEach(Page.feeds, id: \.self) { feed in
+                let selected = page == feed
+                Button {
+                    page = feed
+                } label: {
+                    Text(feed.rawValue)
+                        .font(.custom("HiraMinProN-W3", size: 15))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(selected ? Color.primary : Color(white: 0.45))
+                        .overlay(alignment: .bottom) {
+                            if selected {
+                                Rectangle().frame(height: 1).offset(y: 5)
+                            }
+                        }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }
@@ -85,17 +122,21 @@ struct Library: View {
             .padding(.horizontal, 14)
             .frame(height: 48)
             .overlay {
-                Text(page == .sequence ? title : page.rawValue)
-                    .font(.custom("HiraMinProN-W3", size: 16))
-                    .tracking(2).lineLimit(1).padding(.horizontal, 72)
+                if Page.feeds.contains(page) {
+                    feedTabs.padding(.horizontal, 58)
+                } else {
+                    Text(page == .sequence ? title : page.rawValue)
+                        .font(.custom("HiraMinProN-W3", size: 16))
+                        .tracking(2).lineLimit(1).padding(.horizontal, 72)
+                }
             }
         }
         .tint(.primary)
-        .preferredColorScheme(page == .featured || page == .recent ? .light : nil)
+        .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
         .sheet(isPresented: $contents) {
             NavigationStack {
                 List {
-                    Section("読む") { links([.featured, .recent]) }
+                    Section("読む") { links(Page.feeds) }
                     Picker("作者表示", selection: $authorDisplay) {
                         ForEach(AuthorDisplay.allCases, id: \.self) { option in
                             Text(option.rawValue)
