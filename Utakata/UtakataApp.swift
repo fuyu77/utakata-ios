@@ -103,7 +103,7 @@ struct Library: View {
                     page = feed
                 } label: {
                     Text(feed.rawValue)
-                        .font(.custom(selected && usesGlass ? "HiraMinProN-W6" : "HiraMinProN-W3", size: 15))
+                        .font(.custom("HiraMinProN-W3", size: 15))
                         .tracking(1.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -346,14 +346,14 @@ private struct SelectedTabBounds: PreferenceKey {
 
 private struct TabLens: View {
     var body: some View {
-        // 中央はバーの地色をそのまま見せ、左右の曲面だけに反射を描く。
+        // 中央は透明に保ち、左右の曲面から上下に向けて輪郭を薄くする。
         ZStack {
-            Capsule().strokeBorder(.black.opacity(0.27), lineWidth: 0.5)
-            Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 1)
+            Capsule().strokeBorder(.black.opacity(0.32), lineWidth: 0.6)
+            Capsule().inset(by: 0.6).strokeBorder(.white, lineWidth: 1)
                 .shadow(color: .black.opacity(0.14), radius: 1, y: 0.5)
         }
         .mask {
-            LinearGradient(colors: [.black, .clear, .clear, .clear, .black],
+            LinearGradient(colors: [.black, .black.opacity(0.4), .black.opacity(0.12), .black.opacity(0.4), .black],
                            startPoint: .leading, endPoint: .trailing)
         }
     }
