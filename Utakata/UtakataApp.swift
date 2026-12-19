@@ -346,22 +346,16 @@ private struct SelectedTabBounds: PreferenceKey {
 
 private struct TabLens: View {
     var body: some View {
-        Capsule()
-            .fill(.linearGradient(
-                colors: [.black.opacity(0.065), .black.opacity(0.025), .black.opacity(0.05)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ))
-            .overlay {
-                // 面の明るさを変えず、左右の曲面だけに反射を添える。
-                ZStack {
-                    Capsule().strokeBorder(.black.opacity(0.27), lineWidth: 0.5)
-                    Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 1)
-                }
-                .mask {
-                    LinearGradient(colors: [.black, .clear, .clear, .clear, .black],
-                                   startPoint: .leading, endPoint: .trailing)
-                }
-            }
+        // 中央はバーの地色をそのまま見せ、左右の曲面だけに反射を描く。
+        ZStack {
+            Capsule().strokeBorder(.black.opacity(0.27), lineWidth: 0.5)
+            Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 1)
+                .shadow(color: .black.opacity(0.14), radius: 1, y: 0.5)
+        }
+        .mask {
+            LinearGradient(colors: [.black, .clear, .clear, .clear, .black],
+                           startPoint: .leading, endPoint: .trailing)
+        }
     }
 }
 
