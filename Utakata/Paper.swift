@@ -120,6 +120,8 @@ struct Paper: UIViewRepresentable {
 
     let authorDisplay: AuthorDisplay
     let likeDisplay: LikeDisplay
+    let onReading: (Bool) -> Void
+    static let barHeight: CGFloat = 48
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
@@ -140,9 +142,12 @@ struct Paper: UIViewRepresentable {
         }
 
         private var scrollLock: ScrollLock?
+        var onReading: ((Bool) -> Void)?
+        private var dragOrigin: CGPoint?
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
+            dragOrigin = scrollView.contentOffset
             guard !scrollView.isZooming, scrollView.zoomScale == 1,
                   scrollView.contentSize.width > scrollView.bounds.width,
                   scrollView.contentSize.height > scrollView.bounds.height else { return }
@@ -162,9 +167,24 @@ struct Paper: UIViewRepresentable {
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
-            guard let scrollLock, !scrollView.isZooming else { return }
-            let point = scrollLock.constrained(scrollView.contentOffset)
-            if point != scrollView.contentOffset { scrollView.contentOffset = point }
+            guard !scrollView.isZooming else { return }
+            if let scrollLock {
+                let point = scrollLock.constrained(scrollView.contentOffset)
+                if point != scrollView.contentOffset { scrollView.contentOffset = point }
+            }
+
+            // 慣性や端の跳ね返りを除き、指で一首の幅の約1/3を送ったら切り替える。
+            guard scrollView.isDragging, let origin = dragOrigin else { return }
+            let offset = scrollView.contentOffset
+            let maxX = max(0, scrollView.contentSize.width - scrollView.bounds.width)
+            let maxY = max(0, scrollView.contentSize.height - scrollView.bounds.height)
+            let dx = min(max(origin.x, 0), maxX) - min(max(offset.x, 0), maxX)
+            let dy = min(max(offset.y, 0), maxY) - min(max(origin.y, 0), maxY)
+            let advance = abs(dx) > abs(dy) ? dx : dy
+            if abs(advance) >= 22 {
+                dragOrigin = offset
+                onReading?(advance > 0)
+            }
         }
 
         func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint,
@@ -185,6 +205,10 @@ struct Paper: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "showBar" {
+                onReading?(false)
+                return
+            }
             guard let id = message.body as? Int, let web = message.webView else { return }
             if !liked.insert(id).inserted { liked.remove(id) }
             applyDisplay(to: web)
@@ -218,6 +242,7 @@ struct Paper: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
         web.configuration.userContentController.add(context.coordinator, name: "like")
+        web.configuration.userContentController.add(context.coordinator, name: "showBar")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -227,6 +252,7 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.onReading = onReading
         let changed = context.coordinator.display != authorDisplay || context.coordinator.likes != likeDisplay
         context.coordinator.likes = likeDisplay
         context.coordinator.display = authorDisplay
@@ -244,13 +270,13 @@ struct Paper: UIViewRepresentable {
         :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
-          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px 23px;
+          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(Self.barHeight)px);
           font:18px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px);
+          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(Self.barHeight)px);
         }
         article > div {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
@@ -287,6 +313,9 @@ struct Paper: UIViewRepresentable {
         <body data-author="\(authorDisplay.rawValue)" data-likes="\(likeDisplay.rawValue)">
         \(verses.map(\.html).joined())
         <script>
+        document.addEventListener('click', event => {
+            if (!event.target.closest('button')) window.webkit.messageHandlers.showBar.postMessage(null);
+        });
         for (const button of document.querySelectorAll('.publication button')) {
             button.onclick = () => window.webkit.messageHandlers.like.postMessage(Number(button.dataset.id));
         }

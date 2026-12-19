@@ -8,13 +8,22 @@ struct UtakataApp: App {
 }
 
 enum Page: String, CaseIterable {
-    case featured = "おすすめ", recent = "新着", drafts = "下書き", sequence = "連作"
+    case featured = "おすすめ", recent = "新着", following = "フォロー中"
+    case drafts = "下書き", sequence = "連作"
+
+    static let feeds: [Page] = [.featured, .recent, .following]
 }
 
 struct Library: View {
     @State private var page = Page.featured
     @State private var authorDisplay = AuthorDisplay.image
     @State private var likeDisplay = LikeDisplay.count
+    @State private var glassBar = true
+    @State private var minimized = false
+    @Namespace private var selection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
     @State private var contents = false
     @State private var editing = false
     @State private var arranging = false
@@ -50,52 +59,148 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
+    private func poetIndex(for id: Int) -> Int {
+        id < poets.count ? id : 0
+    }
+
     private var verses: [Verse] {
         switch page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element], caption: String($0.offset + 1)) }
-        case .featured, .recent:
+        case .featured, .recent, .following:
+            // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
-            return ids.map { id in
-                let poet = id < poets.count ? poets[id] : poets[0]
+            let followedPoets = [0, 2, 4]
+            return ids.compactMap { id in
+                let index = poetIndex(for: id)
+                if page == .following && !followedPoets.contains(index) { return nil }
+                let poet = poets[index]
                 return Verse(parts: poems[id], publication: .init(id: id, poet: poet, likes: likeCounts[id]))
             }
         }
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button("目次", systemImage: "line.3.horizontal") { contents = true }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
-                Spacer()
+    private var usesGlass: Bool {
+        if #available(iOS 26, *) { return glassBar }
+        return false
+    }
+
+    private var canMinimize: Bool {
+        usesGlass && Page.feeds.contains(page) && !voiceOver
+    }
+
+    private var barAnimation: Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.32)
+    }
+
+    private var feedTabs: some View {
+        HStack(spacing: 18) {
+            ForEach(Page.feeds, id: \.self) { feed in
+                let selected = page == feed
+                Button {
+                    page = feed
+                } label: {
+                    Text(feed.rawValue)
+                        .font(.custom("HiraMinProN-W3", size: 15))
+                        .tracking(1.2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(selected ? Color.primary : Color(white: 0.45))
+                        .overlay(alignment: .bottom) {
+                            if selected && !usesGlass {
+                                Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
+                            }
+                        }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .background {
+                            if selected && usesGlass {
+                                Capsule()
+                                    .fill(Color(white: 0.90).opacity(0.78))
+                                    .overlay(Capsule().fill(.black.opacity(0.035).gradient))
+                                    .overlay(Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 0.75))
+                                    .frame(height: 36)
+                                    .padding(.horizontal, -7)
+                                    .matchedGeometryEffect(id: "feed", in: selection)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+    }
+
+    private var bottomBar: some View {
+        let compact = canMinimize && minimized
+        return HStack {
+            Button {
+                minimized = false
+                contents = true
+            } label: { BarIcon.menu }
+                .accessibilityLabel("目次")
+            Spacer()
+            if !compact {
                 switch page {
                 case .drafts:
                     Button("別案") { edit(drafts.last ?? "") }
                 case .sequence:
                     Button("構成") { arranging = true }
                 default:
-                    Button("下書き", systemImage: "square.and.pencil") { page = .drafts }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    Button { page = .drafts } label: { BarIcon.pencil }
+                        .accessibilityLabel("下書き")
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(height: 48)
-            .overlay {
+        }
+        .padding(.horizontal, 14)
+        .frame(height: Paper.barHeight)
+        .overlay {
+            if Page.feeds.contains(page) {
+                if !compact {
+                    feedTabs
+                        .animation(barAnimation, value: page)
+                        .padding(.horizontal, 58)
+                }
+            } else {
                 Text(page == .sequence ? title : page.rawValue)
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 72)
             }
-            Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay)
         }
+        .background {
+            if #available(iOS 26, *), usesGlass {
+                GeometryReader { bounds in
+                    Color.clear
+                        .glassEffect(.clear, in: Capsule())
+                        .frame(width: compact ? bounds.size.height : bounds.size.width)
+                }
+                .padding(.horizontal, 12)
+                .allowsHitTesting(false)
+            } else {
+                Color(uiColor: .systemBackground)
+            }
+        }
+        .animation(barAnimation, value: compact)
+    }
+
+    var body: some View {
+        Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay) { reading in
+            if canMinimize { minimized = reading }
+        }
+        .overlay(alignment: .bottom) { bottomBar }
+        .onChange(of: page) { minimized = false }
+        .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
-        .preferredColorScheme(page == .featured || page == .recent ? .light : nil)
+        .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
         .sheet(isPresented: $contents) {
             NavigationStack {
                 List {
-                    Section("読む") { links([.featured, .recent]) }
+                    Section("読む") { links(Page.feeds) }
+                    if #available(iOS 26.0, *) {
+                        Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
+                    }
                     Picker("作者表示", selection: $authorDisplay) {
                         ForEach(AuthorDisplay.allCases, id: \.self) { option in
                             Text(option.rawValue)
@@ -172,5 +277,38 @@ struct Library: View {
     private func edit(_ original: String) {
         text = original
         editing = true
+    }
+}
+
+private enum BarIcon: View {
+    case menu, pencil
+
+    var body: some View {
+        // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
+        Path { path in
+            switch self {
+            case .menu:
+                for y: CGFloat in [8.75, 15.25] {
+                    path.move(to: CGPoint(x: 2.5, y: y))
+                    path.addLine(to: CGPoint(x: 21.5, y: y))
+                }
+            case .pencil:
+                let left = CGPoint(x: 5.1, y: 16.1)
+                let right = CGPoint(x: 7.9, y: 18.9)
+                path.move(to: CGPoint(x: 3.5, y: 20.5))
+                path.addLine(to: left)
+                path.addLine(to: CGPoint(x: 18.1, y: 3.1))
+                path.addLine(to: CGPoint(x: 20.9, y: 5.9))
+                path.addLine(to: right)
+                path.closeSubpath()
+                path.move(to: left)
+                path.addLine(to: right)
+            }
+        }
+        .stroke(style: StrokeStyle(lineWidth: self == .menu ? 1.3 : 1.05, lineJoin: .round))
+        .frame(width: 24, height: 24)
+        .scaleEffect(22.0 / 24)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
     }
 }
