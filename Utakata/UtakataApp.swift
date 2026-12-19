@@ -124,11 +124,12 @@ struct Library: View {
             }
         }
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
-            if usesGlass, let anchor {
+            if #available(iOS 26, *), usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    TabLens()
-                        .frame(width: bounds.width + 16, height: 33)
+                    Color.clear
+                        .frame(width: bounds.width + 16, height: 31)
+                        .glassEffect(.clear, in: Capsule())
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
                             lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
                         } keyframes: { _ in
@@ -340,26 +341,6 @@ private struct SelectedTabBounds: PreferenceKey {
 
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         value = nextValue() ?? value
-    }
-}
-
-private struct TabLens: View {
-    private let ink = Color(red: 0.10, green: 0.22, blue: 0.26)
-
-    var body: some View {
-        let glass = Capsule()
-        glass
-            .fill(.linearGradient(colors: [ink.opacity(0.08), .white.opacity(0.28), ink.opacity(0.055)],
-                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay {
-                // 縁の反射を上下で途切れさせ、文字の周囲に余白を残す。
-                glass.strokeBorder(
-                    .linearGradient(colors: [ink.opacity(0.34), .white, ink.opacity(0.06), .white, ink.opacity(0.38)],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.67
-                )
-                .shadow(color: ink.opacity(0.22), radius: 1, y: 0.75)
-            }
     }
 }
 
