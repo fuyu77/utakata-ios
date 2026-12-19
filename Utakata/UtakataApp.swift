@@ -124,12 +124,16 @@ struct Library: View {
             }
         }
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
-            if #available(iOS 26, *), usesGlass, let anchor {
+            if usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    Capsule().fill(.black.opacity(0.015))
+                    // ガラスはバー全体で共有し、選択部分には光を足さず陰影だけを重ねる。
+                    Capsule()
+                        .fill(.linearGradient(
+                            colors: [.black.opacity(0.065), .black.opacity(0.025), .black.opacity(0.05)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ))
                         .frame(width: bounds.width + 16, height: 31)
-                        .glassEffect(.clear, in: Capsule())
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
                             lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
                         } keyframes: { _ in
