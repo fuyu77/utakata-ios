@@ -346,15 +346,22 @@ private struct SelectedTabBounds: PreferenceKey {
 private struct TabLens: View {
     var body: some View {
         Capsule()
-            .fill(.black.opacity(0.055))
+            .fill(.white.opacity(0.12))
             .overlay {
+                // 角度の違う反射を縁だけに重ね、文字の下は明るく保つ。
                 Capsule().strokeBorder(
-                    .linearGradient(colors: [.black.opacity(0.24), .white, .black.opacity(0.26)],
+                    .linearGradient(colors: [.black.opacity(0.42), .black.opacity(0.10),
+                                             .black.opacity(0.32), .black.opacity(0.12), .black.opacity(0.44)],
                                     startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.75
+                    lineWidth: 0.67
+                )
+                .shadow(color: .black.opacity(0.26), radius: 0.55, y: 0.75)
+                Capsule().inset(by: 0.67).strokeBorder(
+                    .linearGradient(colors: [.white, .black.opacity(0.10), .white],
+                                    startPoint: .bottomLeading, endPoint: .topTrailing),
+                    lineWidth: 1
                 )
             }
-            .shadow(color: .black.opacity(0.13), radius: 1.5, y: 1)
     }
 }
 
