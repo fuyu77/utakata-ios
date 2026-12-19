@@ -103,7 +103,7 @@ struct Library: View {
                     page = feed
                 } label: {
                     Text(feed.rawValue)
-                        .font(.custom("HiraMinProN-W3", size: 15))
+                        .font(.custom(selected && usesGlass ? "HiraMinProN-W6" : "HiraMinProN-W3", size: 15))
                         .tracking(1.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
