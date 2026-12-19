@@ -348,9 +348,9 @@ private struct TabLens: View {
     var body: some View {
         // 中央は透明に保ち、左右の曲面から上下に向けて輪郭を薄くする。
         ZStack {
-            Capsule().strokeBorder(.black.opacity(0.32), lineWidth: 0.6)
-            Capsule().inset(by: 0.6).strokeBorder(.white, lineWidth: 1)
-                .shadow(color: .black.opacity(0.14), radius: 1, y: 0.5)
+            Capsule().strokeBorder(.black.opacity(0.29), lineWidth: 0.5)
+            Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 0.65)
+                .shadow(color: .black.opacity(0.085), radius: 0.75, y: 0.25)
         }
         .mask {
             LinearGradient(colors: [.black, .black.opacity(0.4), .black.opacity(0.12), .black.opacity(0.4), .black],
