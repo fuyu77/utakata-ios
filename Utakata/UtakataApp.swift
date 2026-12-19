@@ -19,6 +19,7 @@ struct Library: View {
     @State private var authorDisplay = AuthorDisplay.image
     @State private var likeDisplay = LikeDisplay.count
     @State private var glassBar = true
+    @State private var standardTabs = false
     @State private var minimized = false
     @Namespace private var selection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -92,7 +93,7 @@ struct Library: View {
     }
 
     private var barAnimation: Animation? {
-        reduceMotion ? nil : .snappy(duration: 0.32)
+        reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.16)
     }
 
     private var feedTabs: some View {
@@ -107,7 +108,7 @@ struct Library: View {
                         .tracking(1.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .foregroundStyle(selected ? Color.primary : Color(white: 0.45))
+                        .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
                         .overlay(alignment: .bottom) {
                             if selected && !usesGlass {
                                 Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
@@ -117,9 +118,14 @@ struct Library: View {
                         .background {
                             if selected && usesGlass {
                                 Capsule()
-                                    .fill(Color(white: 0.90).opacity(0.78))
-                                    .overlay(Capsule().fill(.black.opacity(0.035).gradient))
-                                    .overlay(Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 0.75))
+                                    .fill(.primary.opacity(0.09))
+                                    .overlay {
+                                        Capsule().strokeBorder(
+                                            .linearGradient(colors: [.white.opacity(0.9), .white.opacity(0.15)],
+                                                            startPoint: .top, endPoint: .bottom),
+                                            lineWidth: 1
+                                        )
+                                    }
                                     .frame(height: 36)
                                     .padding(.horizontal, -7)
                                     .matchedGeometryEffect(id: "feed", in: selection)
@@ -133,16 +139,15 @@ struct Library: View {
         }
     }
 
-    private var bottomBar: some View {
-        let compact = canMinimize && minimized
-        return HStack {
+    private func barContent(compact: Bool) -> some View {
+        HStack {
             Button {
                 minimized = false
                 contents = true
             } label: { BarIcon.menu }
                 .accessibilityLabel("目次")
             Spacer()
-            if !compact {
+            Group {
                 switch page {
                 case .drafts:
                     Button("別案") { edit(drafts.last ?? "") }
@@ -153,36 +158,57 @@ struct Library: View {
                         .accessibilityLabel("下書き")
                 }
             }
+            .opacity(compact ? 0 : 1)
+            .allowsHitTesting(!compact)
+            .accessibilityHidden(compact)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 2)
         .frame(height: Paper.barHeight)
         .overlay {
             if Page.feeds.contains(page) {
-                if !compact {
-                    feedTabs
-                        .animation(barAnimation, value: page)
-                        .padding(.horizontal, 58)
+                Group {
+                    if usesGlass && standardTabs {
+                        Picker("読む", selection: $page) {
+                            ForEach(Page.feeds, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    } else {
+                        feedTabs.animation(barAnimation, value: page)
+                    }
                 }
+                .padding(.horizontal, 48)
+                .opacity(compact ? 0 : 1)
+                .allowsHitTesting(!compact)
+                .accessibilityHidden(compact)
             } else {
                 Text(page == .sequence ? title : page.rawValue)
                     .font(.custom("HiraMinProN-W3", size: 16))
-                    .tracking(2).lineLimit(1).padding(.horizontal, 72)
+                    .tracking(2).lineLimit(1).padding(.horizontal, 60)
             }
         }
-        .background {
-            if #available(iOS 26, *), usesGlass {
-                GeometryReader { bounds in
-                    Color.clear
-                        .glassEffect(.clear, in: Capsule())
-                        .frame(width: compact ? bounds.size.height : bounds.size.width)
-                }
+    }
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        if #available(iOS 26, *), usesGlass {
+            let compact = canMinimize && minimized
+            GeometryReader { bounds in
+                // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
+                barContent(compact: compact)
+                    .frame(width: bounds.size.width)
+                    .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
+                    .clipShape(Capsule())
+                    .contentShape(Capsule())
+                    .glassEffect(.regular.interactive(), in: Capsule())
+                    .animation(barAnimation, value: compact)
+            }
+            .frame(height: Paper.barHeight)
+            .padding(.horizontal, 12)
+        } else {
+            barContent(compact: false)
                 .padding(.horizontal, 12)
-                .allowsHitTesting(false)
-            } else {
-                Color(uiColor: .systemBackground)
-            }
+                .background(Color(uiColor: .systemBackground))
         }
-        .animation(barAnimation, value: compact)
     }
 
     var body: some View {
@@ -200,6 +226,9 @@ struct Library: View {
                     Section("読む") { links(Page.feeds) }
                     if #available(iOS 26.0, *) {
                         Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
+                        if glassBar {
+                            Toggle("標準のセグメントで切り替える", isOn: $standardTabs)
+                        }
                     }
                     Picker("作者表示", selection: $authorDisplay) {
                         ForEach(AuthorDisplay.allCases, id: \.self) { option in
