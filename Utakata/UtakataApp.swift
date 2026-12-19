@@ -107,8 +107,8 @@ struct Library: View {
         VStack(spacing: 0) {
             Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay)
             HStack {
-                Button("目次", systemImage: "line.3.horizontal") { contents = true }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                Button { contents = true } label: { BarIcon.menu }
+                    .accessibilityLabel("目次")
                 Spacer()
                 switch page {
                 case .drafts:
@@ -116,8 +116,8 @@ struct Library: View {
                 case .sequence:
                     Button("構成") { arranging = true }
                 default:
-                    Button("下書き", systemImage: "square.and.pencil") { page = .drafts }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    Button { page = .drafts } label: { BarIcon.pencil }
+                        .accessibilityLabel("下書き")
                 }
             }
             .padding(.horizontal, 14)
@@ -214,5 +214,38 @@ struct Library: View {
     private func edit(_ original: String) {
         text = original
         editing = true
+    }
+}
+
+private enum BarIcon: View {
+    case menu, pencil
+
+    var body: some View {
+        // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
+        Path { path in
+            switch self {
+            case .menu:
+                for y: CGFloat in [8.75, 15.25] {
+                    path.move(to: CGPoint(x: 2.5, y: y))
+                    path.addLine(to: CGPoint(x: 21.5, y: y))
+                }
+            case .pencil:
+                let left = CGPoint(x: 5.1, y: 16.1)
+                let right = CGPoint(x: 7.9, y: 18.9)
+                path.move(to: CGPoint(x: 3.5, y: 20.5))
+                path.addLine(to: left)
+                path.addLine(to: CGPoint(x: 18.1, y: 3.1))
+                path.addLine(to: CGPoint(x: 20.9, y: 5.9))
+                path.addLine(to: right)
+                path.closeSubpath()
+                path.move(to: left)
+                path.addLine(to: right)
+            }
+        }
+        .stroke(style: StrokeStyle(lineWidth: self == .menu ? 1.3 : 1.05, lineJoin: .round))
+        .frame(width: 24, height: 24)
+        .scaleEffect(22.0 / 24)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
     }
 }
