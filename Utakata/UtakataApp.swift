@@ -67,6 +67,7 @@ struct Library: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay)
             HStack {
                 Button("目次", systemImage: "line.3.horizontal") { contents = true }
                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
@@ -88,7 +89,6 @@ struct Library: View {
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 72)
             }
-            Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay)
         }
         .tint(.primary)
         .preferredColorScheme(page == .featured || page == .recent ? .light : nil)
