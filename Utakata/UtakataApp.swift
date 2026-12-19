@@ -128,7 +128,7 @@ struct Library: View {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
                     TabLens()
-                        .frame(width: bounds.width + 16, height: 36)
+                        .frame(width: bounds.width + 16, height: 33)
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
                             lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
                         } keyframes: { _ in
@@ -344,23 +344,21 @@ private struct SelectedTabBounds: PreferenceKey {
 }
 
 private struct TabLens: View {
+    private let ink = Color(red: 0.10, green: 0.22, blue: 0.26)
+
     var body: some View {
-        Capsule()
-            .fill(.white.opacity(0.12))
+        let glass = Capsule()
+        glass
+            .fill(.linearGradient(colors: [ink.opacity(0.08), .white.opacity(0.28), ink.opacity(0.055)],
+                                  startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay {
-                // 角度の違う反射を縁だけに重ね、文字の下は明るく保つ。
-                Capsule().strokeBorder(
-                    .linearGradient(colors: [.black.opacity(0.42), .black.opacity(0.10),
-                                             .black.opacity(0.32), .black.opacity(0.12), .black.opacity(0.44)],
+                // 縁の反射を上下で途切れさせ、文字の周囲に余白を残す。
+                glass.strokeBorder(
+                    .linearGradient(colors: [ink.opacity(0.34), .white, ink.opacity(0.06), .white, ink.opacity(0.38)],
                                     startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: 0.67
                 )
-                .shadow(color: .black.opacity(0.26), radius: 0.55, y: 0.75)
-                Capsule().inset(by: 0.67).strokeBorder(
-                    .linearGradient(colors: [.white, .black.opacity(0.10), .white],
-                                    startPoint: .bottomLeading, endPoint: .topTrailing),
-                    lineWidth: 1
-                )
+                .shadow(color: ink.opacity(0.22), radius: 1, y: 0.75)
             }
     }
 }
