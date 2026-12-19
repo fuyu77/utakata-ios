@@ -77,7 +77,7 @@ struct Library: View {
     }
 
     private var feedTabs: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 18) {
             ForEach(Page.feeds, id: \.self) { feed in
                 let selected = page == feed
                 Button {
@@ -85,12 +85,13 @@ struct Library: View {
                 } label: {
                     Text(feed.rawValue)
                         .font(.custom("HiraMinProN-W3", size: 15))
+                        .tracking(1.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(selected ? Color.primary : Color(white: 0.45))
                         .overlay(alignment: .bottom) {
                             if selected {
-                                Rectangle().frame(height: 1).offset(y: 5)
+                                Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
                             }
                         }
                         .frame(minWidth: 44, minHeight: 44)
