@@ -21,7 +21,6 @@ struct Library: View {
     @State private var glassBar = true
     @State private var standardTabs = false
     @State private var minimized = false
-    @Namespace private var selection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -93,7 +92,7 @@ struct Library: View {
     }
 
     private var barAnimation: Animation? {
-        reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.16)
+        reduceMotion ? nil : .spring(duration: 0.54, bounce: 0.34)
     }
 
     private var feedTabs: some View {
@@ -115,26 +114,32 @@ struct Library: View {
                             }
                         }
                         .frame(minWidth: 44, minHeight: 44)
-                        .background {
-                            if selected && usesGlass {
-                                Capsule()
-                                    .fill(.primary.opacity(0.09))
-                                    .overlay {
-                                        Capsule().strokeBorder(
-                                            .linearGradient(colors: [.white.opacity(0.9), .white.opacity(0.15)],
-                                                            startPoint: .top, endPoint: .bottom),
-                                            lineWidth: 1
-                                        )
-                                    }
-                                    .frame(height: 36)
-                                    .padding(.horizontal, -7)
-                                    .matchedGeometryEffect(id: "feed", in: selection)
-                            }
+                        .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
+                            selected ? $0 : nil
                         }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
+            if usesGlass, let anchor {
+                GeometryReader { proxy in
+                    let bounds = proxy[anchor]
+                    TabLens()
+                        .frame(width: bounds.width + 16, height: 37)
+                        .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
+                            lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
+                        } keyframes: { _ in
+                            CubicKeyframe(1.30, duration: 0.11)
+                            CubicKeyframe(0.92, duration: 0.14)
+                            SpringKeyframe(1, duration: 0.28, spring: .bouncy)
+                        }
+                        .position(x: bounds.midX, y: bounds.midY)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.46, bounce: 0.28), value: bounds)
+                }
+                .allowsHitTesting(false)
             }
         }
     }
@@ -173,7 +178,7 @@ struct Library: View {
                         }
                         .pickerStyle(.segmented)
                     } else {
-                        feedTabs.animation(barAnimation, value: page)
+                        feedTabs
                     }
                 }
                 .padding(.horizontal, 48)
@@ -196,10 +201,7 @@ struct Library: View {
                 // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
                 barContent(compact: compact)
                     .frame(width: bounds.size.width)
-                    .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
-                    .clipShape(Capsule())
-                    .contentShape(Capsule())
-                    .glassEffect(.regular.interactive(), in: Capsule())
+                    .modifier(BarGlass(width: bounds.size.width, expansion: compact ? 0 : 1))
                     .animation(barAnimation, value: compact)
             }
             .frame(height: Paper.barHeight)
@@ -306,6 +308,55 @@ struct Library: View {
     private func edit(_ original: String) {
         text = original
         editing = true
+    }
+}
+
+@available(iOS 26, *)
+private struct BarGlass: ViewModifier, Animatable {
+    let width: CGFloat
+    var expansion: CGFloat
+
+    var animatableData: CGFloat {
+        get { expansion }
+        set { expansion = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        // ばねが端を越える分だけ抑え、画面幅によらず目次と左右の余白を守る。
+        let progress = min(max(expansion, 0), 1)
+        let rebound = 8 * tanh((expansion - progress) * 14)
+        let length = Paper.barHeight + (width - Paper.barHeight) * progress + rebound
+        content
+            .frame(width: length, alignment: .leading)
+            .clipShape(Capsule())
+            .contentShape(Capsule())
+            .glassEffect(.regular.interactive(), in: Capsule())
+            .scaleEffect(x: 1, y: 1 - rebound / 100)
+    }
+}
+
+private struct SelectedTabBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+private struct TabLens: View {
+    var body: some View {
+        Capsule()
+            .fill(.linearGradient(colors: [.black.opacity(0.19), .black.opacity(0.06), .black.opacity(0.13)],
+                                  startPoint: .top, endPoint: .bottom))
+            .overlay {
+                Capsule().strokeBorder(
+                    .linearGradient(colors: [.white, .white.opacity(0.25), .white.opacity(0.95)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1.25
+                )
+            }
+            .overlay { Capsule().stroke(.black.opacity(0.22), lineWidth: 0.6) }
+            .shadow(color: .black.opacity(0.22), radius: 2, y: 1.5)
     }
 }
 
