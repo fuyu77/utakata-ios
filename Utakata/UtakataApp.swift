@@ -92,7 +92,7 @@ struct Library: View {
     }
 
     private var barAnimation: Animation? {
-        reduceMotion ? nil : .spring(duration: 0.54, bounce: 0.34)
+        reduceMotion ? nil : .spring(duration: 0.46, bounce: 0.22)
     }
 
     private var feedTabs: some View {
@@ -128,16 +128,16 @@ struct Library: View {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
                     TabLens()
-                        .frame(width: bounds.width + 16, height: 37)
+                        .frame(width: bounds.width + 16, height: 36)
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
                             lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
                         } keyframes: { _ in
-                            CubicKeyframe(1.30, duration: 0.11)
-                            CubicKeyframe(0.92, duration: 0.14)
-                            SpringKeyframe(1, duration: 0.28, spring: .bouncy)
+                            // 移動中だけ伸ばし、着地までに元の幅へ戻す。
+                            CubicKeyframe(1.17, duration: 0.10, endVelocity: 0)
+                            CubicKeyframe(1, duration: 0.22, startVelocity: 0, endVelocity: 0)
                         }
                         .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : .spring(duration: 0.46, bounce: 0.28), value: bounds)
+                        .animation(reduceMotion ? nil : .timingCurve(0.22, 0.8, 0.28, 1, duration: 0.32), value: bounds)
                 }
                 .allowsHitTesting(false)
             }
@@ -346,17 +346,15 @@ private struct SelectedTabBounds: PreferenceKey {
 private struct TabLens: View {
     var body: some View {
         Capsule()
-            .fill(.linearGradient(colors: [.black.opacity(0.19), .black.opacity(0.06), .black.opacity(0.13)],
-                                  startPoint: .top, endPoint: .bottom))
+            .fill(.black.opacity(0.055))
             .overlay {
                 Capsule().strokeBorder(
-                    .linearGradient(colors: [.white, .white.opacity(0.25), .white.opacity(0.95)],
+                    .linearGradient(colors: [.black.opacity(0.24), .white, .black.opacity(0.26)],
                                     startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1.25
+                    lineWidth: 0.75
                 )
             }
-            .overlay { Capsule().stroke(.black.opacity(0.22), lineWidth: 0.6) }
-            .shadow(color: .black.opacity(0.22), radius: 2, y: 1.5)
+            .shadow(color: .black.opacity(0.13), radius: 1.5, y: 1)
     }
 }
 
