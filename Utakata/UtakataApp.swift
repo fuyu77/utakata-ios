@@ -127,7 +127,7 @@ struct Library: View {
             if #available(iOS 26, *), usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    Color.clear
+                    Capsule().fill(.black.opacity(0.015))
                         .frame(width: bounds.width + 16, height: 31)
                         .glassEffect(.clear, in: Capsule())
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
@@ -202,6 +202,7 @@ struct Library: View {
                 // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
                 barContent(compact: compact)
                     .frame(width: bounds.size.width)
+                    .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
                     .modifier(BarGlass(width: bounds.size.width, expansion: compact ? 0 : 1))
                     .animation(barAnimation, value: compact)
             }
