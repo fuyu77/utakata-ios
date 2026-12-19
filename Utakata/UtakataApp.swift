@@ -127,12 +127,7 @@ struct Library: View {
             if usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    // ガラスはバー全体で共有し、選択部分には光を足さず陰影だけを重ねる。
-                    Capsule()
-                        .fill(.linearGradient(
-                            colors: [.black.opacity(0.065), .black.opacity(0.025), .black.opacity(0.05)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ))
+                    TabLens()
                         .frame(width: bounds.width + 16, height: 31)
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
                             lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
@@ -346,6 +341,27 @@ private struct SelectedTabBounds: PreferenceKey {
 
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         value = nextValue() ?? value
+    }
+}
+
+private struct TabLens: View {
+    var body: some View {
+        Capsule()
+            .fill(.linearGradient(
+                colors: [.black.opacity(0.065), .black.opacity(0.025), .black.opacity(0.05)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ))
+            .overlay {
+                // 面の明るさを変えず、左右の曲面だけに反射を添える。
+                ZStack {
+                    Capsule().strokeBorder(.black.opacity(0.27), lineWidth: 0.5)
+                    Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 1)
+                }
+                .mask {
+                    LinearGradient(colors: [.black, .clear, .clear, .clear, .black],
+                                   startPoint: .leading, endPoint: .trailing)
+                }
+            }
     }
 }
 
