@@ -21,7 +21,7 @@ struct Library: View {
     @State private var glassBar = true
     @State private var standardTabs = false
     @State private var minimized = false
-    @State private var lens = LensFinish.rigid
+    @State private var lens = LensFinish.rigidCapsule
     @State private var comparing = ProcessInfo.processInfo.arguments.contains("-compareTabGlass")
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -102,7 +102,7 @@ struct Library: View {
     }
 
     private var feedTabs: some View {
-        let rigid = usesGlass && lens == .rigid
+        let rigid = usesGlass && lens.isFixedWidth
         let slide = rigid
             ? Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
             : Animation.timingCurve(0.32, 0, 0.24, 1, duration: 0.26)
@@ -236,7 +236,7 @@ struct Library: View {
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .padding(.horizontal, 12)
-                .frame(maxWidth: 350)
+                .frame(maxWidth: 390)
                 .background(.background, in: Capsule())
             }
         }
@@ -379,6 +379,11 @@ private enum LensFinish: String, CaseIterable {
     case cool = "D"
     case crisp = "E"
     case rigid = "F"
+    case rigidCapsule = "G"
+
+    var isFixedWidth: Bool {
+        self == .rigid || self == .rigidCapsule
+    }
 }
 
 private struct TabLens: View {
@@ -388,7 +393,7 @@ private struct TabLens: View {
         switch finish {
         case .original, .light:
             symmetricRim
-        case .beveled, .cool, .crisp:
+        case .beveled, .cool, .crisp, .rigidCapsule:
             beveledRim(Capsule())
         case .rigid:
             beveledRim(RoundedRectangle(cornerRadius: 12.5, style: .continuous))
@@ -411,7 +416,7 @@ private struct TabLens: View {
     private func beveledRim(_ shape: some InsettableShape) -> some View {
         // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
         let edge = finish == .beveled ? Color(white: 0.19) : Color(red: 0.09, green: 0.23, blue: 0.25)
-        let crisp = finish == .crisp || finish == .rigid
+        let crisp = finish == .crisp || finish.isFixedWidth
         let rim = crisp
             ? [edge.opacity(0.46), edge.opacity(0.16), edge.opacity(0.35)]
             : [edge.opacity(0.38), edge.opacity(0.07), edge.opacity(0.28)]
