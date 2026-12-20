@@ -120,6 +120,7 @@ struct Paper: UIViewRepresentable {
 
     let authorDisplay: AuthorDisplay
     let likeDisplay: LikeDisplay
+    @Binding var liked: Set<Int>
     let onReading: (Bool) -> Void
     static let barHeight: CGFloat = 48
 
@@ -127,7 +128,8 @@ struct Paper: UIViewRepresentable {
         var previous: [Verse]?
         var display: AuthorDisplay?
         var likes: LikeDisplay?
-        private var liked = Set<Int>()
+        var liked = Set<Int>()
+        var onLike: ((Int) -> Void)?
 
         private enum ScrollLock {
             case horizontal(y: CGFloat)
@@ -207,9 +209,7 @@ struct Paper: UIViewRepresentable {
                 onReading?(false)
                 return
             }
-            guard let id = message.body as? Int, let web = message.webView else { return }
-            if !liked.insert(id).inserted { liked.remove(id) }
-            applyDisplay(to: web)
+            if let id = message.body as? Int { onLike?(id) }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -251,7 +251,12 @@ struct Paper: UIViewRepresentable {
 
     func updateUIView(_ web: WKWebView, context: Context) {
         context.coordinator.onReading = onReading
-        let changed = context.coordinator.display != authorDisplay || context.coordinator.likes != likeDisplay
+        context.coordinator.onLike = { id in
+            if !liked.insert(id).inserted { liked.remove(id) }
+        }
+        let changed = context.coordinator.display != authorDisplay
+            || context.coordinator.likes != likeDisplay || context.coordinator.liked != liked
+        context.coordinator.liked = liked
         context.coordinator.likes = likeDisplay
         context.coordinator.display = authorDisplay
         if context.coordinator.previous == verses {

@@ -9,7 +9,7 @@ struct UtakataApp: App {
 
 enum Page: String, CaseIterable {
     case featured = "おすすめ", recent = "新着", following = "フォロー中"
-    case drafts = "下書き", sequence = "連作"
+    case drafts = "下書き", sequence = "連作", collection = "歌集"
 
     static let feeds: [Page] = [.featured, .recent, .following]
 }
@@ -25,7 +25,16 @@ struct Library: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
-    @State private var contents = false
+    private enum ContentsStyle: String, Identifiable, CaseIterable {
+        case sheet = "シート", fullScreen = "全画面"
+        var id: Self { self }
+    }
+
+    @State private var contentsStyle = ContentsStyle.sheet
+    @State private var contents: ContentsStyle?
+    @State private var previousPage: Page?
+    @State private var visited: Set<Page> = [.featured]
+    @State private var liked = Set<Int>()
     @State private var editing = false
     @State private var arranging = false
     @State private var text = ""
@@ -68,12 +77,15 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
-    private var verses: [Verse] {
+    private func verses(for page: Page) -> [Verse] {
         switch page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
+        case .collection:
+            // 歌集の入口を試すための一章だけの見本。
+            return [Verse(text: title, caption: "第一章")] + verses(for: .sequence)
         case .featured, .recent, .following:
             // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
@@ -175,7 +187,7 @@ struct Library: View {
         HStack {
             Button {
                 minimized = false
-                contents = true
+                contents = contentsStyle
             } label: { BarIcon.menu }
                 .accessibilityLabel("目次")
             Spacer()
@@ -185,6 +197,8 @@ struct Library: View {
                     Button("別案") { edit(drafts.last ?? "") }
                 case .sequence:
                     Button("構成") { arranging = true }
+                case .collection:
+                    Button("連作") { page = .sequence }
                 default:
                     Button { page = .drafts } label: { BarIcon.pencil }
                         .accessibilityLabel("下書き")
@@ -204,7 +218,7 @@ struct Library: View {
                     .allowsHitTesting(!compact)
                     .accessibilityHidden(compact)
             } else {
-                Text(page == .sequence ? title : page.rawValue)
+                Text(page == .sequence ? title : page == .collection ? "歌集（見本）" : page.rawValue)
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 60)
             }
@@ -236,40 +250,33 @@ struct Library: View {
     }
 
     var body: some View {
-        Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay) { reading in
-            if canMinimize { minimized = reading }
+        // 一度開いた紙面は残し、横送り・縦スクロール・拡大の位置をそのまま保つ。
+        ZStack {
+            ForEach(Page.allCases, id: \.self) { item in
+                if visited.contains(item) || item == page {
+                    Paper(verses: verses(for: item), authorDisplay: authorDisplay,
+                          likeDisplay: likeDisplay, liked: $liked) { reading in
+                        if item == page && canMinimize { minimized = reading }
+                    }
+                    .opacity(item == page ? 1 : 0)
+                    .allowsHitTesting(item == page)
+                    .accessibilityHidden(item != page)
+                }
+            }
         }
         .overlay(alignment: .bottom) { bottomBar }
-        .onChange(of: page) { minimized = false }
+        .onChange(of: page) { old, new in
+            visited.insert(new)
+            previousPage = old
+            minimized = false
+        }
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
         .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
-        .sheet(isPresented: $contents) {
-            NavigationStack {
-                List {
-                    Section("読む") { links(Page.feeds) }
-                    if #available(iOS 26.0, *) {
-                        Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
-                    }
-                    Picker("作者表示", selection: $authorDisplay) {
-                        ForEach(AuthorDisplay.allCases, id: \.self) { option in
-                            Text(option.rawValue)
-                        }
-                    }
-                    Picker("いいね表示", selection: $likeDisplay) {
-                        ForEach(LikeDisplay.allCases, id: \.self) { option in
-                            Text(option.rawValue)
-                        }
-                    }
-                    Section("詠む") { links([.drafts, .sequence]) }
-                }
-                .listStyle(.plain)
-                .navigationTitle("目次")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("閉じる") { contents = false } }
-            }
-            .presentationDetents([.medium, .large])
+        .sheet(isPresented: presenting(.sheet)) {
+            contentsView.presentationDetents([.fraction(0.8), .large])
         }
+        .fullScreenCover(isPresented: presenting(.fullScreen)) { contentsView }
         .sheet(isPresented: $editing) {
             NavigationStack {
                 TextEditor(text: $text)
@@ -309,16 +316,65 @@ struct Library: View {
         }
     }
 
+    private func presenting(_ style: ContentsStyle) -> Binding<Bool> {
+        Binding(get: { contents == style }, set: { if !$0 { contents = nil } })
+    }
+
+    private var contentsView: some View {
+        NavigationStack {
+            List {
+                Section("読む") { links(Page.feeds) }
+                Section("詠む") { links([.drafts, .sequence, .collection]) }
+                Section("表示設定") {
+                    Picker("次に開く目次", selection: $contentsStyle) {
+                        ForEach(ContentsStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }
+                    if #available(iOS 26.0, *) {
+                        Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
+                    }
+                    Picker("作者表示", selection: $authorDisplay) {
+                        ForEach(AuthorDisplay.allCases, id: \.self) { option in
+                            Text(option.rawValue)
+                        }
+                    }
+                    Picker("いいね表示", selection: $likeDisplay) {
+                        ForEach(LikeDisplay.allCases, id: \.self) { option in
+                            Text(option.rawValue)
+                        }
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle("目次")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { contents = nil }
+                }
+                if let previousPage {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("\(previousPage.rawValue)に戻る") {
+                            page = previousPage
+                            contents = nil
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private func links(_ pages: [Page]) -> some View {
         ForEach(pages, id: \.self) { item in
             Button {
                 page = item
-                contents = false
+                contents = nil
             } label: {
                 HStack {
                     Text(item.rawValue).font(.custom("HiraMinProN-W3", size: 18))
                     Spacer()
-                    if page == item { Image(systemName: "checkmark") }
+                    if page == item { Image(systemName: "checkmark").accessibilityLabel("現在地") }
                 }.frame(minHeight: 40)
             }
         }
