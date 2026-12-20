@@ -103,6 +103,7 @@ struct Library: View {
 
     private var feedTabs: some View {
         let rigid = usesGlass && lens.isFixedWidth
+        let balance = usesGlass && lens == .rigidCapsule
         let slide = rigid
             ? Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
             : Animation.timingCurve(0.32, 0, 0.24, 1, duration: 0.26)
@@ -123,10 +124,14 @@ struct Library: View {
                                 Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
                             }
                         }
-                        .frame(minWidth: 44, maxWidth: rigid ? .infinity : nil, minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
                             selected ? $0 : nil
                         }
+                        // タップ領域は等分したまま、文字と選択表示の中心だけを内側に寄せる。
+                        .padding(.leading, balance && feed == .featured ? 18 : 0)
+                        .padding(.trailing, balance && feed == .following ? 6 : 0)
+                        .frame(minWidth: 44, maxWidth: rigid ? .infinity : nil)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -138,8 +143,9 @@ struct Library: View {
             if usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
+                    let glassWidth = proxy.size.width / CGFloat(Page.feeds.count)
                     TabLens(finish: lens)
-                        .frame(width: rigid ? bounds.width : bounds.width + 16, height: 31)
+                        .frame(width: rigid ? glassWidth : bounds.width + 16, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
                         .animation(reduceMotion ? nil : slide, value: bounds)
                 }
