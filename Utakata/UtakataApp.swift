@@ -21,7 +21,7 @@ struct Library: View {
     @State private var glassBar = true
     @State private var standardTabs = false
     @State private var minimized = false
-    @State private var lens = LensFinish.crisp
+    @State private var lens = LensFinish.rigid
     @State private var comparing = ProcessInfo.processInfo.arguments.contains("-compareTabGlass")
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -102,7 +102,11 @@ struct Library: View {
     }
 
     private var feedTabs: some View {
-        HStack(spacing: 18) {
+        let rigid = usesGlass && lens == .rigid
+        let slide = rigid
+            ? Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
+            : Animation.timingCurve(0.32, 0, 0.24, 1, duration: 0.26)
+        return HStack(spacing: rigid ? 0 : 18) {
             ForEach(Page.feeds, id: \.self) { feed in
                 let selected = page == feed
                 Button {
@@ -119,7 +123,7 @@ struct Library: View {
                                 Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
                             }
                         }
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: 44, maxWidth: rigid ? .infinity : nil, minHeight: 44)
                         .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
                             selected ? $0 : nil
                         }
@@ -129,14 +133,15 @@ struct Library: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .frame(maxWidth: rigid ? 288 : nil)
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
             if usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
                     TabLens(finish: lens)
-                        .frame(width: bounds.width + 16, height: 31)
+                        .frame(width: rigid ? bounds.width : bounds.width + 16, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : .timingCurve(0.32, 0, 0.24, 1, duration: 0.26), value: bounds)
+                        .animation(reduceMotion ? nil : slide, value: bounds)
                 }
                 .allowsHitTesting(false)
             }
@@ -373,6 +378,7 @@ private enum LensFinish: String, CaseIterable {
     case beveled = "C"
     case cool = "D"
     case crisp = "E"
+    case rigid = "F"
 }
 
 private struct TabLens: View {
@@ -383,7 +389,9 @@ private struct TabLens: View {
         case .original, .light:
             symmetricRim
         case .beveled, .cool, .crisp:
-            beveledRim
+            beveledRim(Capsule())
+        case .rigid:
+            beveledRim(RoundedRectangle(cornerRadius: 12.5, style: .continuous))
         }
     }
 
@@ -400,19 +408,19 @@ private struct TabLens: View {
         }
     }
 
-    private var beveledRim: some View {
+    private func beveledRim(_ shape: some InsettableShape) -> some View {
         // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
         let edge = finish == .beveled ? Color(white: 0.19) : Color(red: 0.09, green: 0.23, blue: 0.25)
-        let crisp = finish == .crisp
+        let crisp = finish == .crisp || finish == .rigid
         let rim = crisp
             ? [edge.opacity(0.46), edge.opacity(0.16), edge.opacity(0.35)]
             : [edge.opacity(0.38), edge.opacity(0.07), edge.opacity(0.28)]
         return ZStack {
-            Capsule().strokeBorder(
+            shape.strokeBorder(
                 .linearGradient(colors: rim, startPoint: .leading, endPoint: .trailing),
                 lineWidth: 0.5
             )
-            Capsule().inset(by: 0.5).strokeBorder(
+            shape.inset(by: 0.5).strokeBorder(
                 .linearGradient(colors: [.white, .clear, edge.opacity(0.14)],
                                 startPoint: .topLeading, endPoint: .bottomTrailing),
                 lineWidth: 0.8
