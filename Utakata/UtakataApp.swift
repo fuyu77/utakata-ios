@@ -22,13 +22,7 @@ struct Library: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
-    private enum ContentsStyle: String, Identifiable, CaseIterable {
-        case sheet = "シート", fullScreen = "全画面"
-        var id: Self { self }
-    }
-
-    @State private var contentsStyle = ContentsStyle.sheet
-    @State private var contents: ContentsStyle?
+    @State private var showingContents = false
     @State private var previousPage: Page?
     @State private var visited: Set<Page> = [.featured]
     @State private var liked = Set<Int>()
@@ -174,7 +168,7 @@ struct Library: View {
         HStack {
             Button {
                 minimized = false
-                contents = contentsStyle
+                showingContents = true
             } label: { BarIcon.menu }
                 .accessibilityLabel("目次")
             Spacer()
@@ -252,10 +246,7 @@ struct Library: View {
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
         .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
-        .sheet(isPresented: presenting(.sheet)) {
-            contentsView.presentationDetents([.fraction(0.8), .large])
-        }
-        .fullScreenCover(isPresented: presenting(.fullScreen)) { contentsView }
+        .fullScreenCover(isPresented: $showingContents) { contentsView }
         .sheet(isPresented: $editing) {
             NavigationStack {
                 TextEditor(text: $text)
@@ -295,33 +286,24 @@ struct Library: View {
         }
     }
 
-    private func presenting(_ style: ContentsStyle) -> Binding<Bool> {
-        Binding(get: { contents == style }, set: { if !$0 { contents = nil } })
-    }
-
     private var contentsView: some View {
         NavigationStack {
             List {
                 Section("読む") { links(Page.feeds) }
                 Section("詠む") { links([.drafts, .sequence, .collection]) }
-                Picker("次に開く目次", selection: $contentsStyle) {
-                    ForEach(ContentsStyle.allCases) { style in
-                        Text(style.rawValue).tag(style)
-                    }
-                }
             }
             .listStyle(.plain)
             .navigationTitle("目次")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("閉じる") { contents = nil }
+                    Button("閉じる") { showingContents = false }
                 }
                 if let previousPage {
                     ToolbarItem(placement: .primaryAction) {
                         Button("\(previousPage.rawValue)に戻る") {
                             page = previousPage
-                            contents = nil
+                            showingContents = false
                         }
                     }
                 }
@@ -333,7 +315,7 @@ struct Library: View {
         ForEach(pages, id: \.self) { item in
             Button {
                 page = item
-                contents = nil
+                showingContents = false
             } label: {
                 HStack {
                     Text(item.rawValue).font(.custom("HiraMinProN-W3", size: 18))
