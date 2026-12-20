@@ -37,21 +37,29 @@ struct Library: View {
     ]
     @State private var order = [6, 7, 8, 9, 10, 11]
 
-    private let poems: [[Verse.Part]] = [
-        [.text("冬の"), .ruby("駅", "えき"), .text("ひとりが海のほうを向きやがてみんなが海のほう向く")],
-        [.combined("12"), .text("月のカレンダーだけ残されて海まで見える部屋になりたり")],
-        [.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")],
-        [.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")],
-        [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")],
-        [.text("自転車の籠の底から砂の出る九月の終りを川まで歩く")],
-        [.text("遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく")],
-        [.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")],
-        [.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")],
-        [.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")],
-        [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
-        [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")],
+    private let poems: [(parts: [Verse.Part], poetIndex: Int, likes: Int)] = [
+        ([.text("冬の"), .ruby("駅", "えき"), .text("ひとりが海のほうを向きやがてみんなが海のほう向く")], 0, 12),
+        ([.combined("12"), .text("月のカレンダーだけ残されて海まで見える部屋になりたり")], 1, 0),
+        ([.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")], 2, 3),
+        ([.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")], 3, 108),
+        ([.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")], 4, 5),
+        ([.text("自転車の籠の底から砂の出る九月の終りを川まで歩く")], 5, 27),
+        // 連作「潮の町」
+        ([.text("遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく")], 0, 1),
+        ([.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")], 0, 8),
+        ([.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")], 0, 26),
+        ([.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")], 0, 4),
+        ([.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")], 0, 19),
+        ([.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")], 0, 2),
+        // 新着とフォロー中の先頭が重ならないよう、未フォローの歌人の新作を並べる。
+        ([.text("夕立のあとの舗道をゆく人の傘の先からこぼれゆく空")], 1, 7),
+        ([.text("図書館の窓に映ったわたしにも栞をはさむところが見える")], 3, 3),
+        ([.text("踏切をわたるあひだに鳴りやみて秋の虫らの声にもどりぬ")], 5, 12),
+        ([.text("マフラーをほどけば髪に残りたる冬の電車のにほひがしたり")], 1, 0),
+        ([.text("たんぽぽの綿毛を吹いたその口でまだ言はないでほしいさよなら")], 3, 5),
+        ([.text("かたはうの手袋だけが塀の上ひらいたままで朝を迎へる")], 5, 2),
+        ([.text("金木犀どこに咲くのかわからぬまま君と歩幅のそろふ坂道")], 1, 1),
     ]
-    private let likeCounts = [12, 0, 3, 108, 5, 27, 1, 8, 26, 4, 19, 2]
     private let poets = [
         Poet(name: "水原 澪", avatar: .sea),
         Poet(name: "小野 梢", avatar: .hills),
@@ -61,25 +69,21 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
-    private func poetIndex(for id: Int) -> Int {
-        id < poets.count ? id : 0
-    }
-
     private var verses: [Verse] {
         switch page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
-            return order.enumerated().map { Verse(parts: poems[$0.element], caption: String($0.offset + 1)) }
+            return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
         case .featured, .recent, .following:
             // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
             let followedPoets = [0, 2, 4]
             return ids.compactMap { id in
-                let index = poetIndex(for: id)
-                if page == .following && !followedPoets.contains(index) { return nil }
-                let poet = poets[index]
-                return Verse(parts: poems[id], publication: .init(id: id, poet: poet, likes: likeCounts[id]))
+                let poem = poems[id]
+                if page == .following && !followedPoets.contains(poem.poetIndex) { return nil }
+                let poet = poets[poem.poetIndex]
+                return Verse(parts: poem.parts, publication: .init(id: id, poet: poet, likes: poem.likes))
             }
         }
     }
@@ -316,7 +320,7 @@ struct Library: View {
                 List {
                     TextField("連作の題", text: $title)
                     ForEach(order, id: \.self) { id in
-                        Text(poems[id].map(\.text).joined()).font(.custom("HiraMinProN-W3", size: 16))
+                        Text(poems[id].parts.map(\.text).joined()).font(.custom("HiraMinProN-W3", size: 16))
                     }
                     .onMove { order.move(fromOffsets: $0, toOffset: $1) }
                 }
