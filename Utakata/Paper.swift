@@ -143,11 +143,11 @@ struct Paper: UIViewRepresentable {
 
         private var scrollLock: ScrollLock?
         var onReading: ((Bool) -> Void)?
-        private var dragOrigin: CGPoint?
+        private var dragOriginY: CGFloat?
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
-            dragOrigin = scrollView.contentOffset
+            dragOriginY = scrollView.contentOffset.y
             guard !scrollView.isZooming, scrollView.zoomScale == 1,
                   scrollView.contentSize.width > scrollView.bounds.width,
                   scrollView.contentSize.height > scrollView.bounds.height else { return }
@@ -173,17 +173,15 @@ struct Paper: UIViewRepresentable {
                 if point != scrollView.contentOffset { scrollView.contentOffset = point }
             }
 
-            // 慣性や端の跳ね返りを除き、指で一首の幅の約1/3を送ったら切り替える。
-            guard scrollView.isDragging, let origin = dragOrigin else { return }
-            let offset = scrollView.contentOffset
-            let maxX = max(0, scrollView.contentSize.width - scrollView.bounds.width)
+            // 横送りではバーを動かさず、縦の読み進めと戻りだけに反応する。
+            guard scrollView.isDragging, let originY = dragOriginY else { return }
+            if case .horizontal = scrollLock { return }
             let maxY = max(0, scrollView.contentSize.height - scrollView.bounds.height)
-            let dx = min(max(origin.x, 0), maxX) - min(max(offset.x, 0), maxX)
-            let dy = min(max(offset.y, 0), maxY) - min(max(origin.y, 0), maxY)
-            let advance = abs(dx) > abs(dy) ? dx : dy
-            if abs(advance) >= 22 {
-                dragOrigin = offset
-                onReading?(advance > 0)
+            let y = min(max(scrollView.contentOffset.y, 0), maxY)
+            let dy = y - min(max(originY, 0), maxY)
+            if abs(dy) >= 22 || (y == 0 && dy < 0) {
+                dragOriginY = y
+                onReading?(dy > 0)
             }
         }
 

@@ -20,7 +20,8 @@ struct Library: View {
     @State private var likeDisplay = LikeDisplay.count
     @State private var glassBar = true
     @State private var minimized = false
-    @Namespace private var selection
+    @State private var labelWidths: [Page: CGFloat] = [:]
+    @State private var tabWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -35,21 +36,29 @@ struct Library: View {
     ]
     @State private var order = [6, 7, 8, 9, 10, 11]
 
-    private let poems: [[Verse.Part]] = [
-        [.text("冬の"), .ruby("駅", "えき"), .text("ひとりが海のほうを向きやがてみんなが海のほう向く")],
-        [.combined("12"), .text("月のカレンダーだけ残されて海まで見える部屋になりたり")],
-        [.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")],
-        [.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")],
-        [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")],
-        [.text("自転車の籠の底から砂の出る九月の終りを川まで歩く")],
-        [.text("遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく")],
-        [.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")],
-        [.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")],
-        [.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")],
-        [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
-        [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")],
+    private let poems: [(parts: [Verse.Part], poetIndex: Int, likes: Int)] = [
+        ([.text("冬の"), .ruby("駅", "えき"), .text("ひとりが海のほうを向きやがてみんなが海のほう向く")], 0, 12),
+        ([.combined("12"), .text("月のカレンダーだけ残されて海まで見える部屋になりたり")], 1, 0),
+        ([.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")], 2, 3),
+        ([.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")], 3, 108),
+        ([.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")], 4, 5),
+        ([.text("自転車の籠の底から砂の出る九月の終りを川まで歩く")], 5, 27),
+        // 連作「潮の町」
+        ([.text("遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく")], 0, 1),
+        ([.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")], 0, 8),
+        ([.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")], 0, 26),
+        ([.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")], 0, 4),
+        ([.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")], 0, 19),
+        ([.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")], 0, 2),
+        // 新着とフォロー中の先頭が重ならないよう、未フォローの歌人の新作を並べる。
+        ([.text("夕立のあとの舗道をゆく人の傘の先からこぼれゆく空")], 1, 7),
+        ([.text("図書館の窓に映ったわたしにも栞をはさむところが見える")], 3, 3),
+        ([.text("踏切をわたるあひだに鳴りやみて秋の虫らの声にもどりぬ")], 5, 12),
+        ([.text("マフラーをほどけば髪に残りたる冬の電車のにほひがしたり")], 1, 0),
+        ([.text("たんぽぽの綿毛を吹いたその口でまだ言はないでほしいさよなら")], 3, 5),
+        ([.text("かたはうの手袋だけが塀の上ひらいたままで朝を迎へる")], 5, 2),
+        ([.text("金木犀どこに咲くのかわからぬまま君と歩幅のそろふ坂道")], 1, 1),
     ]
-    private let likeCounts = [12, 0, 3, 108, 5, 27, 1, 8, 26, 4, 19, 2]
     private let poets = [
         Poet(name: "水原 澪", avatar: .sea),
         Poet(name: "小野 梢", avatar: .hills),
@@ -59,25 +68,21 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
-    private func poetIndex(for id: Int) -> Int {
-        id < poets.count ? id : 0
-    }
-
     private var verses: [Verse] {
         switch page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
-            return order.enumerated().map { Verse(parts: poems[$0.element], caption: String($0.offset + 1)) }
+            return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
         case .featured, .recent, .following:
             // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
             let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
             let followedPoets = [0, 2, 4]
             return ids.compactMap { id in
-                let index = poetIndex(for: id)
-                if page == .following && !followedPoets.contains(index) { return nil }
-                let poet = poets[index]
-                return Verse(parts: poems[id], publication: .init(id: id, poet: poet, likes: likeCounts[id]))
+                let poem = poems[id]
+                if page == .following && !followedPoets.contains(poem.poetIndex) { return nil }
+                let poet = poets[poem.poetIndex]
+                return Verse(parts: poem.parts, publication: .init(id: id, poet: poet, likes: poem.likes))
             }
         }
     }
@@ -92,11 +97,30 @@ struct Library: View {
     }
 
     private var barAnimation: Animation? {
-        reduceMotion ? nil : .snappy(duration: 0.32)
+        reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
+    }
+
+    private func labelOffset(for feed: Page) -> CGFloat {
+        let feeds = Page.feeds
+        guard usesGlass, feeds.count == 3, feed != feeds[1],
+              let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
+              let right = labelWidths[feeds[2]] else { return 0 }
+
+        // 中央を固定し、両端に半間隔ずつ、文字間に一間隔ずつ配る。
+        let leftGap = tabWidth - (left + middle) / 2
+        let rightGap = tabWidth - (middle + right) / 2
+        let idealGap = tabWidth - (left + middle + right) / 3
+        // 左右の文字は内側にだけ動かし、隣のガラスとの間に4pt残す。
+        let gap = min(idealGap, leftGap, rightGap)
+        let isLeft = feed == feeds.first
+        let limit = max(0, (tabWidth - max(isLeft ? left : right, middle)) / 2 - 4)
+        let shift = min((isLeft ? leftGap : rightGap) - gap, limit)
+        return isLeft ? shift : -shift
     }
 
     private var feedTabs: some View {
-        HStack(spacing: 18) {
+        let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
+        return HStack(spacing: usesGlass ? 0 : 18) {
             ForEach(Page.feeds, id: \.self) { feed in
                 let selected = page == feed
                 Button {
@@ -107,42 +131,55 @@ struct Library: View {
                         .tracking(1.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .foregroundStyle(selected ? Color.primary : Color(white: 0.45))
+                        .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
                         .overlay(alignment: .bottom) {
                             if selected && !usesGlass {
                                 Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
                             }
                         }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .background {
-                            if selected && usesGlass {
-                                Capsule()
-                                    .fill(Color(white: 0.90).opacity(0.78))
-                                    .overlay(Capsule().fill(.black.opacity(0.035).gradient))
-                                    .overlay(Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 0.75))
-                                    .frame(height: 36)
-                                    .padding(.horizontal, -7)
-                                    .matchedGeometryEffect(id: "feed", in: selection)
-                            }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                            labelWidths[feed] = width
                         }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
+                            selected ? $0 : nil
+                        }
+                        .offset(x: labelOffset(for: feed))
+                        .frame(minWidth: 44, maxWidth: usesGlass ? .infinity : nil)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .frame(maxWidth: usesGlass ? 288 : nil)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            tabWidth = width / CGFloat(Page.feeds.count)
+        }
+        .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
+            if usesGlass, let anchor {
+                GeometryReader { proxy in
+                    let bounds = proxy[anchor]
+                    let glassWidth = proxy.size.width / CGFloat(Page.feeds.count)
+                    TabLens()
+                        .frame(width: glassWidth, height: 31)
+                        .position(x: bounds.midX, y: bounds.midY)
+                        .animation(reduceMotion ? nil : slide, value: page)
+                }
+                .allowsHitTesting(false)
+            }
+        }
     }
 
-    private var bottomBar: some View {
-        let compact = canMinimize && minimized
-        return HStack {
+    private func barContent(compact: Bool) -> some View {
+        HStack {
             Button {
                 minimized = false
                 contents = true
             } label: { BarIcon.menu }
                 .accessibilityLabel("目次")
             Spacer()
-            if !compact {
+            Group {
                 switch page {
                 case .drafts:
                     Button("別案") { edit(drafts.last ?? "") }
@@ -153,36 +190,49 @@ struct Library: View {
                         .accessibilityLabel("下書き")
                 }
             }
+            .opacity(compact ? 0 : 1)
+            .allowsHitTesting(!compact)
+            .accessibilityHidden(compact)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 2)
         .frame(height: Paper.barHeight)
         .overlay {
             if Page.feeds.contains(page) {
-                if !compact {
-                    feedTabs
-                        .animation(barAnimation, value: page)
-                        .padding(.horizontal, 58)
-                }
+                feedTabs
+                    .padding(.horizontal, 48)
+                    .opacity(compact ? 0 : 1)
+                    .allowsHitTesting(!compact)
+                    .accessibilityHidden(compact)
             } else {
                 Text(page == .sequence ? title : page.rawValue)
                     .font(.custom("HiraMinProN-W3", size: 16))
-                    .tracking(2).lineLimit(1).padding(.horizontal, 72)
+                    .tracking(2).lineLimit(1).padding(.horizontal, 60)
             }
         }
-        .background {
-            if #available(iOS 26, *), usesGlass {
-                GeometryReader { bounds in
-                    Color.clear
-                        .glassEffect(.clear, in: Capsule())
-                        .frame(width: compact ? bounds.size.height : bounds.size.width)
-                }
+    }
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        if #available(iOS 26, *), usesGlass {
+            let compact = canMinimize && minimized
+            GeometryReader { bounds in
+                // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
+                barContent(compact: compact)
+                    .frame(width: bounds.size.width)
+                    .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
+                    .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
+                    .clipShape(Capsule())
+                    .contentShape(Capsule())
+                    .glassEffect(.regular, in: Capsule())
+                    .animation(barAnimation, value: compact)
+            }
+            .frame(height: Paper.barHeight)
+            .padding(.horizontal, 12)
+        } else {
+            barContent(compact: false)
                 .padding(.horizontal, 12)
-                .allowsHitTesting(false)
-            } else {
-                Color(uiColor: .systemBackground)
-            }
+                .background(Color(uiColor: .systemBackground))
         }
-        .animation(barAnimation, value: compact)
     }
 
     var body: some View {
@@ -247,7 +297,7 @@ struct Library: View {
                 List {
                     TextField("連作の題", text: $title)
                     ForEach(order, id: \.self) { id in
-                        Text(poems[id].map(\.text).joined()).font(.custom("HiraMinProN-W3", size: 16))
+                        Text(poems[id].parts.map(\.text).joined()).font(.custom("HiraMinProN-W3", size: 16))
                     }
                     .onMove { order.move(fromOffsets: $0, toOffset: $1) }
                 }
@@ -277,6 +327,37 @@ struct Library: View {
     private func edit(_ original: String) {
         text = original
         editing = true
+    }
+}
+
+private struct SelectedTabBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+private struct TabLens: View {
+    var body: some View {
+        // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
+        let edge = Color(red: 0.09, green: 0.23, blue: 0.25)
+        let rim = [0.46, 0.31, 0.21, 0.255, 0.35].map { edge.opacity($0) }
+        return ZStack {
+            Capsule().strokeBorder(
+                .linearGradient(colors: rim, startPoint: .leading, endPoint: .trailing),
+                lineWidth: 0.5
+            )
+            Capsule().inset(by: 0.5).strokeBorder(
+                .linearGradient(colors: [.white, .clear, edge.opacity(0.14)],
+                                startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 0.8
+            )
+        }
+        .mask {
+            LinearGradient(colors: [.black, .black.opacity(0.48), .black],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
     }
 }
 
