@@ -19,10 +19,7 @@ struct Library: View {
     @State private var authorDisplay = AuthorDisplay.image
     @State private var likeDisplay = LikeDisplay.count
     @State private var glassBar = true
-    @State private var standardTabs = false
     @State private var minimized = false
-    @State private var lens = LensFinish.rigidCapsule
-    @State private var comparing = ProcessInfo.processInfo.arguments.contains("-compareTabGlass")
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -93,12 +90,8 @@ struct Library: View {
         return false
     }
 
-    private var canCompare: Bool {
-        usesGlass && !standardTabs && Page.feeds.contains(page)
-    }
-
     private var canMinimize: Bool {
-        usesGlass && Page.feeds.contains(page) && !voiceOver && !comparing
+        usesGlass && Page.feeds.contains(page) && !voiceOver
     }
 
     private var barAnimation: Animation? {
@@ -106,12 +99,8 @@ struct Library: View {
     }
 
     private var feedTabs: some View {
-        let rigid = usesGlass && lens.isFixedWidth
-        let balance = usesGlass && lens == .rigidCapsule
-        let slide = rigid
-            ? Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
-            : Animation.timingCurve(0.32, 0, 0.24, 1, duration: 0.26)
-        return HStack(spacing: rigid ? 0 : 18) {
+        let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
+        return HStack(spacing: usesGlass ? 0 : 18) {
             ForEach(Page.feeds, id: \.self) { feed in
                 let selected = page == feed
                 Button {
@@ -133,23 +122,23 @@ struct Library: View {
                             selected ? $0 : nil
                         }
                         // タップ領域は等分したまま、文字と選択表示の中心だけを内側に寄せる。
-                        .padding(.leading, balance && feed == .featured ? 18 : 0)
-                        .padding(.trailing, balance && feed == .following ? 6 : 0)
-                        .frame(minWidth: 44, maxWidth: rigid ? .infinity : nil)
+                        .padding(.leading, usesGlass && feed == .featured ? 18 : 0)
+                        .padding(.trailing, usesGlass && feed == .following ? 6 : 0)
+                        .frame(minWidth: 44, maxWidth: usesGlass ? .infinity : nil)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .frame(maxWidth: rigid ? 288 : nil)
+        .frame(maxWidth: usesGlass ? 288 : nil)
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
             if usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
                     let glassWidth = proxy.size.width / CGFloat(Page.feeds.count)
-                    TabLens(finish: lens)
-                        .frame(width: rigid ? glassWidth : bounds.width + 16, height: 31)
+                    TabLens()
+                        .frame(width: glassWidth, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
                         .animation(reduceMotion ? nil : slide, value: bounds)
                 }
@@ -185,20 +174,11 @@ struct Library: View {
         .frame(height: Paper.barHeight)
         .overlay {
             if Page.feeds.contains(page) {
-                Group {
-                    if usesGlass && standardTabs {
-                        Picker("読む", selection: $page) {
-                            ForEach(Page.feeds, id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                    } else {
-                        feedTabs
-                    }
-                }
-                .padding(.horizontal, 48)
-                .opacity(compact ? 0 : 1)
-                .allowsHitTesting(!compact)
-                .accessibilityHidden(compact)
+                feedTabs
+                    .padding(.horizontal, 48)
+                    .opacity(compact ? 0 : 1)
+                    .allowsHitTesting(!compact)
+                    .accessibilityHidden(compact)
             } else {
                 Text(page == .sequence ? title : page.rawValue)
                     .font(.custom("HiraMinProN-W3", size: 16))
@@ -236,24 +216,6 @@ struct Library: View {
             if canMinimize { minimized = reading }
         }
         .overlay(alignment: .bottom) { bottomBar }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if comparing && canCompare {
-                HStack(spacing: 12) {
-                    Picker("選択タブの質感", selection: $lens) {
-                        ForEach(LensFinish.allCases, id: \.self) { finish in
-                            Text(finish.rawValue).tag(finish)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Button("完了") { comparing = false }
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .padding(.horizontal, 12)
-                .frame(maxWidth: 390)
-                .background(.background, in: Capsule())
-            }
-        }
-        .onChange(of: canCompare) { if !canCompare { comparing = false } }
         .onChange(of: page) { minimized = false }
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
@@ -261,18 +223,9 @@ struct Library: View {
         .sheet(isPresented: $contents) {
             NavigationStack {
                 List {
-                    if canCompare {
-                        Button("選択タブの質感を比較") {
-                            comparing = true
-                            contents = false
-                        }
-                    }
                     Section("読む") { links(Page.feeds) }
                     if #available(iOS 26.0, *) {
                         Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
-                        if glassBar {
-                            Toggle("標準のセグメントで切り替える", isOn: $standardTabs)
-                        }
                     }
                     Picker("作者表示", selection: $authorDisplay) {
                         ForEach(AuthorDisplay.allCases, id: \.self) { option in
@@ -361,72 +314,24 @@ private struct SelectedTabBounds: PreferenceKey {
     }
 }
 
-private enum LensFinish: String, CaseIterable {
-    case original = "A"
-    case light = "B"
-    case beveled = "C"
-    case cool = "D"
-    case crisp = "E"
-    case rigid = "F"
-    case rigidCapsule = "G"
-
-    var isFixedWidth: Bool {
-        self == .rigid || self == .rigidCapsule
-    }
-}
-
 private struct TabLens: View {
-    let finish: LensFinish
-
     var body: some View {
-        switch finish {
-        case .original, .light:
-            symmetricRim
-        case .beveled, .cool, .crisp, .rigidCapsule:
-            beveledRim(Capsule())
-        case .rigid:
-            beveledRim(RoundedRectangle(cornerRadius: 12.5, style: .continuous))
-        }
-    }
-
-    private var symmetricRim: some View {
-        // 中央は透明に保ち、左右の曲面から上下に向けて輪郭を薄くする。
-        ZStack {
-            Capsule().strokeBorder(.black.opacity(finish == .original ? 0.29 : 0.23), lineWidth: 0.5)
-            Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 0.65)
-                .shadow(color: .black.opacity(finish == .original ? 0.085 : 0.025), radius: 0.75, y: 0.25)
-        }
-        .mask {
-            LinearGradient(colors: [.black, .black.opacity(0.4), .black.opacity(0.12), .black.opacity(0.4), .black],
-                           startPoint: .leading, endPoint: .trailing)
-        }
-    }
-
-    private func beveledRim(_ shape: some InsettableShape) -> some View {
         // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
-        let edge = finish == .beveled ? Color(white: 0.19) : Color(red: 0.09, green: 0.23, blue: 0.25)
-        let crisp = finish == .crisp || finish.isFixedWidth
-        let opacity: [Double]
-        if finish == .rigidCapsule {
-            // 外側の各1/4は元の勾配を保ち、上下中央のかすれだけを抑える。
-            opacity = [0.46, 0.31, 0.21, 0.255, 0.35]
-        } else {
-            opacity = crisp ? [0.46, 0.16, 0.35] : [0.38, 0.07, 0.28]
-        }
-        let rim = opacity.map { edge.opacity($0) }
+        let edge = Color(red: 0.09, green: 0.23, blue: 0.25)
+        let rim = [0.46, 0.31, 0.21, 0.255, 0.35].map { edge.opacity($0) }
         return ZStack {
-            shape.strokeBorder(
+            Capsule().strokeBorder(
                 .linearGradient(colors: rim, startPoint: .leading, endPoint: .trailing),
                 lineWidth: 0.5
             )
-            shape.inset(by: 0.5).strokeBorder(
+            Capsule().inset(by: 0.5).strokeBorder(
                 .linearGradient(colors: [.white, .clear, edge.opacity(0.14)],
                                 startPoint: .topLeading, endPoint: .bottomTrailing),
                 lineWidth: 0.8
             )
         }
         .mask {
-            LinearGradient(colors: [.black, .black.opacity(crisp ? 0.48 : 0.3), .black],
+            LinearGradient(colors: [.black, .black.opacity(0.48), .black],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
