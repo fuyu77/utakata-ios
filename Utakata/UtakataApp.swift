@@ -21,7 +21,7 @@ struct Library: View {
     @State private var glassBar = true
     @State private var standardTabs = false
     @State private var minimized = false
-    @State private var lens = LensFinish.original
+    @State private var lens = LensFinish.crisp
     @State private var comparing = ProcessInfo.processInfo.arguments.contains("-compareTabGlass")
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -135,15 +135,8 @@ struct Library: View {
                     let bounds = proxy[anchor]
                     TabLens(finish: lens)
                         .frame(width: bounds.width + 16, height: 31)
-                        .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
-                            lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
-                        } keyframes: { _ in
-                            // 移動中だけ伸ばし、着地までに元の幅へ戻す。
-                            CubicKeyframe(1.17, duration: 0.10, endVelocity: 0)
-                            CubicKeyframe(1, duration: 0.22, startVelocity: 0, endVelocity: 0)
-                        }
                         .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : .timingCurve(0.22, 0.8, 0.28, 1, duration: 0.32), value: bounds)
+                        .animation(reduceMotion ? nil : .timingCurve(0.32, 0, 0.24, 1, duration: 0.26), value: bounds)
                 }
                 .allowsHitTesting(false)
             }
@@ -379,6 +372,7 @@ private enum LensFinish: String, CaseIterable {
     case light = "B"
     case beveled = "C"
     case cool = "D"
+    case crisp = "E"
 }
 
 private struct TabLens: View {
@@ -388,7 +382,7 @@ private struct TabLens: View {
         switch finish {
         case .original, .light:
             symmetricRim
-        case .beveled, .cool:
+        case .beveled, .cool, .crisp:
             beveledRim
         }
     }
@@ -408,11 +402,14 @@ private struct TabLens: View {
 
     private var beveledRim: some View {
         // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
-        let edge = finish == .cool ? Color(red: 0.09, green: 0.23, blue: 0.25) : Color(white: 0.19)
+        let edge = finish == .beveled ? Color(white: 0.19) : Color(red: 0.09, green: 0.23, blue: 0.25)
+        let crisp = finish == .crisp
+        let rim = crisp
+            ? [edge.opacity(0.46), edge.opacity(0.16), edge.opacity(0.35)]
+            : [edge.opacity(0.38), edge.opacity(0.07), edge.opacity(0.28)]
         return ZStack {
             Capsule().strokeBorder(
-                .linearGradient(colors: [edge.opacity(0.38), edge.opacity(0.07), edge.opacity(0.28)],
-                                startPoint: .leading, endPoint: .trailing),
+                .linearGradient(colors: rim, startPoint: .leading, endPoint: .trailing),
                 lineWidth: 0.5
             )
             Capsule().inset(by: 0.5).strokeBorder(
@@ -422,7 +419,7 @@ private struct TabLens: View {
             )
         }
         .mask {
-            LinearGradient(colors: [.black, .black.opacity(0.3), .black],
+            LinearGradient(colors: [.black, .black.opacity(crisp ? 0.48 : 0.3), .black],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
