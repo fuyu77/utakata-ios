@@ -20,6 +20,8 @@ struct Library: View {
     @State private var likeDisplay = LikeDisplay.count
     @State private var glassBar = true
     @State private var minimized = false
+    @State private var labelWidths: [Page: CGFloat] = [:]
+    @State private var tabWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -98,6 +100,24 @@ struct Library: View {
         reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
     }
 
+    private func labelOffset(for feed: Page) -> CGFloat {
+        let feeds = Page.feeds
+        guard usesGlass, feeds.count == 3, feed != feeds[1],
+              let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
+              let right = labelWidths[feeds[2]] else { return 0 }
+
+        // 中央を固定し、両端に半間隔ずつ、文字間に一間隔ずつ配る。
+        let leftGap = tabWidth - (left + middle) / 2
+        let rightGap = tabWidth - (middle + right) / 2
+        let idealGap = tabWidth - (left + middle + right) / 3
+        // 左右の文字は内側にだけ動かし、隣のガラスとの間に4pt残す。
+        let gap = min(idealGap, leftGap, rightGap)
+        let isLeft = feed == feeds.first
+        let limit = max(0, (tabWidth - max(isLeft ? left : right, middle)) / 2 - 4)
+        let shift = min((isLeft ? leftGap : rightGap) - gap, limit)
+        return isLeft ? shift : -shift
+    }
+
     private var feedTabs: some View {
         let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
         return HStack(spacing: usesGlass ? 0 : 18) {
@@ -117,13 +137,14 @@ struct Library: View {
                                 Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
                             }
                         }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                            labelWidths[feed] = width
+                        }
                         .frame(minWidth: 44, minHeight: 44)
                         .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
                             selected ? $0 : nil
                         }
-                        // タップ領域は等分したまま、文字と選択表示の中心だけを内側に寄せる。
-                        .padding(.leading, usesGlass && feed == .featured ? 18 : 0)
-                        .padding(.trailing, usesGlass && feed == .following ? 6 : 0)
+                        .offset(x: labelOffset(for: feed))
                         .frame(minWidth: 44, maxWidth: usesGlass ? .infinity : nil)
                         .contentShape(Rectangle())
                 }
@@ -132,6 +153,9 @@ struct Library: View {
             }
         }
         .frame(maxWidth: usesGlass ? 288 : nil)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            tabWidth = width / CGFloat(Page.feeds.count)
+        }
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
             if usesGlass, let anchor {
                 GeometryReader { proxy in
@@ -140,7 +164,7 @@ struct Library: View {
                     TabLens()
                         .frame(width: glassWidth, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : slide, value: bounds)
+                        .animation(reduceMotion ? nil : slide, value: page)
                 }
                 .allowsHitTesting(false)
             }
