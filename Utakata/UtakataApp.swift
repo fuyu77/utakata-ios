@@ -16,9 +16,6 @@ enum Page: String, CaseIterable {
 
 struct Library: View {
     @State private var page = Page.featured
-    @State private var authorDisplay = AuthorDisplay.image
-    @State private var likeDisplay = LikeDisplay.count
-    @State private var glassBar = true
     @State private var minimized = false
     @State private var labelWidths: [Page: CGFloat] = [:]
     @State private var tabWidth: CGFloat = 0
@@ -100,7 +97,7 @@ struct Library: View {
     }
 
     private var usesGlass: Bool {
-        if #available(iOS 26, *) { return glassBar }
+        if #available(iOS 26, *) { return true }
         return false
     }
 
@@ -227,7 +224,7 @@ struct Library: View {
 
     @ViewBuilder
     private var bottomBar: some View {
-        if #available(iOS 26, *), usesGlass {
+        if #available(iOS 26, *) {
             let compact = canMinimize && minimized
             GeometryReader { bounds in
                 // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
@@ -254,8 +251,7 @@ struct Library: View {
         ZStack {
             ForEach(Page.allCases, id: \.self) { item in
                 if visited.contains(item) || item == page {
-                    Paper(verses: verses(for: item), authorDisplay: authorDisplay,
-                          likeDisplay: likeDisplay, liked: $liked) { reading in
+                    Paper(verses: verses(for: item), liked: $liked) { reading in
                         if item == page && canMinimize { minimized = reading }
                     }
                     .opacity(item == page ? 1 : 0)
@@ -325,24 +321,9 @@ struct Library: View {
             List {
                 Section("読む") { links(Page.feeds) }
                 Section("詠む") { links([.drafts, .sequence, .collection]) }
-                Section("表示設定") {
-                    Picker("次に開く目次", selection: $contentsStyle) {
-                        ForEach(ContentsStyle.allCases) { style in
-                            Text(style.rawValue).tag(style)
-                        }
-                    }
-                    if #available(iOS 26.0, *) {
-                        Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
-                    }
-                    Picker("作者表示", selection: $authorDisplay) {
-                        ForEach(AuthorDisplay.allCases, id: \.self) { option in
-                            Text(option.rawValue)
-                        }
-                    }
-                    Picker("いいね表示", selection: $likeDisplay) {
-                        ForEach(LikeDisplay.allCases, id: \.self) { option in
-                            Text(option.rawValue)
-                        }
+                Picker("次に開く目次", selection: $contentsStyle) {
+                    ForEach(ContentsStyle.allCases) { style in
+                        Text(style.rawValue).tag(style)
                     }
                 }
             }
