@@ -365,7 +365,7 @@ private struct BarGlass: ViewModifier, Animatable {
             .frame(width: length, alignment: .leading)
             .clipShape(Capsule())
             .contentShape(Capsule())
-            .glassEffect(.regular.interactive(), in: Capsule())
+            .glassEffect(.regular, in: Capsule())
             .scaleEffect(x: 1, y: 1 - rebound / 100)
     }
 }
