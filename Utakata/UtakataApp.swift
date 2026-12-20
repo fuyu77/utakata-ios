@@ -22,8 +22,8 @@ struct Library: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
-    @State private var showingContents = false
-    @State private var previousPage: Page?
+    @State private var showingMenu = false
+    @State private var lastFeed = Page.featured
     @State private var visited: Set<Page> = [.featured]
     @State private var liked = Set<Int>()
     @State private var editing = false
@@ -168,9 +168,9 @@ struct Library: View {
         HStack {
             Button {
                 minimized = false
-                showingContents = true
+                showingMenu = true
             } label: { BarIcon.menu }
-                .accessibilityLabel("目次")
+                .accessibilityLabel("メニュー")
             Spacer()
             Group {
                 switch page {
@@ -209,7 +209,7 @@ struct Library: View {
     private var bottomBar: some View {
         let compact = canMinimize && minimized
         return GeometryReader { bounds in
-            // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
+            // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
             barContent(compact: compact)
                 .frame(width: bounds.size.width)
                 .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
@@ -238,15 +238,15 @@ struct Library: View {
             }
         }
         .overlay(alignment: .bottom) { bottomBar }
-        .onChange(of: page) { old, new in
+        .onChange(of: page) { _, new in
             visited.insert(new)
-            previousPage = old
+            if Page.feeds.contains(new) { lastFeed = new }
             minimized = false
         }
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
         .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
-        .fullScreenCover(isPresented: $showingContents) { contentsView }
+        .fullScreenCover(isPresented: $showingMenu) { menuView }
         .sheet(isPresented: $editing) {
             NavigationStack {
                 TextEditor(text: $text)
@@ -286,43 +286,59 @@ struct Library: View {
         }
     }
 
-    private var contentsView: some View {
-        NavigationStack {
-            List {
-                Section("読む") { links(Page.feeds) }
-                Section("詠む") { links([.drafts, .sequence, .collection]) }
+    private var menuView: some View {
+        let ink = Color(red: 0.09, green: 0.40, blue: 0.52)
+        return VStack(spacing: 0) {
+            Spacer()
+            // アプリアイコンの三つの泡を細い線で描く。
+            ZStack {
+                Circle().stroke(lineWidth: 0.8).frame(width: 14).offset(x: -19, y: -10)
+                Circle().stroke(lineWidth: 0.8).frame(width: 32).offset(x: 10, y: -6)
+                Circle().stroke(lineWidth: 0.8).frame(width: 26).offset(x: -5, y: 10)
             }
-            .listStyle(.plain)
-            .navigationTitle("目次")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("閉じる") { showingContents = false }
-                }
-                if let previousPage {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("\(previousPage.rawValue)に戻る") {
-                            page = previousPage
-                            showingContents = false
+            .frame(width: 52, height: 46)
+            .foregroundStyle(ink)
+            .accessibilityHidden(true)
+            Spacer()
+            HStack(alignment: .top, spacing: 0) {
+                ForEach([lastFeed, .drafts, .sequence, .collection], id: \.self) { item in
+                    let label = item == lastFeed ? "短歌" : item.rawValue
+                    let selected = page == item
+                    Button {
+                        page = item
+                        showingMenu = false
+                    } label: {
+                        VStack(spacing: 14) {
+                            Circle()
+                                .fill(ink)
+                                .frame(width: 5, height: 5)
+                                .opacity(selected ? 1 : 0)
+                            Text(label.map(String.init).joined(separator: "\n"))
+                                .font(.custom("HiraMinProN-W3", size: 23))
+                                .lineSpacing(7)
+                                .fixedSize()
                         }
+                        .frame(maxWidth: .infinity, minHeight: 150, alignment: .top)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
+            .environment(\.layoutDirection, .rightToLeft)
+            .frame(maxWidth: 288)
+            .padding(.horizontal, 20)
+            Spacer()
+            Spacer()
         }
-    }
-
-    private func links(_ pages: [Page]) -> some View {
-        ForEach(pages, id: \.self) { item in
-            Button {
-                page = item
-                showingContents = false
-            } label: {
-                HStack {
-                    Text(item.rawValue).font(.custom("HiraMinProN-W3", size: 18))
-                    Spacer()
-                    if page == item { Image(systemName: "checkmark").accessibilityLabel("現在地") }
-                }.frame(minHeight: 40)
-            }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .bottomLeading) {
+            Button { showingMenu = false } label: { BarIcon.close }
+                .accessibilityLabel("閉じる")
+                .buttonStyle(.plain)
+                .padding(.leading, 14)
+                .padding(.bottom, 2)
         }
     }
 
@@ -364,7 +380,7 @@ private struct TabLens: View {
 }
 
 private enum BarIcon: View {
-    case menu, pencil
+    case menu, close, pencil
 
     var body: some View {
         // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
@@ -375,6 +391,11 @@ private enum BarIcon: View {
                     path.move(to: CGPoint(x: 2.5, y: y))
                     path.addLine(to: CGPoint(x: 21.5, y: y))
                 }
+            case .close:
+                path.move(to: CGPoint(x: 5, y: 5))
+                path.addLine(to: CGPoint(x: 19, y: 19))
+                path.move(to: CGPoint(x: 5, y: 19))
+                path.addLine(to: CGPoint(x: 19, y: 5))
             case .pencil:
                 let left = CGPoint(x: 5.1, y: 16.1)
                 let right = CGPoint(x: 7.9, y: 18.9)
