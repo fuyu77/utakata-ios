@@ -21,6 +21,8 @@ struct Library: View {
     @State private var glassBar = true
     @State private var standardTabs = false
     @State private var minimized = false
+    @State private var lens = LensFinish.original
+    @State private var comparing = ProcessInfo.processInfo.arguments.contains("-compareTabGlass")
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -87,8 +89,12 @@ struct Library: View {
         return false
     }
 
+    private var canCompare: Bool {
+        usesGlass && !standardTabs && Page.feeds.contains(page)
+    }
+
     private var canMinimize: Bool {
-        usesGlass && Page.feeds.contains(page) && !voiceOver
+        usesGlass && Page.feeds.contains(page) && !voiceOver && !comparing
     }
 
     private var barAnimation: Animation? {
@@ -127,7 +133,7 @@ struct Library: View {
             if usesGlass, let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    TabLens()
+                    TabLens(finish: lens)
                         .frame(width: bounds.width + 16, height: 31)
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? nil : page) { lens, stretch in
                             lens.scaleEffect(x: stretch, y: 1 / sqrt(stretch))
@@ -219,6 +225,24 @@ struct Library: View {
             if canMinimize { minimized = reading }
         }
         .overlay(alignment: .bottom) { bottomBar }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if comparing && canCompare {
+                HStack(spacing: 12) {
+                    Picker("選択タブの質感", selection: $lens) {
+                        ForEach(LensFinish.allCases, id: \.self) { finish in
+                            Text(finish.rawValue).tag(finish)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    Button("完了") { comparing = false }
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .padding(.horizontal, 12)
+                .frame(maxWidth: 350)
+                .background(.background, in: Capsule())
+            }
+        }
+        .onChange(of: canCompare) { if !canCompare { comparing = false } }
         .onChange(of: page) { minimized = false }
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
@@ -226,6 +250,12 @@ struct Library: View {
         .sheet(isPresented: $contents) {
             NavigationStack {
                 List {
+                    if canCompare {
+                        Button("選択タブの質感を比較") {
+                            comparing = true
+                            contents = false
+                        }
+                    }
                     Section("読む") { links(Page.feeds) }
                     if #available(iOS 26.0, *) {
                         Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
@@ -344,17 +374,56 @@ private struct SelectedTabBounds: PreferenceKey {
     }
 }
 
+private enum LensFinish: String, CaseIterable {
+    case original = "A"
+    case light = "B"
+    case beveled = "C"
+    case cool = "D"
+}
+
 private struct TabLens: View {
+    let finish: LensFinish
+
     var body: some View {
+        switch finish {
+        case .original, .light:
+            symmetricRim
+        case .beveled, .cool:
+            beveledRim
+        }
+    }
+
+    private var symmetricRim: some View {
         // 中央は透明に保ち、左右の曲面から上下に向けて輪郭を薄くする。
         ZStack {
-            Capsule().strokeBorder(.black.opacity(0.29), lineWidth: 0.5)
+            Capsule().strokeBorder(.black.opacity(finish == .original ? 0.29 : 0.23), lineWidth: 0.5)
             Capsule().inset(by: 0.5).strokeBorder(.white, lineWidth: 0.65)
-                .shadow(color: .black.opacity(0.085), radius: 0.75, y: 0.25)
+                .shadow(color: .black.opacity(finish == .original ? 0.085 : 0.025), radius: 0.75, y: 0.25)
         }
         .mask {
             LinearGradient(colors: [.black, .black.opacity(0.4), .black.opacity(0.12), .black.opacity(0.4), .black],
                            startPoint: .leading, endPoint: .trailing)
+        }
+    }
+
+    private var beveledRim: some View {
+        // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
+        let edge = finish == .cool ? Color(red: 0.09, green: 0.23, blue: 0.25) : Color(white: 0.19)
+        return ZStack {
+            Capsule().strokeBorder(
+                .linearGradient(colors: [edge.opacity(0.38), edge.opacity(0.07), edge.opacity(0.28)],
+                                startPoint: .leading, endPoint: .trailing),
+                lineWidth: 0.5
+            )
+            Capsule().inset(by: 0.5).strokeBorder(
+                .linearGradient(colors: [.white, .clear, edge.opacity(0.14)],
+                                startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 0.8
+            )
+        }
+        .mask {
+            LinearGradient(colors: [.black, .black.opacity(0.3), .black],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
 }
