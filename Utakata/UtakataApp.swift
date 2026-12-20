@@ -96,13 +96,8 @@ struct Library: View {
         }
     }
 
-    private var usesGlass: Bool {
-        if #available(iOS 26, *) { return true }
-        return false
-    }
-
     private var canMinimize: Bool {
-        usesGlass && Page.feeds.contains(page) && !voiceOver
+        Page.feeds.contains(page) && !voiceOver
     }
 
     private var barAnimation: Animation? {
@@ -111,7 +106,7 @@ struct Library: View {
 
     private func labelOffset(for feed: Page) -> CGFloat {
         let feeds = Page.feeds
-        guard usesGlass, feeds.count == 3, feed != feeds[1],
+        guard feeds.count == 3, feed != feeds[1],
               let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
               let right = labelWidths[feeds[2]] else { return 0 }
 
@@ -129,7 +124,7 @@ struct Library: View {
 
     private var feedTabs: some View {
         let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
-        return HStack(spacing: usesGlass ? 0 : 18) {
+        return HStack(spacing: 0) {
             ForEach(Page.feeds, id: \.self) { feed in
                 let selected = page == feed
                 Button {
@@ -141,11 +136,6 @@ struct Library: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
-                        .overlay(alignment: .bottom) {
-                            if selected && !usesGlass {
-                                Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
-                            }
-                        }
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             labelWidths[feed] = width
                         }
@@ -154,19 +144,19 @@ struct Library: View {
                             selected ? $0 : nil
                         }
                         .offset(x: labelOffset(for: feed))
-                        .frame(minWidth: 44, maxWidth: usesGlass ? .infinity : nil)
+                        .frame(minWidth: 44, maxWidth: .infinity)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .frame(maxWidth: usesGlass ? 288 : nil)
+        .frame(maxWidth: 288)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             tabWidth = width / CGFloat(Page.feeds.count)
         }
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
-            if usesGlass, let anchor {
+            if let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
                     let glassWidth = proxy.size.width / CGFloat(Page.feeds.count)
@@ -222,28 +212,21 @@ struct Library: View {
         }
     }
 
-    @ViewBuilder
     private var bottomBar: some View {
-        if #available(iOS 26, *) {
-            let compact = canMinimize && minimized
-            GeometryReader { bounds in
-                // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
-                barContent(compact: compact)
-                    .frame(width: bounds.size.width)
-                    .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
-                    .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
-                    .clipShape(Capsule())
-                    .contentShape(Capsule())
-                    .glassEffect(.regular, in: Capsule())
-                    .animation(barAnimation, value: compact)
-            }
-            .frame(height: Paper.barHeight)
-            .padding(.horizontal, 12)
-        } else {
-            barContent(compact: false)
-                .padding(.horizontal, 12)
-                .background(Color(uiColor: .systemBackground))
+        let compact = canMinimize && minimized
+        return GeometryReader { bounds in
+            // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
+            barContent(compact: compact)
+                .frame(width: bounds.size.width)
+                .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
+                .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
+                .clipShape(Capsule())
+                .contentShape(Capsule())
+                .glassEffect(.regular, in: Capsule())
+                .animation(barAnimation, value: compact)
         }
+        .frame(height: Paper.barHeight)
+        .padding(.horizontal, 12)
     }
 
     var body: some View {
