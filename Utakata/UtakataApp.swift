@@ -402,8 +402,10 @@ private struct TabLens: View {
         // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
         let edge = finish == .beveled ? Color(white: 0.19) : Color(red: 0.09, green: 0.23, blue: 0.25)
         let crisp = finish == .crisp || finish.isFixedWidth
+        // Gは上下の直線部分でマスクと濃淡が重なっても輪郭を残す。
+        let centerOpacity = finish == .rigidCapsule ? 0.29 : 0.16
         let rim = crisp
-            ? [edge.opacity(0.46), edge.opacity(0.16), edge.opacity(0.35)]
+            ? [edge.opacity(0.46), edge.opacity(centerOpacity), edge.opacity(0.35)]
             : [edge.opacity(0.38), edge.opacity(0.07), edge.opacity(0.28)]
         return ZStack {
             shape.strokeBorder(
