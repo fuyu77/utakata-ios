@@ -98,7 +98,7 @@ struct Library: View {
     }
 
     private var barAnimation: Animation? {
-        reduceMotion ? nil : .spring(duration: 0.46, bounce: 0.22)
+        reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
     }
 
     private var feedTabs: some View {
@@ -212,7 +212,10 @@ struct Library: View {
                 barContent(compact: compact)
                     .frame(width: bounds.size.width)
                     .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
-                    .modifier(BarGlass(width: bounds.size.width, expansion: compact ? 0 : 1))
+                    .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
+                    .clipShape(Capsule())
+                    .contentShape(Capsule())
+                    .glassEffect(.regular, in: Capsule())
                     .animation(barAnimation, value: compact)
             }
             .frame(height: Paper.barHeight)
@@ -343,30 +346,6 @@ struct Library: View {
     private func edit(_ original: String) {
         text = original
         editing = true
-    }
-}
-
-@available(iOS 26, *)
-private struct BarGlass: ViewModifier, Animatable {
-    let width: CGFloat
-    var expansion: CGFloat
-
-    var animatableData: CGFloat {
-        get { expansion }
-        set { expansion = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        // ばねが端を越える分だけ抑え、画面幅によらず目次と左右の余白を守る。
-        let progress = min(max(expansion, 0), 1)
-        let rebound = 8 * tanh((expansion - progress) * 14)
-        let length = Paper.barHeight + (width - Paper.barHeight) * progress + rebound
-        content
-            .frame(width: length, alignment: .leading)
-            .clipShape(Capsule())
-            .contentShape(Capsule())
-            .glassEffect(.regular, in: Capsule())
-            .scaleEffect(x: 1, y: 1 - rebound / 100)
     }
 }
 
