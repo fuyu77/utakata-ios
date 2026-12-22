@@ -76,11 +76,20 @@ struct LibraryMenu: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
-            Button { dismiss() } label: { BarIcon.close }
-                .accessibilityLabel("閉じる")
-                .padding(.leading, 14)
-                .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
-                .background(.white)
+            Button { dismiss() } label: {
+                HStack(spacing: 4) {
+                    BarIcon.close
+                    Text(page.context + "に戻る")
+                        .font(.custom("HiraMinProN-W3", fixedSize: headingSize))
+                        .tracking(1)
+                }
+                .foregroundStyle(Color(white: 0.32))
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(page.context + "に戻る")
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
+            .background(.white)
         }
         .foregroundStyle(Color(white: 0.10))
         .buttonStyle(.plain)
@@ -113,16 +122,6 @@ struct LibraryMenu: View {
                         Text(item.label)
                             .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
                             .tracking(item.label.count == 2 ? tracking : tracking / 2)
-                            .padding(.trailing, 24)
-                            .overlay(alignment: .trailing) {
-                                if selected {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 11, weight: .light))
-                                        .foregroundStyle(Color(white: 0.38))
-                                        .frame(width: 12)
-                                        .accessibilityHidden(true)
-                                }
-                            }
                             .padding(.leading, gutter)
                             .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
                             .contentShape(Rectangle())
