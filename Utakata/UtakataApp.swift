@@ -22,7 +22,6 @@ struct Library: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     @State private var showingMenu = false
-    @State private var menuLayout = MenuLayout.rows
     @State private var visited: [Screen] = [Screen(page: .poems, tab: .featured)]
 
     private var screen: Screen {
@@ -298,7 +297,7 @@ struct Library: View {
         .tint(.primary)
         .preferredColorScheme(Page.writing.contains(page) ? nil : .light)
         .fullScreenCover(isPresented: $showingMenu) {
-            LibraryMenu(layout: $menuLayout, page: $page)
+            LibraryMenu(page: $page)
         }
         .sheet(isPresented: $editing) {
             NavigationStack {

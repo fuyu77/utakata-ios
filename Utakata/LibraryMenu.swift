@@ -45,144 +45,109 @@ enum Page: Hashable {
     }
 }
 
-enum MenuLayout: String, CaseIterable {
-    case rows = "A", columns = "B", index = "C"
-}
-
 struct LibraryMenu: View {
-    @Binding var layout: MenuLayout
     @Binding var page: Page
     @Environment(\.dismiss) private var dismiss
-    private let ink = Color(red: 0.12, green: 0.36, blue: 0.40)
+    @ScaledMetric private var headingSize: CGFloat = 12
+    @ScaledMetric private var itemSize: CGFloat = 20
+
+    private var headingWidth: CGFloat { headingSize * 2.4 }
+    private let gutter: CGFloat = 32
 
     var body: some View {
         GeometryReader { bounds in
+            // 項目の左端を幅の約36%に置き、見出しはその左に出す。
+            let inset = max(16, bounds.size.width * 0.36 - headingWidth - gutter)
             ScrollView {
-                VStack(spacing: layout == .index ? 28 : 44) {
-                    switch layout {
-                    case .rows:
-                        row("鑑賞", Page.reading)
-                        row("創作", Page.writing)
-                    case .columns:
-                        HStack(alignment: .top, spacing: 36) {
-                            column("鑑賞", Page.reading)
-                            column("創作", Page.writing)
-                        }
-                    case .index:
-                        entry("鑑賞", Page.reading)
-                        entry("創作", Page.writing)
-                    }
-                    links(Page.others)
-                        .padding(.leading, layout == .index ? 96 : 0)
+                VStack(alignment: .leading, spacing: 0) {
+                    entries(Page.reading, heading: "鑑賞")
+                    entries(Page.writing, heading: "創作")
+                        .padding(.top, 32)
+                    entries(Page.others)
+                        .padding(.top, 48)
                 }
-                .frame(maxWidth: layout == .index ? 232 : 288)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 20)
-                .frame(maxWidth: .infinity)
+                .padding(.leading, inset)
+                .padding(.trailing, 16)
+                .padding(.vertical, 24)
                 .frame(minHeight: bounds.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { controls }
+        .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
+            Button { dismiss() } label: { BarIcon.close }
+                .accessibilityLabel("閉じる")
+                .padding(.leading, 14)
+                .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
+                .background(.white)
+        }
+        .foregroundStyle(Color(white: 0.10))
         .buttonStyle(.plain)
         .preferredColorScheme(.light)
         .accessibilityAction(.escape) { dismiss() }
     }
 
-    private func heading(_ name: String) -> some View {
-        Text(name)
-            .font(.custom("HiraMinProN-W3", size: 14))
-            .tracking(3)
-            .foregroundStyle(ink)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private var rule: some View {
-        Rectangle().fill(ink.opacity(0.32)).frame(height: 0.5)
-    }
-
-    private func row(_ name: String, _ items: [Page]) -> some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 18) {
-                rule
-                heading(name)
-                rule
-            }
-            .padding(.horizontal, 22)
-            HStack(spacing: 0) { buttons(items) }
-        }
-    }
-
-    private func column(_ name: String, _ items: [Page]) -> some View {
+    private func entries(_ items: [Page], heading: String? = nil) -> some View {
         VStack(spacing: 0) {
-            heading(name)
-            rule.padding(.vertical, 14).padding(.horizontal, 18)
-            links(items)
-        }
-    }
-
-    private func entry(_ name: String, _ items: [Page]) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            heading(name).frame(width: 96, height: 48, alignment: .leading)
-            links(items)
-        }
-    }
-
-    private func links(_ items: [Page]) -> some View {
-        VStack(spacing: 0) { buttons(items) }
-    }
-
-    private func buttons(_ items: [Page]) -> some View {
-        ForEach(items, id: \.self) { item in
-            let selected = item == page
-            Button {
-                page = item
-                dismiss()
-            } label: {
-                Text(item.label)
-                    .font(.custom("HiraMinProN-W3", size: items == Page.others && layout != .index ? 17 : 19))
-                    .tracking(2)
-                    .foregroundStyle(selected ? ink : Color(white: 0.10))
-                    .overlay(alignment: .leading) {
-                        if selected {
-                            Circle().fill(ink).frame(width: 5, height: 5).offset(x: -16)
+            ForEach(items, id: \.self) { item in
+                let selected = item == page
+                HStack(spacing: 0) {
+                    Group {
+                        if let heading, item == items.first {
+                            Text(heading)
+                                .font(.custom("HiraMinProN-W3", fixedSize: headingSize))
+                                .tracking(headingSize * 0.2)
+                                .foregroundStyle(Color(white: 0.45))
+                                .accessibilityAddTraits(.isHeader)
+                        } else {
+                            Color.clear.frame(height: 1)
                         }
                     }
-                    .frame(maxWidth: .infinity, minHeight: layout == .index ? 48 : 50,
-                           alignment: layout == .index ? .leading : .center)
-                    .contentShape(Rectangle())
+                    .frame(width: headingWidth, alignment: .trailing)
+
+                    Button {
+                        page = item
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 0) {
+                            Color.clear.frame(width: gutter, height: 8)
+                                .overlay { if selected { GlassMark() } }
+                            Text(item.label)
+                                .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
+                                .tracking(itemSize * 0.12)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(item.context)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
             }
-            .accessibilityLabel(item.context)
-            .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
+}
 
-    private var controls: some View {
-        HStack(spacing: 0) {
-            Button { dismiss() } label: { BarIcon.close }
-                .accessibilityLabel("閉じる")
-            Spacer()
-            ForEach(MenuLayout.allCases, id: \.self) { option in
-                Button {
-                    layout = option
-                } label: {
-                    Text(option.rawValue)
-                        .font(.system(size: 15, design: .serif))
-                        .foregroundStyle(option == layout ? ink : Color.secondary)
-                        .background {
-                            if layout == option {
-                                Circle().stroke(ink.opacity(0.55), lineWidth: 0.7).frame(width: 29, height: 29)
-                            }
-                        }
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("配置" + option.rawValue)
-                .accessibilityAddTraits(option == layout ? .isSelected : [])
+// 外周の反射と内側の屈折で明暗の向きを反転させる。
+private struct GlassMark: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let edge = Color.black.opacity(contrast == .increased ? 0.85 : 0.52)
+        Circle()
+            .fill(.linearGradient(colors: [.black.opacity(0.16), .white, .white],
+                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                Circle().strokeBorder(
+                    .linearGradient(colors: [.white, edge, .black.opacity(0.12), edge],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.7
+                )
+                Circle().inset(by: 0.75).strokeBorder(
+                    .linearGradient(colors: [.black.opacity(0.28), .clear, .white],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.8
+                )
             }
-        }
-        .padding(.horizontal, 14)
-        .frame(height: Paper.barHeight)
-        .background(.white)
+            .frame(width: 8, height: 8)
+            .shadow(color: .black.opacity(0.14), radius: 0.7, x: 0.4, y: 0.8)
     }
 }
