@@ -7,24 +7,28 @@ struct UtakataApp: App {
     }
 }
 
-enum Page: String, CaseIterable {
-    case featured = "おすすめ", recent = "新着", following = "フォロー中"
-    case drafts = "下書き", sequence = "連作", collection = "歌集"
-
-    static let feeds: [Page] = [.featured, .recent, .following]
+private struct Screen: Hashable {
+    let page: Page
+    let tab: LibraryTab?
 }
 
 struct Library: View {
-    @State private var page = Page.featured
+    @State private var page = Page.poems
+    @State private var selections: [Page: LibraryTab] = [:]
     @State private var minimized = false
-    @State private var labelWidths: [Page: CGFloat] = [:]
+    @State private var labelWidths: [LibraryTab: CGFloat] = [:]
     @State private var tabWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     @State private var showingMenu = false
-    @State private var lastFeed = Page.featured
-    @State private var visited: Set<Page> = [.featured]
+    @State private var menuLayout = MenuLayout.rows
+    @State private var visited: [Screen] = [Screen(page: .poems, tab: .featured)]
+
+    private var screen: Screen {
+        Screen(page: page, tab: selections[page] ?? page.tabs.first)
+    }
+
     @State private var liked = Set<Int>()
     @State private var editing = false
     @State private var arranging = false
@@ -68,38 +72,81 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
-    private func verses(for page: Page) -> [Verse] {
-        switch page {
+    private func verses(for item: Screen) -> [Verse] {
+        switch item.page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
         case .collection:
             // 歌集の入口を試すための一章だけの見本。
-            return [Verse(text: title, caption: "第一章")] + verses(for: .sequence)
-        case .featured, .recent, .following:
+            return [Verse(text: title, caption: "第一章")] + verses(for: Screen(page: .sequence, tab: nil))
+        case .poems:
             // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
-            let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
+            let ids = item.tab == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
             let followedPoets = [0, 2, 4]
             return ids.compactMap { id in
                 let poem = poems[id]
-                if page == .following && !followedPoets.contains(poem.poetIndex) { return nil }
+                if item.tab == .following && !followedPoets.contains(poem.poetIndex) { return nil }
                 let poet = poets[poem.poetIndex]
                 return Verse(parts: poem.parts, publication: .init(id: id, poet: poet, likes: poem.likes))
             }
+        default: return []
+        }
+    }
+
+    // 後続の画面は、行き先とタブを識別するための見本。
+    private func sample(_ item: Screen) -> some View {
+        let names = ["潮の町", "遠雷", "花のあと", "月の裏側", "硝子の庭", "夕立"]
+        let books = ["海のある朝", "九月の手紙", "ひかりの跡", "窓辺の季節", "冬の駅", "風の向き"]
+        let entries: [String] = switch item.page {
+        case .notifications: ["日野 凪さんが「潮の町」にいいねしました", "冬野 律さんにフォローされました"]
+        case .settings: ["アカウント", "ブロック管理", "バックアップと復元", "購入", "ご案内・規約"]
+        case .sequences, .collections:
+            (item.page == .sequences ? names : books).enumerated().compactMap { index, title in
+                if item.tab == .following && !index.isMultiple(of: 2) { return nil }
+                return title + "　／　" + poets[index].name
+            }
+        default:
+            switch item.tab {
+            case .poet: poets.map(\.name)
+            case .collection: [books[0]]
+            case .sequence: [names[0]]
+            default:
+                poems.indices.filter { id in
+                    switch item.page {
+                    case .likes: liked.contains(id)
+                    case .profile: poems[id].poetIndex == 0
+                    default: true
+                    }
+                }.map { poems[$0].parts.map(\.text).joined() }
+            }
+        }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                Text(item.page.context + "　／　見本").foregroundStyle(.secondary)
+                if entries.isEmpty { Text("いいねした短歌はありません") }
+                ForEach(item.tab == .recent ? Array(entries.reversed()) : entries, id: \.self) { entry in
+                    Text(entry)
+                }
+            }
+            .font(.custom("HiraMinProN-W3", size: 17))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(32)
+            .padding(.bottom, Paper.barHeight)
         }
     }
 
     private var canMinimize: Bool {
-        Page.feeds.contains(page) && !voiceOver
+        page == .poems && !voiceOver
     }
 
     private var barAnimation: Animation? {
         reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
     }
 
-    private func labelOffset(for feed: Page) -> CGFloat {
-        let feeds = Page.feeds
+    private func labelOffset(for feed: LibraryTab) -> CGFloat {
+        let feeds = page.tabs
         guard feeds.count == 3, feed != feeds[1],
               let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
               let right = labelWidths[feeds[2]] else { return 0 }
@@ -119,10 +166,10 @@ struct Library: View {
     private var feedTabs: some View {
         let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
         return HStack(spacing: 0) {
-            ForEach(Page.feeds, id: \.self) { feed in
-                let selected = page == feed
+            ForEach(page.tabs, id: \.self) { feed in
+                let selected = screen.tab == feed
                 Button {
-                    page = feed
+                    selections[page] = feed
                 } label: {
                     Text(feed.rawValue)
                         .font(.custom("HiraMinProN-W3", size: 15))
@@ -147,17 +194,17 @@ struct Library: View {
         }
         .frame(maxWidth: 288)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            tabWidth = width / CGFloat(Page.feeds.count)
+            tabWidth = width / CGFloat(page.tabs.count)
         }
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
             if let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    let glassWidth = proxy.size.width / CGFloat(Page.feeds.count)
+                    let glassWidth = proxy.size.width / CGFloat(page.tabs.count)
                     TabLens()
                         .frame(width: glassWidth, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : slide, value: page)
+                        .animation(reduceMotion ? nil : slide, value: screen.tab)
                 }
                 .allowsHitTesting(false)
             }
@@ -180,9 +227,10 @@ struct Library: View {
                     Button("構成") { arranging = true }
                 case .collection:
                     Button("連作") { page = .sequence }
-                default:
+                case .poems, .sequences, .collections:
                     Button { page = .drafts } label: { BarIcon.pencil }
-                        .accessibilityLabel("下書き")
+                        .accessibilityLabel("創作　短歌")
+                default: EmptyView()
                 }
             }
             .opacity(compact ? 0 : 1)
@@ -192,14 +240,14 @@ struct Library: View {
         .padding(.horizontal, 2)
         .frame(height: Paper.barHeight)
         .overlay {
-            if Page.feeds.contains(page) {
+            if !page.tabs.isEmpty {
                 feedTabs
                     .padding(.horizontal, 48)
                     .opacity(compact ? 0 : 1)
                     .allowsHitTesting(!compact)
                     .accessibilityHidden(compact)
             } else {
-                Text(page == .sequence ? title : page == .collection ? "歌集（見本）" : page.rawValue)
+                Text(page == .sequence ? title : page == .collection ? "歌集（見本）" : page.context)
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 60)
             }
@@ -212,7 +260,7 @@ struct Library: View {
             // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
             barContent(compact: compact)
                 .frame(width: bounds.size.width)
-                .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
+                .background(.white.opacity(!page.tabs.isEmpty ? 0.7 : 0))
                 .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
                 .clipShape(Capsule())
                 .contentShape(Capsule())
@@ -226,27 +274,32 @@ struct Library: View {
     var body: some View {
         // 一度開いた紙面は残し、横送り・縦スクロール・拡大の位置をそのまま保つ。
         ZStack {
-            ForEach(Page.allCases, id: \.self) { item in
-                if visited.contains(item) || item == page {
-                    Paper(verses: verses(for: item), liked: $liked) { reading in
-                        if item == page && canMinimize { minimized = reading }
+            ForEach(visited, id: \.self) { item in
+                Group {
+                    switch item.page {
+                    case .poems, .drafts, .sequence, .collection:
+                        Paper(verses: verses(for: item), liked: $liked) { reading in
+                            if item == screen && canMinimize { minimized = reading }
+                        }
+                    default: sample(item)
                     }
-                    .opacity(item == page ? 1 : 0)
-                    .allowsHitTesting(item == page)
-                    .accessibilityHidden(item != page)
                 }
+                .opacity(item == screen ? 1 : 0)
+                .allowsHitTesting(item == screen)
+                .accessibilityHidden(item != screen)
             }
         }
         .overlay(alignment: .bottom) { bottomBar }
-        .onChange(of: page) { _, new in
-            visited.insert(new)
-            if Page.feeds.contains(new) { lastFeed = new }
+        .onChange(of: screen) { _, new in
+            if !visited.contains(new) { visited.append(new) }
             minimized = false
         }
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
-        .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
-        .fullScreenCover(isPresented: $showingMenu) { menuView }
+        .preferredColorScheme(Page.writing.contains(page) ? nil : .light)
+        .fullScreenCover(isPresented: $showingMenu) {
+            LibraryMenu(layout: $menuLayout, page: $page)
+        }
         .sheet(isPresented: $editing) {
             NavigationStack {
                 TextEditor(text: $text)
@@ -283,62 +336,6 @@ struct Library: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("通読") { arranging = false } }
             }
-        }
-    }
-
-    private var menuView: some View {
-        let ink = Color(red: 0.09, green: 0.40, blue: 0.52)
-        return VStack(spacing: 0) {
-            Spacer()
-            // アプリアイコンの三つの泡を細い線で描く。
-            ZStack {
-                Circle().stroke(lineWidth: 0.8).frame(width: 14).offset(x: -19, y: -10)
-                Circle().stroke(lineWidth: 0.8).frame(width: 32).offset(x: 10, y: -6)
-                Circle().stroke(lineWidth: 0.8).frame(width: 26).offset(x: -5, y: 10)
-            }
-            .frame(width: 52, height: 46)
-            .foregroundStyle(ink)
-            .accessibilityHidden(true)
-            Spacer()
-            HStack(alignment: .top, spacing: 0) {
-                ForEach([lastFeed, .drafts, .sequence, .collection], id: \.self) { item in
-                    let label = item == lastFeed ? "短歌" : item.rawValue
-                    let selected = page == item
-                    Button {
-                        page = item
-                        showingMenu = false
-                    } label: {
-                        VStack(spacing: 14) {
-                            Circle()
-                                .fill(ink)
-                                .frame(width: 5, height: 5)
-                                .opacity(selected ? 1 : 0)
-                            Text(label.map(String.init).joined(separator: "\n"))
-                                .font(.custom("HiraMinProN-W3", size: 23))
-                                .lineSpacing(7)
-                                .fixedSize()
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 150, alignment: .top)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(label)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .environment(\.layoutDirection, .rightToLeft)
-            .frame(maxWidth: 288)
-            .padding(.horizontal, 20)
-            Spacer()
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .bottomLeading) {
-            Button { showingMenu = false } label: { BarIcon.close }
-                .accessibilityLabel("閉じる")
-                .buttonStyle(.plain)
-                .padding(.leading, 14)
-                .padding(.bottom, 2)
         }
     }
 
@@ -379,7 +376,7 @@ private struct TabLens: View {
     }
 }
 
-private enum BarIcon: View {
+enum BarIcon: View {
     case menu, close, pencil
 
     var body: some View {
