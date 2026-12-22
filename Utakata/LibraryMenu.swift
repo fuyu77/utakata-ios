@@ -48,16 +48,18 @@ enum Page: Hashable {
 struct LibraryMenu: View {
     @Binding var page: Page
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric private var headingSize: CGFloat = 12
+    @ScaledMetric private var headingSize: CGFloat = 14
     @ScaledMetric private var itemSize: CGFloat = 20
 
     private var headingWidth: CGFloat { headingSize * 2.4 }
-    private let gutter: CGFloat = 32
+    private let gutter: CGFloat = 24
+    private var tracking: CGFloat { itemSize * 0.12 }
 
     var body: some View {
         GeometryReader { bounds in
-            // 項目の左端を幅の約36%に置き、見出しはその左に出す。
-            let inset = max(16, bounds.size.width * 0.36 - headingWidth - gutter)
+            // 二字の項目を中央に揃え、長い項目の右への張り出しを字間二つ分だけ補う。
+            let itemLeading = bounds.size.width / 2 - (itemSize + tracking) - 2 * tracking
+            let inset = max(16, itemLeading - headingWidth - gutter)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     entries(Page.reading, heading: "鑑賞")
@@ -96,7 +98,7 @@ struct LibraryMenu: View {
                             Text(heading)
                                 .font(.custom("HiraMinProN-W3", fixedSize: headingSize))
                                 .tracking(headingSize * 0.2)
-                                .foregroundStyle(Color(white: 0.45))
+                                .foregroundStyle(Color(white: 0.32))
                                 .accessibilityAddTraits(.isHeader)
                         } else {
                             Color.clear.frame(height: 1)
@@ -108,46 +110,27 @@ struct LibraryMenu: View {
                         page = item
                         dismiss()
                     } label: {
-                        HStack(spacing: 0) {
-                            Color.clear.frame(width: gutter, height: 8)
-                                .overlay { if selected { GlassMark() } }
-                            Text(item.label)
-                                .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
-                                .tracking(itemSize * 0.12)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
-                        .contentShape(Rectangle())
+                        Text(item.label)
+                            .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
+                            .tracking(item.label.count == 2 ? tracking : tracking / 2)
+                            .padding(.trailing, 24)
+                            .overlay(alignment: .trailing) {
+                                if selected {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 11, weight: .light))
+                                        .foregroundStyle(Color(white: 0.38))
+                                        .frame(width: 12)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .padding(.leading, gutter)
+                            .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel(item.context)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
-    }
-}
-
-// 外周の反射と内側の屈折で明暗の向きを反転させる。
-private struct GlassMark: View {
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        let edge = Color.black.opacity(contrast == .increased ? 0.85 : 0.52)
-        Circle()
-            .fill(.linearGradient(colors: [.black.opacity(0.16), .white, .white],
-                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay {
-                Circle().strokeBorder(
-                    .linearGradient(colors: [.white, edge, .black.opacity(0.12), edge],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.7
-                )
-                Circle().inset(by: 0.75).strokeBorder(
-                    .linearGradient(colors: [.black.opacity(0.28), .clear, .white],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.8
-                )
-            }
-            .frame(width: 8, height: 8)
-            .shadow(color: .black.opacity(0.14), radius: 0.7, x: 0.4, y: 0.8)
     }
 }
