@@ -45,8 +45,23 @@ enum Page: Hashable {
     }
 }
 
+enum CrystalStyle: String, CaseIterable {
+    case block = "封入", plate = "薄板"
+
+    func image(for label: String) -> Image {
+        // 面取りを横に引き伸ばさないよう、標準の文字幅に合わせた素材を選ぶ。
+        let width = switch label.count {
+        case 2: 72
+        case 3: 92
+        default: 134
+        }
+        return Image(decorative: (self == .block ? "Block" : "Plate") + String(width))
+    }
+}
+
 struct LibraryMenu: View {
     @Binding var page: Page
+    @Binding var crystal: CrystalStyle
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric private var headingSize: CGFloat = 14
     @ScaledMetric private var itemSize: CGFloat = 20
@@ -76,17 +91,24 @@ struct LibraryMenu: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
-            Button { dismiss() } label: {
-                HStack(spacing: 4) {
-                    BarIcon.close
-                    Text(page.context + "に戻る")
-                        .font(.custom("HiraMinProN-W3", fixedSize: headingSize))
-                        .tracking(1)
+            HStack(spacing: 0) {
+                Button { dismiss() } label: { BarIcon.close }
+                    .accessibilityLabel(page.context + "に戻る")
+                Spacer()
+                ForEach(CrystalStyle.allCases, id: \.self) { style in
+                    Button {
+                        crystal = style
+                    } label: {
+                        Text(style.rawValue)
+                            .font(.custom("HiraMinProN-W3", size: 14))
+                            .tracking(1.5)
+                            .foregroundStyle(Color(white: style == crystal ? 0.1 : 0.45))
+                            .frame(minWidth: 58, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityAddTraits(crystal == style ? .isSelected : [])
                 }
-                .foregroundStyle(Color(white: 0.32))
-                .contentShape(Rectangle())
             }
-            .accessibilityLabel(page.context + "に戻る")
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
             .background(.white)
@@ -101,6 +123,7 @@ struct LibraryMenu: View {
         VStack(spacing: 0) {
             ForEach(items, id: \.self) { item in
                 let selected = item == page
+                let embedded = selected && crystal == .block
                 HStack(spacing: 0) {
                     Group {
                         if let heading, item == items.first {
@@ -122,6 +145,19 @@ struct LibraryMenu: View {
                         Text(item.label)
                             .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
                             .tracking(item.label.count == 2 ? tracking : tracking / 2)
+                            // 封入では前面の反射による墨の弱まりと、奥の面に落ちる薄い影を表す。
+                            .opacity(embedded ? 0.95 : 1)
+                            .shadow(color: .black.opacity(embedded ? 0.13 : 0), radius: 0.7, x: 0.4, y: 1.5)
+                            .background {
+                                if selected {
+                                    // 画像の周囲8ptは投影用。文字組みとタップ領域は変えない。
+                                    crystal.image(for: item.label)
+                                        .resizable()
+                                        .padding(.horizontal, -22)
+                                        .padding(.vertical, -13)
+                                        .allowsHitTesting(false)
+                                }
+                            }
                             .padding(.leading, gutter)
                             .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
                             .contentShape(Rectangle())
