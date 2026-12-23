@@ -7,25 +7,28 @@ struct UtakataApp: App {
     }
 }
 
-enum Page: String, CaseIterable {
-    case featured = "おすすめ", recent = "新着", following = "フォロー中"
-    case drafts = "下書き", sequence = "連作"
-
-    static let feeds: [Page] = [.featured, .recent, .following]
+private struct Screen: Hashable {
+    let page: Page
+    let tab: LibraryTab?
 }
 
 struct Library: View {
-    @State private var page = Page.featured
-    @State private var authorDisplay = AuthorDisplay.image
-    @State private var likeDisplay = LikeDisplay.count
-    @State private var glassBar = true
+    @State private var page = Page.poems
+    @State private var selections: [Page: LibraryTab] = [:]
     @State private var minimized = false
-    @State private var labelWidths: [Page: CGFloat] = [:]
+    @State private var labelWidths: [LibraryTab: CGFloat] = [:]
     @State private var tabWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
-    @State private var contents = false
+    @State private var showingMenu = false
+    @State private var visited: [Screen] = [Screen(page: .poems, tab: .featured)]
+
+    private var screen: Screen {
+        Screen(page: page, tab: selections[page] ?? page.tabs.first)
+    }
+
+    @State private var liked = Set<Int>()
     @State private var editing = false
     @State private var arranging = false
     @State private var text = ""
@@ -68,41 +71,82 @@ struct Library: View {
         Poet(name: "木下 環", avatar: .leaf)
     ]
 
-    private var verses: [Verse] {
-        switch page {
+    private func verses(for item: Screen) -> [Verse] {
+        switch item.page {
         case .drafts:
             return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
-        case .featured, .recent, .following:
+        case .collection:
+            // 歌集の入口を試すための一章だけの見本。
+            return [Verse(text: title, caption: "第一章")] + verses(for: Screen(page: .sequence, tab: nil))
+        case .poems:
             // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
-            let ids = page == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
+            let ids = item.tab == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
             let followedPoets = [0, 2, 4]
             return ids.compactMap { id in
                 let poem = poems[id]
-                if page == .following && !followedPoets.contains(poem.poetIndex) { return nil }
+                if item.tab == .following && !followedPoets.contains(poem.poetIndex) { return nil }
                 let poet = poets[poem.poetIndex]
                 return Verse(parts: poem.parts, publication: .init(id: id, poet: poet, likes: poem.likes))
             }
+        default: return []
         }
     }
 
-    private var usesGlass: Bool {
-        if #available(iOS 26, *) { return glassBar }
-        return false
+    // 後続の画面は、行き先とタブを識別するための見本。
+    private func sample(_ item: Screen) -> some View {
+        let names = ["潮の町", "遠雷", "花のあと", "月の裏側", "硝子の庭", "夕立"]
+        let books = ["海のある朝", "九月の手紙", "ひかりの跡", "窓辺の季節", "冬の駅", "風の向き"]
+        let entries: [String] = switch item.page {
+        case .notifications: ["日野 凪さんが「潮の町」にいいねしました", "冬野 律さんにフォローされました"]
+        case .settings: ["アカウント", "ブロック管理", "バックアップと復元", "購入", "ご案内・規約"]
+        case .sequences, .collections:
+            (item.page == .sequences ? names : books).enumerated().compactMap { index, title in
+                if item.tab == .following && !index.isMultiple(of: 2) { return nil }
+                return title + "　／　" + poets[index].name
+            }
+        default:
+            switch item.tab {
+            case .poet: poets.map(\.name)
+            case .collection: [books[0]]
+            case .sequence: [names[0]]
+            default:
+                poems.indices.filter { id in
+                    switch item.page {
+                    case .likes: liked.contains(id)
+                    case .profile: poems[id].poetIndex == 0
+                    default: true
+                    }
+                }.map { poems[$0].parts.map(\.text).joined() }
+            }
+        }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                Text(item.page.context + "　／　見本").foregroundStyle(.secondary)
+                if entries.isEmpty { Text("いいねした短歌はありません") }
+                ForEach(item.tab == .recent ? Array(entries.reversed()) : entries, id: \.self) { entry in
+                    Text(entry)
+                }
+            }
+            .font(.custom("HiraMinProN-W3", size: 17))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(32)
+            .padding(.bottom, Paper.barHeight)
+        }
     }
 
     private var canMinimize: Bool {
-        usesGlass && Page.feeds.contains(page) && !voiceOver
+        page == .poems && !voiceOver
     }
 
     private var barAnimation: Animation? {
         reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
     }
 
-    private func labelOffset(for feed: Page) -> CGFloat {
-        let feeds = Page.feeds
-        guard usesGlass, feeds.count == 3, feed != feeds[1],
+    private func labelOffset(for feed: LibraryTab) -> CGFloat {
+        let feeds = page.tabs
+        guard feeds.count == 3, feed != feeds[1],
               let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
               let right = labelWidths[feeds[2]] else { return 0 }
 
@@ -120,11 +164,11 @@ struct Library: View {
 
     private var feedTabs: some View {
         let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
-        return HStack(spacing: usesGlass ? 0 : 18) {
-            ForEach(Page.feeds, id: \.self) { feed in
-                let selected = page == feed
+        return HStack(spacing: 0) {
+            ForEach(page.tabs, id: \.self) { feed in
+                let selected = screen.tab == feed
                 Button {
-                    page = feed
+                    selections[page] = feed
                 } label: {
                     Text(feed.rawValue)
                         .font(.custom("HiraMinProN-W3", size: 15))
@@ -132,11 +176,6 @@ struct Library: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
-                        .overlay(alignment: .bottom) {
-                            if selected && !usesGlass {
-                                Rectangle().frame(width: 18, height: 0.75).offset(y: 7)
-                            }
-                        }
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             labelWidths[feed] = width
                         }
@@ -145,26 +184,26 @@ struct Library: View {
                             selected ? $0 : nil
                         }
                         .offset(x: labelOffset(for: feed))
-                        .frame(minWidth: 44, maxWidth: usesGlass ? .infinity : nil)
+                        .frame(minWidth: 44, maxWidth: .infinity)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .frame(maxWidth: usesGlass ? 288 : nil)
+        .frame(maxWidth: 288)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            tabWidth = width / CGFloat(Page.feeds.count)
+            tabWidth = width / CGFloat(page.tabs.count)
         }
         .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
-            if usesGlass, let anchor {
+            if let anchor {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
-                    let glassWidth = proxy.size.width / CGFloat(Page.feeds.count)
+                    let glassWidth = proxy.size.width / CGFloat(page.tabs.count)
                     TabLens()
                         .frame(width: glassWidth, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : slide, value: page)
+                        .animation(reduceMotion ? nil : slide, value: screen.tab)
                 }
                 .allowsHitTesting(false)
             }
@@ -175,9 +214,9 @@ struct Library: View {
         HStack {
             Button {
                 minimized = false
-                contents = true
+                showingMenu = true
             } label: { BarIcon.menu }
-                .accessibilityLabel("目次")
+                .accessibilityLabel("メニュー")
             Spacer()
             Group {
                 switch page {
@@ -185,9 +224,12 @@ struct Library: View {
                     Button("別案") { edit(drafts.last ?? "") }
                 case .sequence:
                     Button("構成") { arranging = true }
-                default:
+                case .collection:
+                    Button("連作") { page = .sequence }
+                case .poems, .sequences, .collections:
                     Button { page = .drafts } label: { BarIcon.pencil }
-                        .accessibilityLabel("下書き")
+                        .accessibilityLabel("創作　短歌")
+                default: EmptyView()
                 }
             }
             .opacity(compact ? 0 : 1)
@@ -197,78 +239,65 @@ struct Library: View {
         .padding(.horizontal, 2)
         .frame(height: Paper.barHeight)
         .overlay {
-            if Page.feeds.contains(page) {
+            if !page.tabs.isEmpty {
                 feedTabs
                     .padding(.horizontal, 48)
                     .opacity(compact ? 0 : 1)
                     .allowsHitTesting(!compact)
                     .accessibilityHidden(compact)
             } else {
-                Text(page == .sequence ? title : page.rawValue)
+                Text(page == .sequence ? title : page == .collection ? "歌集（見本）" : page.context)
                     .font(.custom("HiraMinProN-W3", size: 16))
                     .tracking(2).lineLimit(1).padding(.horizontal, 60)
             }
         }
     }
 
-    @ViewBuilder
     private var bottomBar: some View {
-        if #available(iOS 26, *), usesGlass {
-            let compact = canMinimize && minimized
-            GeometryReader { bounds in
-                // 中身の配置を固定し、ガラスと同じ輪郭で左の目次まで閉じる。
-                barContent(compact: compact)
-                    .frame(width: bounds.size.width)
-                    .background(.white.opacity(Page.feeds.contains(page) ? 0.7 : 0))
-                    .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
-                    .clipShape(Capsule())
-                    .contentShape(Capsule())
-                    .glassEffect(.regular, in: Capsule())
-                    .animation(barAnimation, value: compact)
-            }
-            .frame(height: Paper.barHeight)
-            .padding(.horizontal, 12)
-        } else {
-            barContent(compact: false)
-                .padding(.horizontal, 12)
-                .background(Color(uiColor: .systemBackground))
+        let compact = canMinimize && minimized
+        return GeometryReader { bounds in
+            // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
+            barContent(compact: compact)
+                .frame(width: bounds.size.width)
+                .background(.white.opacity(!page.tabs.isEmpty ? 0.7 : 0))
+                .frame(width: compact ? Paper.barHeight : bounds.size.width, alignment: .leading)
+                .clipShape(Capsule())
+                .contentShape(Capsule())
+                .glassEffect(.regular, in: Capsule())
+                .animation(barAnimation, value: compact)
         }
+        .frame(height: Paper.barHeight)
+        .padding(.horizontal, 12)
     }
 
     var body: some View {
-        Paper(verses: verses, authorDisplay: authorDisplay, likeDisplay: likeDisplay) { reading in
-            if canMinimize { minimized = reading }
+        // 一度開いた紙面は残し、横送り・縦スクロール・拡大の位置をそのまま保つ。
+        ZStack {
+            ForEach(visited, id: \.self) { item in
+                Group {
+                    switch item.page {
+                    case .poems, .drafts, .sequence, .collection:
+                        Paper(verses: verses(for: item), liked: $liked) { reading in
+                            if item == screen && canMinimize { minimized = reading }
+                        }
+                    default: sample(item)
+                    }
+                }
+                .opacity(item == screen ? 1 : 0)
+                .allowsHitTesting(item == screen)
+                .accessibilityHidden(item != screen)
+            }
         }
         .overlay(alignment: .bottom) { bottomBar }
-        .onChange(of: page) { minimized = false }
+        .onChange(of: screen) { _, new in
+            if !visited.contains(new) { visited.append(new) }
+            minimized = false
+        }
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
-        .preferredColorScheme(Page.feeds.contains(page) ? .light : nil)
-        .sheet(isPresented: $contents) {
-            NavigationStack {
-                List {
-                    Section("読む") { links(Page.feeds) }
-                    if #available(iOS 26.0, *) {
-                        Toggle("下部バーにLiquid Glassを使う", isOn: $glassBar)
-                    }
-                    Picker("作者表示", selection: $authorDisplay) {
-                        ForEach(AuthorDisplay.allCases, id: \.self) { option in
-                            Text(option.rawValue)
-                        }
-                    }
-                    Picker("いいね表示", selection: $likeDisplay) {
-                        ForEach(LikeDisplay.allCases, id: \.self) { option in
-                            Text(option.rawValue)
-                        }
-                    }
-                    Section("詠む") { links([.drafts, .sequence]) }
-                }
-                .listStyle(.plain)
-                .navigationTitle("目次")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("閉じる") { contents = false } }
-            }
-            .presentationDetents([.medium, .large])
+        .preferredColorScheme(Page.writing.contains(page) ? nil : .light)
+        .fullScreenCover(isPresented: $showingMenu) {
+            LibraryMenu(page: $page)
         }
         .sheet(isPresented: $editing) {
             NavigationStack {
@@ -305,21 +334,6 @@ struct Library: View {
                 .navigationTitle("連作の構成")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("通読") { arranging = false } }
-            }
-        }
-    }
-
-    private func links(_ pages: [Page]) -> some View {
-        ForEach(pages, id: \.self) { item in
-            Button {
-                page = item
-                contents = false
-            } label: {
-                HStack {
-                    Text(item.rawValue).font(.custom("HiraMinProN-W3", size: 18))
-                    Spacer()
-                    if page == item { Image(systemName: "checkmark") }
-                }.frame(minHeight: 40)
             }
         }
     }
@@ -361,8 +375,8 @@ private struct TabLens: View {
     }
 }
 
-private enum BarIcon: View {
-    case menu, pencil
+enum BarIcon: View {
+    case menu, close, pencil
 
     var body: some View {
         // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
@@ -373,6 +387,11 @@ private enum BarIcon: View {
                     path.move(to: CGPoint(x: 2.5, y: y))
                     path.addLine(to: CGPoint(x: 21.5, y: y))
                 }
+            case .close:
+                path.move(to: CGPoint(x: 5, y: 5))
+                path.addLine(to: CGPoint(x: 19, y: 19))
+                path.move(to: CGPoint(x: 5, y: 19))
+                path.addLine(to: CGPoint(x: 19, y: 5))
             case .pencil:
                 let left = CGPoint(x: 5.1, y: 16.1)
                 let right = CGPoint(x: 7.9, y: 18.9)

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		100000000000000000000001 /* UtakataApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000001 /* UtakataApp.swift */; };
 		100000000000000000000006 /* Paper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000007 /* Paper.swift */; };
+		10000000000000000000000A /* LibraryMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000B /* LibraryMenu.swift */; };
 		100000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000009 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -16,6 +17,7 @@
 		200000000000000000000001 /* UtakataApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtakataApp.swift; sourceTree = "<group>"; };
 		200000000000000000000006 /* Utakata.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Utakata.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		200000000000000000000007 /* Paper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paper.swift; sourceTree = "<group>"; };
+		20000000000000000000000B /* LibraryMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMenu.swift; sourceTree = "<group>"; };
 		200000000000000000000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -44,6 +46,7 @@
 				200000000000000000000001 /* UtakataApp.swift */,
 				200000000000000000000009 /* Assets.xcassets */,
 				200000000000000000000007 /* Paper.swift */,
+				20000000000000000000000B /* LibraryMenu.swift */,
 			);
 			path = Utakata;
 			sourceTree = "<group>";
@@ -132,6 +135,7 @@
 			files = (
 				100000000000000000000001 /* UtakataApp.swift in Sources */,
 				100000000000000000000006 /* Paper.swift in Sources */,
+				10000000000000000000000A /* LibraryMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,7 +185,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -227,7 +231,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
@@ -246,7 +250,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Utakata;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -274,7 +278,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Utakata;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
