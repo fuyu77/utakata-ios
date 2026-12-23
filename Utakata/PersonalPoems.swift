@@ -27,25 +27,16 @@ extension Poem {
     ]
 }
 
-struct PersonalPoems: View {
-    let poems: [Poem]
+struct EmptyPoems: View {
     let compose: () -> Void
 
     var body: some View {
-        Group {
-            if poems.isEmpty {
-                Button("最初の一首を書く", action: compose)
-                    .font(.custom("HiraMinProN-W3", size: 18))
-                    .tracking(2)
-                    .frame(minHeight: 44)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                let verses = poems.map { Verse(parts: $0.body) }
-                Paper(verses: verses, liked: .constant([]), barOverlap: 0) { _ in }
-            }
-        }
-        // 常に表示する作歌ボタンの上までを、縦送りできる紙面とする。
-        .padding(.bottom, Paper.barHeight)
+        Button("最初の一首を書く", action: compose)
+            .font(.custom("HiraMinProN-W3", size: 18))
+            .tracking(2)
+            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.bottom, Paper.barHeight)
     }
 }
 

@@ -111,7 +111,7 @@ struct Verse: Equatable {
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
     @Binding var liked: Set<Int>
-    var barOverlap: CGFloat = Paper.barHeight
+    let barOverlap: CGFloat
     let onReading: (Bool) -> Void
     static let barHeight: CGFloat = 48
 

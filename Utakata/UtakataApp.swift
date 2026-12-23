@@ -69,6 +69,8 @@ struct Library: View {
 
     private func verses(for item: Screen) -> [Verse] {
         switch item.page {
+        case .personalPoems:
+            return personalPoems.map { Verse(parts: $0.body) }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
         case .collection:
@@ -131,7 +133,7 @@ struct Library: View {
     }
 
     private var canMinimize: Bool {
-        page == .poems && !voiceOver
+        (page == .poems || page == .personalPoems) && !voiceOver
     }
 
     private var barAnimation: Animation? {
@@ -238,17 +240,18 @@ struct Library: View {
         .padding(.horizontal, 2)
         .frame(height: Paper.barHeight)
         .overlay {
-            if !page.tabs.isEmpty {
-                feedTabs
-                    .padding(.horizontal, 48)
-                    .opacity(compact ? 0 : 1)
-                    .allowsHitTesting(!compact)
-                    .accessibilityHidden(compact)
-            } else {
-                Text(page == .sequence ? title : page == .collection ? "歌集（見本）" : page.label)
-                    .font(.custom("HiraMinProN-W3", size: 16))
-                    .tracking(2).lineLimit(1).padding(.horizontal, 60)
+            Group {
+                if !page.tabs.isEmpty {
+                    feedTabs.padding(.horizontal, 48)
+                } else {
+                    Text(page == .sequence ? title : page == .collection ? "歌集（見本）" : page.label)
+                        .font(.custom("HiraMinProN-W3", size: 16))
+                        .tracking(2).lineLimit(1).padding(.horizontal, 60)
+                }
             }
+            .opacity(compact ? 0 : 1)
+            .allowsHitTesting(!compact)
+            .accessibilityHidden(compact)
         }
     }
 
@@ -275,12 +278,14 @@ struct Library: View {
             ForEach(visited, id: \.self) { item in
                 Group {
                     switch item.page {
-                    case .personalPoems:
-                        PersonalPoems(poems: personalPoems) { composing = true }
-                    case .poems, .sequence, .collection:
-                        Paper(verses: verses(for: item), liked: $liked) { reading in
+                    case .personalPoems where personalPoems.isEmpty:
+                        EmptyPoems { composing = true }
+                    case .poems, .personalPoems, .sequence, .collection:
+                        let inset = item.page == .personalPoems ? Paper.barHeight : 0
+                        Paper(verses: verses(for: item), liked: $liked, barOverlap: Paper.barHeight - inset) { reading in
                             if item == screen && canMinimize { minimized = reading }
                         }
+                        .padding(.bottom, inset)
                     default: sample(item)
                     }
                 }
