@@ -16,8 +16,6 @@ struct Library: View {
     @State private var page = Page.poems
     @State private var selections: [Page: LibraryTab] = [:]
     @State private var minimized = false
-    @State private var labelWidths: [LibraryTab: CGFloat] = [:]
-    @State private var tabWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -39,37 +37,9 @@ struct Library: View {
     ]
     @State private var order = [6, 7, 8, 9, 10, 11]
 
-    private let poems: [(parts: [Verse.Part], poetIndex: Int, likes: Int)] = [
-        ([.text("冬の"), .ruby("駅", "えき"), .text("ひとりが海のほうを向きやがてみんなが海のほう向く")], 0, 12),
-        ([.combined("12"), .text("月のカレンダーだけ残されて海まで見える部屋になりたり")], 1, 0),
-        ([.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")], 2, 3),
-        ([.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")], 3, 108),
-        ([.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")], 4, 5),
-        ([.text("自転車の籠の底から砂の出る九月の終りを川まで歩く")], 5, 27),
-        // 連作「潮の町」
-        ([.text("遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく")], 0, 1),
-        ([.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")], 0, 8),
-        ([.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")], 0, 26),
-        ([.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")], 0, 4),
-        ([.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")], 0, 19),
-        ([.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")], 0, 2),
-        // 新着とフォロー中の先頭が重ならないよう、未フォローの歌人の新作を並べる。
-        ([.text("夕立のあとの舗道をゆく人の傘の先からこぼれゆく空")], 1, 7),
-        ([.text("図書館の窓に映ったわたしにも栞をはさむところが見える")], 3, 3),
-        ([.text("踏切をわたるあひだに鳴りやみて秋の虫らの声にもどりぬ")], 5, 12),
-        ([.text("マフラーをほどけば髪に残りたる冬の電車のにほひがしたり")], 1, 0),
-        ([.text("たんぽぽの綿毛を吹いたその口でまだ言はないでほしいさよなら")], 3, 5),
-        ([.text("かたはうの手袋だけが塀の上ひらいたままで朝を迎へる")], 5, 2),
-        ([.text("金木犀どこに咲くのかわからぬまま君と歩幅のそろふ坂道")], 1, 1),
-    ]
-    private let poets = [
-        Poet(name: "水原 澪", avatar: .sea),
-        Poet(name: "小野 梢", avatar: .hills),
-        Poet(name: "日野 凪", avatar: .sunset),
-        Poet(name: "佐野 文", avatar: .flower),
-        Poet(name: "冬野 律", avatar: .moon),
-        Poet(name: "木下 環", avatar: .leaf)
-    ]
+    @State private var destination: ReadingDestination?
+    private let poems = Catalog.poems
+    private let poets = Catalog.poets
 
     private func verses(for item: Screen) -> [Verse] {
         switch item.page {
@@ -83,10 +53,9 @@ struct Library: View {
         case .poems:
             // プロトでは水原澪・日野凪・冬野律をフォロー中とする。
             let ids = item.tab == .featured ? Array(poems.indices) : Array(poems.indices.reversed())
-            let followedPoets = [0, 2, 4]
             return ids.compactMap { id in
                 let poem = poems[id]
-                if item.tab == .following && !followedPoets.contains(poem.poetIndex) { return nil }
+                if item.tab == .following && !Catalog.followed.contains(poem.poetIndex) { return nil }
                 let poet = poets[poem.poetIndex]
                 return Verse(parts: poem.parts, publication: .init(id: id, poet: poet, likes: poem.likes))
             }
@@ -96,21 +65,14 @@ struct Library: View {
 
     // 後続の画面は、行き先とタブを識別するための見本。
     private func sample(_ item: Screen) -> some View {
-        let names = ["潮の町", "遠雷", "花のあと", "月の裏側", "硝子の庭", "夕立"]
-        let books = ["海のある朝", "九月の手紙", "ひかりの跡", "窓辺の季節", "冬の駅", "風の向き"]
         let entries: [String] = switch item.page {
         case .notifications: ["日野 凪さんが「潮の町」にいいねしました", "冬野 律さんにフォローされました"]
         case .settings: ["アカウント", "ブロック管理", "バックアップと復元", "購入", "ご案内・規約"]
-        case .sequences, .collections:
-            (item.page == .sequences ? names : books).enumerated().compactMap { index, title in
-                if item.tab == .following && !index.isMultiple(of: 2) { return nil }
-                return title + "　／　" + poets[index].name
-            }
         default:
             switch item.tab {
             case .poet: poets.map(\.name)
-            case .collection: [books[0]]
-            case .sequence: [names[0]]
+            case .collection: [Catalog.books[0]]
+            case .sequence: [Catalog.titles[0]]
             default:
                 poems.indices.filter { id in
                     switch item.page {
@@ -144,72 +106,6 @@ struct Library: View {
         reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
     }
 
-    private func labelOffset(for feed: LibraryTab) -> CGFloat {
-        let feeds = page.tabs
-        guard feeds.count == 3, feed != feeds[1],
-              let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
-              let right = labelWidths[feeds[2]] else { return 0 }
-
-        // 中央を固定し、両端に半間隔ずつ、文字間に一間隔ずつ配る。
-        let leftGap = tabWidth - (left + middle) / 2
-        let rightGap = tabWidth - (middle + right) / 2
-        let idealGap = tabWidth - (left + middle + right) / 3
-        // 左右の文字は内側にだけ動かし、隣のガラスとの間に4pt残す。
-        let gap = min(idealGap, leftGap, rightGap)
-        let isLeft = feed == feeds.first
-        let limit = max(0, (tabWidth - max(isLeft ? left : right, middle)) / 2 - 4)
-        let shift = min((isLeft ? leftGap : rightGap) - gap, limit)
-        return isLeft ? shift : -shift
-    }
-
-    private var feedTabs: some View {
-        let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
-        return HStack(spacing: 0) {
-            ForEach(page.tabs, id: \.self) { feed in
-                let selected = screen.tab == feed
-                Button {
-                    selections[page] = feed
-                } label: {
-                    Text(feed.rawValue)
-                        .font(.custom("HiraMinProN-W3", size: 15))
-                        .tracking(1.2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                            labelWidths[feed] = width
-                        }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
-                            selected ? $0 : nil
-                        }
-                        .offset(x: labelOffset(for: feed))
-                        .frame(minWidth: 44, maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .frame(maxWidth: 288)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            tabWidth = width / CGFloat(page.tabs.count)
-        }
-        .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
-            if let anchor {
-                GeometryReader { proxy in
-                    let bounds = proxy[anchor]
-                    let glassWidth = proxy.size.width / CGFloat(page.tabs.count)
-                    TabLens()
-                        .frame(width: glassWidth, height: 31)
-                        .position(x: bounds.midX, y: bounds.midY)
-                        .animation(reduceMotion ? nil : slide, value: screen.tab)
-                }
-                .allowsHitTesting(false)
-            }
-        }
-    }
-
     private func barContent(compact: Bool) -> some View {
         HStack {
             Button {
@@ -239,8 +135,11 @@ struct Library: View {
         .padding(.horizontal, 2)
         .frame(height: Paper.barHeight)
         .overlay {
-            if !page.tabs.isEmpty {
-                feedTabs
+            if let tab = screen.tab {
+                LibraryTabs(tabs: page.tabs, selection: Binding(
+                    get: { tab },
+                    set: { selections[page] = $0 }
+                ))
                     .padding(.horizontal, 48)
                     .opacity(compact ? 0 : 1)
                     .allowsHitTesting(!compact)
@@ -277,9 +176,14 @@ struct Library: View {
                 Group {
                     switch item.page {
                     case .poems, .drafts, .sequence, .collection:
-                        Paper(verses: verses(for: item), liked: $liked) { reading in
+                        Paper(verses: verses(for: item), liked: $liked, onOpen: { route in
+                            if item == screen { destination = route }
+                        }) { reading in
                             if item == screen && canMinimize { minimized = reading }
                         }
+                    case .sequences, .collections:
+                        WorkList(form: item.page == .sequences ? .sequence : .collection,
+                                 feed: item.tab) { destination = $0 }
                     default: sample(item)
                     }
                 }
@@ -296,6 +200,9 @@ struct Library: View {
         .onChange(of: canMinimize) { minimized = false }
         .tint(.primary)
         .preferredColorScheme(Page.writing.contains(page) ? nil : .light)
+        .fullScreenCover(item: $destination) { route in
+            Reader(root: route, liked: $liked)
+        }
         .fullScreenCover(isPresented: $showingMenu) {
             LibraryMenu(page: $page)
         }
@@ -410,5 +317,79 @@ enum BarIcon: View {
         .scaleEffect(22.0 / 24)
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
+    }
+}
+
+
+struct LibraryTabs: View {
+    let tabs: [LibraryTab]
+    @Binding var selection: LibraryTab
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var labelWidths: [LibraryTab: CGFloat] = [:]
+    @State private var tabWidth: CGFloat = 0
+    private func labelOffset(for feed: LibraryTab) -> CGFloat {
+        let feeds = tabs
+        guard feeds.count == 3, feed != feeds[1],
+              let left = labelWidths[feeds[0]], let middle = labelWidths[feeds[1]],
+              let right = labelWidths[feeds[2]] else { return 0 }
+
+        // 中央を固定し、両端に半間隔ずつ、文字間に一間隔ずつ配る。
+        let leftGap = tabWidth - (left + middle) / 2
+        let rightGap = tabWidth - (middle + right) / 2
+        let idealGap = tabWidth - (left + middle + right) / 3
+        // 左右の文字は内側にだけ動かし、隣のガラスとの間に4pt残す。
+        let gap = min(idealGap, leftGap, rightGap)
+        let isLeft = feed == feeds.first
+        let limit = max(0, (tabWidth - max(isLeft ? left : right, middle)) / 2 - 4)
+        let shift = min((isLeft ? leftGap : rightGap) - gap, limit)
+        return isLeft ? shift : -shift
+    }
+
+    var body: some View {
+        let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
+        return HStack(spacing: 0) {
+            ForEach(tabs, id: \.self) { feed in
+                let selected = selection == feed
+                Button {
+                    selection = feed
+                } label: {
+                    Text(feed.rawValue)
+                        .font(.custom("HiraMinProN-W3", size: 15))
+                        .tracking(1.2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                            labelWidths[feed] = width
+                        }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
+                            selected ? $0 : nil
+                        }
+                        .offset(x: labelOffset(for: feed))
+                        .frame(minWidth: 44, maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: 288)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            tabWidth = width / CGFloat(tabs.count)
+        }
+        .backgroundPreferenceValue(SelectedTabBounds.self) { anchor in
+            if let anchor {
+                GeometryReader { proxy in
+                    let bounds = proxy[anchor]
+                    let glassWidth = proxy.size.width / CGFloat(tabs.count)
+                    TabLens()
+                        .frame(width: glassWidth, height: 31)
+                        .position(x: bounds.midX, y: bounds.midY)
+                        .animation(reduceMotion ? nil : slide, value: selection)
+                }
+                .allowsHitTesting(false)
+            }
+        }
     }
 }

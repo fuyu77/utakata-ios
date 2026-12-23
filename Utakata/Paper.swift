@@ -98,11 +98,18 @@ struct Verse: Equatable {
                 </svg>
                 <span>\(publication.likes)</span>
               </button>
-              \(poet.avatar.svg(escapedName: escape(poet.name)))
+              <button data-author="\(publication.id)" aria-label="\(escape(poet.name))の歌人ページ">
+                \(poet.avatar.svg(escapedName: escape(poet.name)))
+              </button>
             </footer>
             """
         } else {
             footer = caption.map { "<footer>\(escape($0))</footer>" } ?? ""
+        }
+        if let publication {
+            return """
+            <article><button class="poem" data-poem="\(publication.id)">\(body)</button>\(footer)</article>
+            """
         }
         return "<article><div>\(body)</div>\(footer)</article>"
     }
@@ -111,12 +118,15 @@ struct Verse: Equatable {
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
     @Binding var liked: Set<Int>
+    var reservesBarSpace = true
+    var onOpen: ((ReadingDestination) -> Void)? = nil
     let onReading: (Bool) -> Void
     static let barHeight: CGFloat = 48
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var liked = Set<Int>()
+        var onOpen: ((ReadingDestination) -> Void)?
         var onLike: ((Int) -> Void)?
 
         private enum ScrollLock {
@@ -197,7 +207,13 @@ struct Paper: UIViewRepresentable {
                 onReading?(false)
                 return
             }
-            if let id = message.body as? Int { onLike?(id) }
+            guard let id = message.body as? Int, Catalog.poems.indices.contains(id) else { return }
+            switch message.name {
+            case "poem": onOpen?(.poem(id))
+            case "author": onOpen?(.poet(Catalog.poems[id].poetIndex))
+            case "like": onLike?(id)
+            default: break
+            }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -206,7 +222,7 @@ struct Paper: UIViewRepresentable {
 
         func updateLikes(in web: WKWebView) {
             web.callAsyncJavaScript("""
-                for (const button of document.querySelectorAll('.publication button')) {
+                for (const button of document.querySelectorAll('button[data-id]')) {
                     const pressed = liked.includes(Number(button.dataset.id));
                     const count = Number(button.dataset.count) + Number(pressed);
                     button.setAttribute('aria-pressed', String(pressed));
@@ -221,8 +237,9 @@ struct Paper: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
-        web.configuration.userContentController.add(context.coordinator, name: "like")
-        web.configuration.userContentController.add(context.coordinator, name: "showBar")
+        for name in ["like", "showBar", "poem", "author"] {
+            web.configuration.userContentController.add(context.coordinator, name: name)
+        }
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -232,6 +249,7 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.onOpen = onOpen
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -243,6 +261,7 @@ struct Paper: UIViewRepresentable {
             return
         }
         context.coordinator.previous = verses
+        let bottomInset = reservesBarSpace ? Self.barHeight : 0
         web.loadHTMLString("""
         <!doctype html>
         <html lang="ja" dir="rtl">
@@ -251,23 +270,28 @@ struct Paper: UIViewRepresentable {
         :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
-          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(Self.barHeight)px);
+          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(bottomInset)px);
           font:18px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(Self.barHeight)px);
+          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(bottomInset)px);
         }
-        article > div {
+        .poem {
+          appearance:none; background:none; border:0; padding:0; color:inherit; font:inherit;
+          -webkit-tap-highlight-color:transparent;
+        }
+        article > div, .poem {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
         rt { font-size:9px }
-        article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
+        article > div span, .poem span { text-combine-upright:all; -webkit-text-combine:horizontal }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         footer:not(.publication) { opacity:.72 }
-        .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
+        .publication { display:flex; flex-direction:column; align-items:center; gap:0; padding-top:11px }
+        .publication button[data-author] { margin:0 0 -11px }
         .author { border-radius:7px }
         .publication button {
           -webkit-tap-highlight-color:transparent;
@@ -276,7 +300,7 @@ struct Paper: UIViewRepresentable {
           width:46px; height:44px; padding:0; border:0; background:none;
           font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
         }
-        button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
+        button[data-id] svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
         .publication button:active svg { transform:scale(.88) }
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
@@ -285,9 +309,13 @@ struct Paper: UIViewRepresentable {
         \(verses.map(\.html).joined())
         <script>
         document.addEventListener('click', event => {
-            if (!event.target.closest('button')) window.webkit.messageHandlers.showBar.postMessage(null);
+            const button = event.target.closest('button');
+            const handlers = window.webkit.messageHandlers;
+            if (!button) handlers.showBar.postMessage(null);
+            else if (button.hasAttribute('data-poem')) handlers.poem.postMessage(Number(button.dataset.poem));
+            else if (button.hasAttribute('data-author')) handlers.author.postMessage(Number(button.dataset.author));
         });
-        for (const button of document.querySelectorAll('.publication button')) {
+        for (const button of document.querySelectorAll('button[data-id]')) {
             button.onclick = () => window.webkit.messageHandlers.like.postMessage(Number(button.dataset.id));
         }
         </script>
