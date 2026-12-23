@@ -228,7 +228,7 @@ struct Library: View {
                     Button("連作") { page = .sequence }
                 case .poems, .sequences, .collections:
                     Button { page = .drafts } label: { BarIcon.pencil }
-                        .accessibilityLabel("創作　短歌")
+                        .accessibilityLabel("推敲　短歌")
                 default: EmptyView()
                 }
             }
