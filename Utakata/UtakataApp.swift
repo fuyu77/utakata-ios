@@ -29,14 +29,10 @@ struct Library: View {
     }
 
     @State private var liked = Set<Int>()
-    @State private var editing = false
+    @State private var personalPoems = Poem.samples
+    @State private var composing = false
     @State private var arranging = false
-    @State private var text = ""
     @State private var title = "潮の町"
-    @State private var drafts = [
-        "洗ひたるコップの底に海のある朝をふたりで遅れて起きる",
-        "洗ひたるグラスの底にまだ海があるから水をそそがずにゐる"
-    ]
     @State private var order = [6, 7, 8, 9, 10, 11]
 
     private let poems: [(parts: [Verse.Part], poetIndex: Int, likes: Int)] = [
@@ -73,8 +69,6 @@ struct Library: View {
 
     private func verses(for item: Screen) -> [Verse] {
         switch item.page {
-        case .drafts:
-            return drafts.indices.reversed().map { Verse(text: drafts[$0], caption: "第\($0 + 1)稿") }
         case .sequence:
             return order.enumerated().map { Verse(parts: poems[$0.element].parts, caption: String($0.offset + 1)) }
         case .collection:
@@ -210,24 +204,26 @@ struct Library: View {
         }
     }
 
+    private var menuButton: some View {
+        Button {
+            minimized = false
+            showingMenu = true
+        } label: { BarIcon.menu }
+            .accessibilityLabel("メニュー")
+    }
+
     private func barContent(compact: Bool) -> some View {
         HStack {
-            Button {
-                minimized = false
-                showingMenu = true
-            } label: { BarIcon.menu }
-                .accessibilityLabel("メニュー")
+            menuButton
             Spacer()
             Group {
                 switch page {
-                case .drafts:
-                    Button("別案") { edit(drafts.last ?? "") }
                 case .sequence:
                     Button("構成") { arranging = true }
                 case .collection:
                     Button("連作") { page = .sequence }
                 case .poems, .sequences, .collections:
-                    Button { page = .drafts } label: { BarIcon.pencil }
+                    Button { page = .personalPoems } label: { BarIcon.pencil }
                         .accessibilityLabel("創作　短歌")
                 default: EmptyView()
                 }
@@ -276,7 +272,9 @@ struct Library: View {
             ForEach(visited, id: \.self) { item in
                 Group {
                     switch item.page {
-                    case .poems, .drafts, .sequence, .collection:
+                    case .personalPoems:
+                        PersonalPoems(poems: personalPoems) { composing = true }
+                    case .poems, .sequence, .collection:
                         Paper(verses: verses(for: item), liked: $liked) { reading in
                             if item == screen && canMinimize { minimized = reading }
                         }
@@ -288,7 +286,13 @@ struct Library: View {
                 .accessibilityHidden(item != screen)
             }
         }
-        .overlay(alignment: .bottom) { bottomBar }
+        .overlay(alignment: .bottom) {
+            if page == .personalPoems {
+                WritingBar(menu: menuButton) { composing = true }
+            } else {
+                bottomBar
+            }
+        }
         .onChange(of: screen) { _, new in
             if !visited.contains(new) { visited.append(new) }
             minimized = false
@@ -299,27 +303,10 @@ struct Library: View {
         .fullScreenCover(isPresented: $showingMenu) {
             LibraryMenu(page: $page)
         }
-        .sheet(isPresented: $editing) {
-            NavigationStack {
-                TextEditor(text: $text)
-                    .font(.custom("HiraMinProN-W3", size: 19))
-                    .lineSpacing(10).padding()
-                    .navigationTitle("別案（終了時に消去）")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("取消") { editing = false }
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("比較") {
-                                drafts.append(text.trimmingCharacters(in: .whitespacesAndNewlines))
-                                page = .drafts
-                                editing = false
-                            }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        }
-                    }
+        .sheet(isPresented: $composing) {
+            NewPoemSheet { poem in
+                personalPoems.insert(poem, at: 0)
             }
-            .interactiveDismissDisabled()
         }
         .sheet(isPresented: $arranging) {
             NavigationStack {
@@ -336,11 +323,6 @@ struct Library: View {
                 .toolbar { Button("通読") { arranging = false } }
             }
         }
-    }
-
-    private func edit(_ original: String) {
-        text = original
-        editing = true
     }
 }
 

@@ -111,6 +111,7 @@ struct Verse: Equatable {
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
     @Binding var liked: Set<Int>
+    var barOverlap: CGFloat = Paper.barHeight
     let onReading: (Bool) -> Void
     static let barHeight: CGFloat = 48
 
@@ -251,13 +252,13 @@ struct Paper: UIViewRepresentable {
         :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
-          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(Self.barHeight)px);
+          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(barOverlap)px);
           font:18px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(Self.barHeight)px);
+          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(barOverlap)px);
         }
         article > div {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;

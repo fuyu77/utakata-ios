@@ -9,11 +9,11 @@ enum LibraryTab: String, Hashable {
 }
 
 enum Page: Hashable {
-    case poems, sequences, collections, drafts, sequence, collection
+    case poems, sequences, collections, personalPoems, sequence, collection
     case likes, search, notifications, profile, settings
 
     static let sharing: [Self] = [.poems, .sequences, .collections]
-    static let writing: [Self] = [.drafts, .sequence, .collection]
+    static let writing: [Self] = [.personalPoems, .sequence, .collection]
     static let others: [Self] = [.likes, .search, .notifications, .profile, .settings]
 
     var tabs: [LibraryTab] {
@@ -27,7 +27,7 @@ enum Page: Hashable {
 
     var label: String {
         switch self {
-        case .poems, .drafts: "短歌"
+        case .poems, .personalPoems: "短歌"
         case .sequences, .sequence: "連作"
         case .collections, .collection: "歌集"
         case .likes: "いいね"
