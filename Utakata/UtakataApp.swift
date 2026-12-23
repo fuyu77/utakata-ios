@@ -218,6 +218,9 @@ struct Library: View {
             Spacer()
             Group {
                 switch page {
+                case .personalPoems:
+                    Button { composing = true } label: { BarIcon.add }
+                        .accessibilityLabel("短歌を新規作成")
                 case .sequence:
                     Button("構成") { arranging = true }
                 case .collection:
@@ -286,13 +289,7 @@ struct Library: View {
                 .accessibilityHidden(item != screen)
             }
         }
-        .overlay(alignment: .bottom) {
-            if page == .personalPoems {
-                WritingBar(menu: menuButton) { composing = true }
-            } else {
-                bottomBar
-            }
-        }
+        .overlay(alignment: .bottom) { bottomBar }
         .onChange(of: screen) { _, new in
             if !visited.contains(new) { visited.append(new) }
             minimized = false
@@ -358,7 +355,7 @@ private struct TabLens: View {
 }
 
 enum BarIcon: View {
-    case menu, close, pencil
+    case menu, close, add, pencil
 
     var body: some View {
         // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
@@ -374,6 +371,11 @@ enum BarIcon: View {
                 path.addLine(to: CGPoint(x: 19, y: 19))
                 path.move(to: CGPoint(x: 5, y: 19))
                 path.addLine(to: CGPoint(x: 19, y: 5))
+            case .add:
+                path.move(to: CGPoint(x: 3, y: 12))
+                path.addLine(to: CGPoint(x: 21, y: 12))
+                path.move(to: CGPoint(x: 12, y: 3))
+                path.addLine(to: CGPoint(x: 12, y: 21))
             case .pencil:
                 let left = CGPoint(x: 5.1, y: 16.1)
                 let right = CGPoint(x: 7.9, y: 18.9)
@@ -387,7 +389,7 @@ enum BarIcon: View {
                 path.addLine(to: right)
             }
         }
-        .stroke(style: StrokeStyle(lineWidth: self == .menu ? 1.3 : 1.05, lineJoin: .round))
+        .stroke(style: StrokeStyle(lineWidth: self == .menu || self == .add ? 1.3 : 1.05, lineJoin: .round))
         .frame(width: 24, height: 24)
         .scaleEffect(22.0 / 24)
         .frame(width: 44, height: 44)
