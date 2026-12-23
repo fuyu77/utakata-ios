@@ -39,8 +39,8 @@ enum Page: Hashable {
     }
 
     var context: String {
-        if Self.writing.contains(self) { return "推敲　" + label }
-        if Self.reading.contains(self) { return "投稿　" + label }
+        if Self.writing.contains(self) { return "創作　" + label }
+        if Self.reading.contains(self) { return "共有　" + label }
         return label
     }
 }
@@ -63,8 +63,8 @@ struct LibraryMenu: View {
             let itemLeading = bounds.size.width / 2 - (itemSize + tracking) - 2 * tracking
             let inset = max(16, itemLeading - headingWidth - gutter)
             let items = VStack(alignment: .leading, spacing: 0) {
-                entries(Page.writing, heading: "推敲")
-                entries(Page.reading, heading: "投稿")
+                entries(Page.writing, heading: "創作")
+                entries(Page.reading, heading: "共有")
                     .padding(.top, 32)
                 entries(Page.others)
                     .padding(.top, 48)
