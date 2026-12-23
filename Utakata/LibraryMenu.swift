@@ -47,6 +47,7 @@ enum Page: Hashable {
 
 struct LibraryMenu: View {
     @Binding var page: Page
+    @State private var pendingPage: Page?
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric private var headingSize: CGFloat = 14
     @ScaledMetric private var itemSize: CGFloat = 20
@@ -75,6 +76,17 @@ struct LibraryMenu: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+        .task(id: pendingPage) {
+            guard let pendingPage else { return }
+            // 短いタップでも、指が離れた後に選んだ文字が見える時間を取る。
+            do {
+                try await Task.sleep(for: .milliseconds(170))
+            } catch {
+                return
+            }
+            page = pendingPage
+            dismiss()
+        }
         .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
             Button { dismiss() } label: { BarIcon.close }
                 .accessibilityLabel("閉じる")
@@ -82,6 +94,7 @@ struct LibraryMenu: View {
                 .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
                 .background(.white)
         }
+        .allowsHitTesting(pendingPage == nil)
         .foregroundStyle(Color(white: 0.10))
         .buttonStyle(.plain)
         .preferredColorScheme(.light)
@@ -106,8 +119,8 @@ struct LibraryMenu: View {
                     .frame(width: headingWidth, alignment: .trailing)
 
                     Button {
-                        page = item
-                        dismiss()
+                        guard pendingPage == nil else { return }
+                        pendingPage = item
                     } label: {
                         Text(item.label)
                             .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
@@ -116,7 +129,7 @@ struct LibraryMenu: View {
                             .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(MenuPressStyle())
+                    .buttonStyle(MenuPressStyle(confirmed: pendingPage == item))
                     .accessibilityLabel(item.context)
                     .accessibilityAddTraits(item == page ? .isSelected : [])
                 }
@@ -126,10 +139,12 @@ struct LibraryMenu: View {
 }
 
 private struct MenuPressStyle: ButtonStyle {
+    let confirmed: Bool
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.55 : 1)
-            .animation(configuration.isPressed ? nil : .easeOut(duration: 0.14),
-                       value: configuration.isPressed)
+        let highlighted = configuration.isPressed || confirmed
+        return configuration.label
+            .opacity(highlighted ? 0.32 : 1)
+            .animation(highlighted ? nil : .easeOut(duration: 0.14), value: highlighted)
     }
 }
