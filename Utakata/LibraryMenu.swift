@@ -47,8 +47,8 @@ enum Page: Hashable {
 
 struct LibraryMenu: View {
     @Binding var page: Page
-    @State private var pendingPage: Page?
-    @State private var fading = false
+    @State private var pressedAt: ContinuousClock.Instant?
+    @State private var selection: Page?
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric private var headingSize: CGFloat = 14
     @ScaledMetric private var itemSize: CGFloat = 20
@@ -62,33 +62,21 @@ struct LibraryMenu: View {
             // 二字の項目を中央に揃え、長い項目の右への張り出しを字間二つ分だけ補う。
             let itemLeading = bounds.size.width / 2 - (itemSize + tracking) - 2 * tracking
             let inset = max(16, itemLeading - headingWidth - gutter)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    entries(Page.reading, heading: "鑑賞")
-                    entries(Page.writing, heading: "創作")
-                        .padding(.top, 32)
-                    entries(Page.others)
-                        .padding(.top, 48)
-                }
-                .padding(.leading, inset)
-                .padding(.trailing, 16)
-                .padding(.vertical, 24)
-                .frame(minHeight: bounds.size.height)
+            let items = VStack(alignment: .leading, spacing: 0) {
+                entries(Page.reading, heading: "鑑賞")
+                entries(Page.writing, heading: "創作")
+                    .padding(.top, 32)
+                entries(Page.others)
+                    .padding(.top, 48)
             }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        .task(id: pendingPage) {
-            guard let pendingPage else { return }
-            // 短いタップでも影を見せ、閉じ始める少し前から消していく。
-            do {
-                try await Task.sleep(for: .milliseconds(100))
-                fading = true
-                try await Task.sleep(for: .milliseconds(60))
-            } catch {
-                return
+            .padding(.leading, inset)
+            .padding(.trailing, 16)
+            .padding(.vertical, 24)
+            ViewThatFits(in: .vertical) {
+                items
+                ScrollView { items }
             }
-            page = pendingPage
-            dismiss()
+            .frame(maxHeight: .infinity)
         }
         .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
             Button { dismiss() } label: { BarIcon.close }
@@ -97,7 +85,22 @@ struct LibraryMenu: View {
                 .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
                 .background(.white)
         }
-        .allowsHitTesting(pendingPage == nil)
+        .allowsHitTesting(selection == nil)
+        .task(id: selection) {
+            guard let selection else { return }
+            // 押している時間も含め、短いタップでだけ表示時間を補う。
+            let deadline = (pressedAt ?? .now) + .milliseconds(130)
+            if deadline > .now {
+                do {
+                    try await Task.sleep(until: deadline, clock: .continuous)
+                } catch {
+                    return
+                }
+            }
+            self.selection = nil
+            page = selection
+            dismiss()
+        }
         .foregroundStyle(Color(white: 0.10))
         .buttonStyle(.plain)
         .preferredColorScheme(.light)
@@ -122,16 +125,18 @@ struct LibraryMenu: View {
                     .frame(width: headingWidth, alignment: .trailing)
 
                     Button {
-                        guard pendingPage == nil else { return }
-                        pendingPage = item
+                        selection = item
                     } label: {
                         Text(item.label)
                             .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
                             .tracking(item.label.count == 2 ? tracking : tracking / 2)
                     }
                     .buttonStyle(MenuPressStyle(
-                        confirmed: pendingPage == item && !fading,
-                        inset: gutter, rowHeight: max(48, itemSize * 2.5)
+                        inset: gutter, rowHeight: max(48, itemSize * 2.5),
+                        selected: selection == item,
+                        onPress: { down in
+                            if selection == nil { pressedAt = down ? .now : nil }
+                        }
                     ))
                     .accessibilityLabel(item.context)
                     .accessibilityAddTraits(item == page ? .isSelected : [])
@@ -142,24 +147,22 @@ struct LibraryMenu: View {
 }
 
 private struct MenuPressStyle: ButtonStyle {
-    let confirmed: Bool
     let inset: CGFloat
     let rowHeight: CGFloat
+    let selected: Bool
+    let onPress: (Bool) -> Void
 
     func makeBody(configuration: Configuration) -> some View {
-        let highlighted = configuration.isPressed || confirmed
-        return configuration.label
+        configuration.label
+            .frame(minHeight: rowHeight - 4)
             .background {
-                Capsule()
-                    .fill(.black.opacity(0.12))
-                    .padding(.horizontal, -11)
-                    .padding(.vertical, -3)
-                    .blur(radius: 5)
-                    .opacity(highlighted ? 1 : 0)
-                    .animation(.easeOut(duration: highlighted ? 0.08 : 0.16), value: highlighted)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(.black.opacity(configuration.isPressed || selected ? 0.06 : 0))
+                    .padding(.horizontal, -16)
             }
             .padding(.leading, inset)
             .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
             .contentShape(Rectangle())
+            .onChange(of: configuration.isPressed) { _, down in onPress(down) }
     }
 }
