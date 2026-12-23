@@ -12,7 +12,7 @@ enum Page: Hashable {
     case poems, sequences, collections, drafts, sequence, collection
     case likes, search, notifications, profile, settings
 
-    static let reading: [Self] = [.poems, .sequences, .collections]
+    static let sharing: [Self] = [.poems, .sequences, .collections]
     static let writing: [Self] = [.drafts, .sequence, .collection]
     static let others: [Self] = [.likes, .search, .notifications, .profile, .settings]
 
@@ -39,8 +39,8 @@ enum Page: Hashable {
     }
 
     var context: String {
-        if Self.reading.contains(self) { return "鑑賞　" + label }
         if Self.writing.contains(self) { return "創作　" + label }
+        if Self.sharing.contains(self) { return "共有　" + label }
         return label
     }
 }
@@ -63,8 +63,8 @@ struct LibraryMenu: View {
             let itemLeading = bounds.size.width / 2 - (itemSize + tracking) - 2 * tracking
             let inset = max(16, itemLeading - headingWidth - gutter)
             let items = VStack(alignment: .leading, spacing: 0) {
-                entries(Page.reading, heading: "鑑賞")
                 entries(Page.writing, heading: "創作")
+                entries(Page.sharing, heading: "共有")
                     .padding(.top, 32)
                 entries(Page.others)
                     .padding(.top, 48)
