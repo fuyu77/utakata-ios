@@ -48,6 +48,7 @@ enum Page: Hashable {
 struct LibraryMenu: View {
     @Binding var page: Page
     @State private var pendingPage: Page?
+    @State private var fading = false
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric private var headingSize: CGFloat = 14
     @ScaledMetric private var itemSize: CGFloat = 20
@@ -78,9 +79,11 @@ struct LibraryMenu: View {
         }
         .task(id: pendingPage) {
             guard let pendingPage else { return }
-            // 短いタップでも、指が離れた後に選んだ文字が見える時間を取る。
+            // 短いタップでも影を見せ、閉じ始める少し前から消していく。
             do {
-                try await Task.sleep(for: .milliseconds(170))
+                try await Task.sleep(for: .milliseconds(100))
+                fading = true
+                try await Task.sleep(for: .milliseconds(60))
             } catch {
                 return
             }
@@ -125,11 +128,11 @@ struct LibraryMenu: View {
                         Text(item.label)
                             .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
                             .tracking(item.label.count == 2 ? tracking : tracking / 2)
-                            .padding(.leading, gutter)
-                            .frame(maxWidth: .infinity, minHeight: max(48, itemSize * 2.5), alignment: .leading)
-                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(MenuPressStyle(confirmed: pendingPage == item))
+                    .buttonStyle(MenuPressStyle(
+                        confirmed: pendingPage == item && !fading,
+                        inset: gutter, rowHeight: max(48, itemSize * 2.5)
+                    ))
                     .accessibilityLabel(item.context)
                     .accessibilityAddTraits(item == page ? .isSelected : [])
                 }
@@ -140,11 +143,23 @@ struct LibraryMenu: View {
 
 private struct MenuPressStyle: ButtonStyle {
     let confirmed: Bool
+    let inset: CGFloat
+    let rowHeight: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
         let highlighted = configuration.isPressed || confirmed
         return configuration.label
-            .opacity(highlighted ? 0.32 : 1)
-            .animation(highlighted ? nil : .easeOut(duration: 0.14), value: highlighted)
+            .background {
+                Capsule()
+                    .fill(.black.opacity(0.12))
+                    .padding(.horizontal, -11)
+                    .padding(.vertical, -3)
+                    .blur(radius: 5)
+                    .opacity(highlighted ? 1 : 0)
+                    .animation(.easeOut(duration: highlighted ? 0.08 : 0.16), value: highlighted)
+            }
+            .padding(.leading, inset)
+            .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+            .contentShape(Rectangle())
     }
 }
