@@ -10,8 +10,14 @@
 		100000000000000000000001 /* UtakataApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000001 /* UtakataApp.swift */; };
 		100000000000000000000006 /* Paper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000007 /* Paper.swift */; };
 		100000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000009 /* Assets.xcassets */; };
-		10000000000000000000000A /* LibraryMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000B /* LibraryMenu.swift */; };
+		10000000000000000000000A /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000B /* MainMenu.swift */; };
 		10000000000000000000000C /* PersonalPoems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000D /* PersonalPoems.swift */; };
+		10000000000000000000000E /* Poem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000F /* Poem.swift */; };
+		100000000000000000000010 /* SamplePoems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000011 /* SamplePoems.swift */; };
+		100000000000000000000012 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000013 /* Screen.swift */; };
+		100000000000000000000014 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000015 /* MainView.swift */; };
+		100000000000000000000016 /* BottomBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000017 /* BottomBar.swift */; };
+		100000000000000000000018 /* BarTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000019 /* BarTabs.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,8 +25,14 @@
 		200000000000000000000006 /* Utakata.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Utakata.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		200000000000000000000007 /* Paper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paper.swift; sourceTree = "<group>"; };
 		200000000000000000000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		20000000000000000000000B /* LibraryMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMenu.swift; sourceTree = "<group>"; };
+		20000000000000000000000B /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
 		20000000000000000000000D /* PersonalPoems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalPoems.swift; sourceTree = "<group>"; };
+		20000000000000000000000F /* Poem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Poem.swift; sourceTree = "<group>"; };
+		200000000000000000000011 /* SamplePoems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamplePoems.swift; sourceTree = "<group>"; };
+		200000000000000000000013 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
+		200000000000000000000015 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		200000000000000000000017 /* BottomBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomBar.swift; sourceTree = "<group>"; };
+		200000000000000000000019 /* BarTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarTabs.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,8 +60,14 @@
 				200000000000000000000001 /* UtakataApp.swift */,
 				200000000000000000000009 /* Assets.xcassets */,
 				200000000000000000000007 /* Paper.swift */,
-				20000000000000000000000B /* LibraryMenu.swift */,
+				20000000000000000000000B /* MainMenu.swift */,
 				20000000000000000000000D /* PersonalPoems.swift */,
+				20000000000000000000000F /* Poem.swift */,
+				200000000000000000000011 /* SamplePoems.swift */,
+				200000000000000000000013 /* Screen.swift */,
+				200000000000000000000015 /* MainView.swift */,
+				200000000000000000000017 /* BottomBar.swift */,
+				200000000000000000000019 /* BarTabs.swift */,
 			);
 			path = Utakata;
 			sourceTree = "<group>";
@@ -138,8 +156,14 @@
 			files = (
 				100000000000000000000001 /* UtakataApp.swift in Sources */,
 				100000000000000000000006 /* Paper.swift in Sources */,
-				10000000000000000000000A /* LibraryMenu.swift in Sources */,
+				10000000000000000000000A /* MainMenu.swift in Sources */,
 				10000000000000000000000C /* PersonalPoems.swift in Sources */,
+				10000000000000000000000E /* Poem.swift in Sources */,
+				100000000000000000000010 /* SamplePoems.swift in Sources */,
+				100000000000000000000012 /* Screen.swift in Sources */,
+				100000000000000000000014 /* MainView.swift in Sources */,
+				100000000000000000000016 /* BottomBar.swift in Sources */,
+				100000000000000000000018 /* BarTabs.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,54 +1,9 @@
 import SwiftUI
 
-enum LibraryTab: String, Hashable {
-    case featured = "おすすめ", recent = "新着", following = "フォロー中"
-    case poem = "短歌", sequence = "連作", collection = "歌集", poet = "歌人"
-
-    static let feeds: [Self] = [.featured, .recent, .following]
-    static let forms: [Self] = [.poem, .sequence, .collection]
-}
-
-enum Page: Hashable {
-    case poems, sequences, collections, personalPoems, sequence, collection
-    case likes, search, notifications, profile, settings
-
-    static let sharing: [Self] = [.poems, .sequences, .collections]
-    static let writing: [Self] = [.personalPoems, .sequence, .collection]
-    static let others: [Self] = [.likes, .search, .notifications, .profile, .settings]
-
-    var tabs: [LibraryTab] {
-        switch self {
-        case .poems, .sequences, .collections: LibraryTab.feeds
-        case .likes, .profile: LibraryTab.forms
-        case .search: LibraryTab.forms + [.poet]
-        default: []
-        }
-    }
-
-    var label: String {
-        switch self {
-        case .poems, .personalPoems: "短歌"
-        case .sequences, .sequence: "連作"
-        case .collections, .collection: "歌集"
-        case .likes: "いいね"
-        case .search: "検索"
-        case .notifications: "通知"
-        case .profile: "マイページ"
-        case .settings: "設定"
-        }
-    }
-
-    var context: String {
-        if Self.writing.contains(self) { return "創作　" + label }
-        if Self.sharing.contains(self) { return "共有　" + label }
-        return label
-    }
-}
-
-struct LibraryMenu: View {
-    @Binding var page: Page
+struct MainMenu: View {
+    @Binding var screen: Screen
     @State private var pressedAt: ContinuousClock.Instant?
-    @State private var selection: Page?
+    @State private var selection: Screen?
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric private var headingSize: CGFloat = 14
     @ScaledMetric private var itemSize: CGFloat = 20
@@ -63,10 +18,10 @@ struct LibraryMenu: View {
             let itemLeading = bounds.size.width / 2 - (itemSize + tracking) - 2 * tracking
             let inset = max(16, itemLeading - headingWidth - gutter)
             let items = VStack(alignment: .leading, spacing: 0) {
-                entries(Page.writing, heading: "創作")
-                entries(Page.sharing, heading: "共有")
+                entries(WorkType.allCases.map(Screen.personal))
+                entries(WorkType.allCases.map(Screen.shared))
                     .padding(.top, 32)
-                entries(Page.others)
+                entries([.likes, .search, .notifications, .profile, .settings])
                     .padding(.top, 48)
             }
             .padding(.leading, inset)
@@ -82,7 +37,7 @@ struct LibraryMenu: View {
             Button { dismiss() } label: { BarIcon.close }
                 .accessibilityLabel("閉じる")
                 .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity, minHeight: Paper.barHeight, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: BottomBar.height, alignment: .leading)
                 .background(.white)
         }
         .allowsHitTesting(selection == nil)
@@ -98,7 +53,7 @@ struct LibraryMenu: View {
                 }
             }
             self.selection = nil
-            page = selection
+            screen = selection
             dismiss()
         }
         .foregroundStyle(Color(white: 0.10))
@@ -107,12 +62,12 @@ struct LibraryMenu: View {
         .accessibilityAction(.escape) { dismiss() }
     }
 
-    private func entries(_ items: [Page], heading: String? = nil) -> some View {
+    private func entries(_ items: [Screen]) -> some View {
         VStack(spacing: 0) {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 0) {
                     Group {
-                        if let heading, item == items.first {
+                        if let heading = item.heading, item == items.first {
                             Text(heading)
                                 .font(.custom("HiraMinProN-W3", fixedSize: headingSize))
                                 .tracking(headingSize * 0.2)
@@ -139,7 +94,7 @@ struct LibraryMenu: View {
                         }
                     ))
                     .accessibilityLabel(item.context)
-                    .accessibilityAddTraits(item == page ? .isSelected : [])
+                    .accessibilityAddTraits(item == screen ? .isSelected : [])
                 }
             }
         }

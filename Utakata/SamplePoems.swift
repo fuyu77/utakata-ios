@@ -1,0 +1,74 @@
+enum SamplePoems {
+    static let personal = [
+        Poem(body: [.text("朝刊を抜けば扉の向かうから冬の"), .ruby("街", "まち"), .text("ゆく自転車の音")]),
+        Poem(
+            body: [.text("洗ひたるコップの底に海のある朝をふたりで遅れて起きる")],
+            alternatives: [
+                [.text("洗ひたるグラスの底にまだ海があるから水をそそがずにゐる")],
+                [.text("コップの底に小さき海を残したる朝をふたりで遅れて起きる")]
+            ]
+        ),
+        Poem(body: [.text("バスを待つ　わたしのほかにひとりゐてふたりの影に降りだした雨")]),
+        Poem(body: [.combined("12"), .text("階までのぼるあひだに空の色すこしうすくて母に会ひたい")]),
+        Poem(body: [.text("封筒の糊のかわきを待つあひだ机にひろき午後の日が差す")]),
+        Poem(body: [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")]),
+        Poem(body: [.text("春の夜の流しに伏せた茶碗からときどき水の落ちる音する")]),
+        Poem(body: [.text("夕映えにしばらく染まる白線の上だけ踏んで帰りしころよ")]),
+        Poem(body: [.text("遠くまで来たと思ふ改札にいつもの花屋の青い水桶")]),
+        Poem(body: [.text("鉛筆を削れば木の香たちのぼる手紙のはじめに書く雪のこと")])
+    ]
+
+    private static let mio = Poet(name: "水原 澪", avatar: .sea)
+    private static let kozue = Poet(name: "小野 梢", avatar: .hills)
+    private static let nagi = Poet(name: "日野 凪", avatar: .sunset)
+    private static let aya = Poet(name: "佐野 文", avatar: .flower)
+    private static let ritsu = Poet(name: "冬野 律", avatar: .moon)
+    private static let tamaki = Poet(name: "木下 環", avatar: .leaf)
+
+    static let featured = [
+        Verse(parts: [.text("冬の"), .ruby("駅", "えき"), .text("ひとりが海のほうを向きやがてみんなが海のほう向く")],
+              publication: .init(id: 0, poet: mio, likes: 12)),
+        Verse(parts: [.combined("12"), .text("月のカレンダーだけ残されて海まで見える部屋になりたり")],
+              publication: .init(id: 1, poet: kozue, likes: 0)),
+        Verse(parts: [.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")],
+              publication: .init(id: 2, poet: nagi, likes: 3)),
+        Verse(parts: [.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")],
+              publication: .init(id: 3, poet: aya, likes: 108)),
+        Verse(parts: [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")],
+              publication: .init(id: 4, poet: ritsu, likes: 5)),
+        Verse(parts: [.text("自転車の籠の底から砂の出る九月の終りを川まで歩く")],
+              publication: .init(id: 5, poet: tamaki, likes: 27)),
+        Verse(parts: [.text("遠ざかる船を見てゐる人たちの背中をひとつづつ過ぎてゆく")],
+              publication: .init(id: 6, poet: mio, likes: 1)),
+        Verse(parts: [.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")],
+              publication: .init(id: 7, poet: mio, likes: 8)),
+        Verse(parts: [.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")],
+              publication: .init(id: 8, poet: mio, likes: 26)),
+        Verse(parts: [.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")],
+              publication: .init(id: 9, poet: mio, likes: 4)),
+        Verse(parts: [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
+              publication: .init(id: 10, poet: mio, likes: 19)),
+        Verse(parts: [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")],
+              publication: .init(id: 11, poet: mio, likes: 2)),
+        Verse(parts: [.text("夕立のあとの舗道をゆく人の傘の先からこぼれゆく空")],
+              publication: .init(id: 12, poet: kozue, likes: 7)),
+        Verse(parts: [.text("図書館の窓に映ったわたしにも栞をはさむところが見える")],
+              publication: .init(id: 13, poet: aya, likes: 3)),
+        Verse(parts: [.text("踏切をわたるあひだに鳴りやみて秋の虫らの声にもどりぬ")],
+              publication: .init(id: 14, poet: tamaki, likes: 12)),
+        Verse(parts: [.text("マフラーをほどけば髪に残りたる冬の電車のにほひがしたり")],
+              publication: .init(id: 15, poet: kozue, likes: 0)),
+        Verse(parts: [.text("たんぽぽの綿毛を吹いたその口でまだ言はないでほしいさよなら")],
+              publication: .init(id: 16, poet: aya, likes: 5)),
+        Verse(parts: [.text("かたはうの手袋だけが塀の上ひらいたままで朝を迎へる")],
+              publication: .init(id: 17, poet: tamaki, likes: 2)),
+        Verse(parts: [.text("金木犀どこに咲くのかわからぬまま君と歩幅のそろふ坂道")],
+              publication: .init(id: 18, poet: kozue, likes: 1)),
+    ]
+
+    static let recent = Array(featured.reversed())
+    static let following = recent.filter { verse in
+        guard let poet = verse.publication?.poet else { return false }
+        return [mio, nagi, ritsu].contains(poet)
+    }
+}

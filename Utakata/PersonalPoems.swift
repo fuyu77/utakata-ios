@@ -1,46 +1,32 @@
 import SwiftUI
 
-struct Poem: Identifiable {
-    let id = UUID()
-    var body: [Verse.Part]
-    var alternatives: [[Verse.Part]] = []
-}
-
-extension Poem {
-    static let samples = [
-        Poem(body: [.text("朝刊を抜けば扉の向かうから冬の"), .ruby("街", "まち"), .text("ゆく自転車の音")]),
-        Poem(
-            body: [.text("洗ひたるコップの底に海のある朝をふたりで遅れて起きる")],
-            alternatives: [
-                [.text("洗ひたるグラスの底にまだ海があるから水をそそがずにゐる")],
-                [.text("コップの底に小さき海を残したる朝をふたりで遅れて起きる")]
-            ]
-        ),
-        Poem(body: [.text("バスを待つ　わたしのほかにひとりゐてふたりの影に降りだした雨")]),
-        Poem(body: [.combined("12"), .text("階までのぼるあひだに空の色すこしうすくて母に会ひたい")]),
-        Poem(body: [.text("封筒の糊のかわきを待つあひだ机にひろき午後の日が差す")]),
-        Poem(body: [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")]),
-        Poem(body: [.text("春の夜の流しに伏せた茶碗からときどき水の落ちる音する")]),
-        Poem(body: [.text("夕映えにしばらく染まる白線の上だけ踏んで帰りしころよ")]),
-        Poem(body: [.text("遠くまで来たと思ふ改札にいつもの花屋の青い水桶")]),
-        Poem(body: [.text("鉛筆を削れば木の香たちのぼる手紙のはじめに書く雪のこと")])
-    ]
-}
-
-struct EmptyPoems: View {
-    let compose: () -> Void
+struct PersonalPoems: View {
+    @State var poems: [Poem]
+    @Binding var composing: Bool
+    let onReading: (Bool) -> Void
 
     var body: some View {
-        Button("最初の一首を書く", action: compose)
-            .font(.custom("HiraMinProN-W3", size: 18))
-            .tracking(2)
-            .frame(minHeight: 44)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, Paper.barHeight)
+        Group {
+            if poems.isEmpty {
+                Button("最初の一首を書く") { composing = true }
+                    .font(.custom("HiraMinProN-W3", size: 18))
+                    .tracking(2)
+                    .frame(minHeight: 44)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Paper(verses: poems.map { Verse(parts: $0.body) },
+                      liked: .constant([]), bottomInset: 0, onReading: onReading)
+            }
+        }
+        // 長い歌の末尾がメニューに重ならないよう、操作欄の上までを紙面にする。
+        .padding(.bottom, BottomBar.height)
+        .sheet(isPresented: $composing) {
+            NewPoemSheet { poems.insert($0, at: 0) }
+        }
     }
 }
 
-struct NewPoemSheet: View {
+private struct NewPoemSheet: View {
     let add: (Poem) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -70,4 +56,9 @@ struct NewPoemSheet: View {
         }
         .interactiveDismissDisabled()
     }
+}
+
+#Preview("短歌がないとき") {
+    @Previewable @State var composing = false
+    PersonalPoems(poems: [], composing: $composing) { _ in }
 }

@@ -42,36 +42,13 @@ struct Poet: Equatable {
 }
 
 struct Verse: Equatable {
-    enum Part: Equatable {
-        case text(String)
-        case ruby(String, String)
-        case combined(String)
+    let parts: [Poem.Part]
+    var publication: Publication?
 
-        var text: String {
-            switch self {
-            case .text(let value), .ruby(let value, _), .combined(let value): value
-            }
-        }
-    }
-
-    let parts: [Part]
-    let caption: String?
     struct Publication: Equatable {
         let id: Int
         let poet: Poet
         let likes: Int
-    }
-
-    let publication: Publication?
-
-    init(parts: [Part], caption: String? = nil, publication: Publication? = nil) {
-        self.parts = parts
-        self.caption = caption
-        self.publication = publication
-    }
-
-    init(text: String, caption: String) {
-        self.init(parts: [.text(text)], caption: caption)
     }
 
     var html: String {
@@ -102,7 +79,7 @@ struct Verse: Equatable {
             </footer>
             """
         } else {
-            footer = caption.map { "<footer>\(escape($0))</footer>" } ?? ""
+            footer = ""
         }
         return "<article><div>\(body)</div>\(footer)</article>"
     }
@@ -111,9 +88,8 @@ struct Verse: Equatable {
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
     @Binding var liked: Set<Int>
-    let barOverlap: CGFloat
+    let bottomInset: CGFloat
     let onReading: (Bool) -> Void
-    static let barHeight: CGFloat = 48
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
@@ -252,13 +228,13 @@ struct Paper: UIViewRepresentable {
         :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
-          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(barOverlap)px);
+          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(bottomInset)px);
           font:18px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(barOverlap)px);
+          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(bottomInset)px);
         }
         article > div {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
@@ -267,7 +243,6 @@ struct Paper: UIViewRepresentable {
         rt { font-size:9px }
         article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
-        footer:not(.publication) { opacity:.72 }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
         .author { border-radius:7px }
         .publication button {
