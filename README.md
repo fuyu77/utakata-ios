@@ -1,7 +1,5 @@
 # Utakata for iOS
 
-短歌を詠む、読む、編むためのiOSアプリです。
-
 ## 起動方法
 
 1. Xcodeで `Utakata.xcodeproj` を開きます。
