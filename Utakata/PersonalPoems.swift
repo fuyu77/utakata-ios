@@ -5,6 +5,8 @@ struct PersonalPoems: View {
     @Binding var composing: Bool
     let onReading: (Bool) -> Void
 
+    @State private var editing: Poem?
+
     var body: some View {
         Group {
             if poems.isEmpty {
@@ -14,47 +16,22 @@ struct PersonalPoems: View {
                     .frame(minHeight: 44)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Paper(verses: poems.map { Verse(parts: $0.body) },
-                      liked: .constant([]), bottomInset: 0, onReading: onReading)
+                Paper(verses: poems.map { Verse(parts: $0.body, poemID: $0.id) },
+                      liked: .constant([]), bottomInset: 0, onReading: onReading,
+                      onEdit: { id in editing = poems.first { $0.id == id } })
             }
         }
         // 長い歌の末尾がメニューに重ならないよう、操作欄の上までを紙面にする。
         .padding(.bottom, BottomBar.height)
         .sheet(isPresented: $composing) {
-            NewPoemSheet { poems.insert($0, at: 0) }
+            PoemEditor { poems.insert(Poem(body: $0), at: 0) }
         }
-    }
-}
-
-private struct NewPoemSheet: View {
-    let add: (Poem) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            TextEditor(text: $text)
-                .font(.custom("HiraMinProN-W3", size: 19))
-                .lineSpacing(10).padding()
-                .focused($focused)
-                .onAppear { focused = true }
-                .navigationTitle("新規作成（終了時に消去）")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("追加") {
-                            add(Poem(body: [.text(text)]))
-                            dismiss()
-                        }
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
+        .sheet(item: $editing) { poem in
+            PoemEditor(poem: poem) { body in
+                guard let index = poems.firstIndex(where: { $0.id == poem.id }) else { return }
+                poems[index].body = body
+            }
         }
-        .interactiveDismissDisabled()
     }
 }
 

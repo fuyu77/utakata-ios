@@ -44,6 +44,7 @@ struct Poet: Equatable {
 struct Verse: Equatable {
     let parts: [Poem.Part]
     var publication: Publication?
+    var poemID: Poem.ID?
 
     struct Publication: Equatable {
         let id: Int
@@ -81,6 +82,11 @@ struct Verse: Equatable {
         } else {
             footer = ""
         }
+        if let poemID {
+            return """
+            <article data-poem="\(poemID)" role="button" tabindex="0"><div>\(body)</div></article>
+            """
+        }
         return "<article><div>\(body)</div>\(footer)</article>"
     }
 }
@@ -91,9 +97,14 @@ struct Paper: UIViewRepresentable {
     let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
+    var onEdit: ((Poem.ID) -> Void)?
+    var preview = false
+
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var liked = Set<Int>()
+        var onEdit: ((Poem.ID) -> Void)?
+        var loading: [Verse]?
         var onLike: ((Int) -> Void)?
 
         private enum ScrollLock {
@@ -170,6 +181,10 @@ struct Paper: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let value = message.body as? String, let id = UUID(uuidString: value) {
+                onEdit?(id)
+                return
+            }
             if message.name == "showBar" {
                 onReading?(false)
                 return
@@ -178,7 +193,17 @@ struct Paper: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            if let loading, let previous { render(previous, replacing: loading, in: webView) }
+            loading = nil
             updateLikes(in: webView)
+        }
+
+        // 紙面を読み込み直すと横送りや拡大位置が失われるため、変更した一首だけを更新する。
+        func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView) {
+            for (index, verse) in verses.enumerated() where verse != old[index] {
+                web.callAsyncJavaScript("document.querySelectorAll('article')[index].outerHTML = html",
+                                        arguments: ["index": index, "html": verse.html], in: nil, in: .page)
+            }
         }
 
         func updateLikes(in web: WKWebView) {
@@ -200,6 +225,7 @@ struct Paper: UIViewRepresentable {
         let web = WKWebView()
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
+        web.configuration.userContentController.add(context.coordinator, name: "edit")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -209,6 +235,7 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.onEdit = onEdit
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -219,7 +246,16 @@ struct Paper: UIViewRepresentable {
             if likesChanged { context.coordinator.updateLikes(in: web) }
             return
         }
+        let old = context.coordinator.previous
         context.coordinator.previous = verses
+        if let old, old.count == verses.count {
+            if context.coordinator.loading == nil {
+                context.coordinator.render(verses, replacing: old, in: web)
+                if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
+            }
+            return
+        }
+        context.coordinator.loading = verses
         web.loadHTMLString("""
         <!doctype html>
         <html lang="ja" dir="rtl">
@@ -240,6 +276,12 @@ struct Paper: UIViewRepresentable {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
+        article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
+        body.preview { padding:12px; align-items:center; min-height:100svh }
+        .preview article { flex-basis:auto; min-height:0 }
+        .preview article > div {
+          max-height:calc(100svh - 24px); white-space:pre-wrap; overflow-wrap:anywhere; line-height:2.2;
+        }
         rt { font-size:9px }
         article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
@@ -257,15 +299,17 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
-        <body>
+        <body class="\(preview ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
         document.addEventListener('click', event => {
-            if (!event.target.closest('button')) window.webkit.messageHandlers.showBar.postMessage(null);
+            const handlers = window.webkit.messageHandlers;
+            const poem = event.target.closest('[data-poem] > div')?.parentElement;
+            const button = event.target.closest('.publication button');
+            if (poem) handlers.edit.postMessage(poem.dataset.poem);
+            else if (button) handlers.like.postMessage(Number(button.dataset.id));
+            else handlers.showBar.postMessage(null);
         });
-        for (const button of document.querySelectorAll('.publication button')) {
-            button.onclick = () => window.webkit.messageHandlers.like.postMessage(Number(button.dataset.id));
-        }
         </script>
         </body></html>
         """, baseURL: nil)
