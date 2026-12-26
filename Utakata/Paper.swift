@@ -98,7 +98,8 @@ struct Paper: UIViewRepresentable {
     let onReading: (Bool) -> Void
 
     var onEdit: ((Poem.ID) -> Void)?
-    var preview = false
+    var previewCursor: Int?
+    var onTapPaper: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
@@ -121,7 +122,14 @@ struct Paper: UIViewRepresentable {
 
         private var scrollLock: ScrollLock?
         var onReading: ((Bool) -> Void)?
+        var onTapPaper: (() -> Void)?
+        var previewCursor: Int?
         private var dragOriginY: CGFloat?
+
+        func fitPreview(in web: WKWebView) {
+            guard let previewCursor else { return }
+            web.callAsyncJavaScript("fitPreview(cursor)", arguments: ["cursor": previewCursor], in: nil, in: .page)
+        }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
@@ -186,6 +194,7 @@ struct Paper: UIViewRepresentable {
                 return
             }
             if message.name == "showBar" {
+                onTapPaper?()
                 onReading?(false)
                 return
             }
@@ -195,6 +204,7 @@ struct Paper: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             if let loading, let previous { render(previous, replacing: loading, in: webView) }
             loading = nil
+            fitPreview(in: webView)
             updateLikes(in: webView)
         }
 
@@ -235,6 +245,9 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.onTapPaper = onTapPaper
+        let cursorChanged = context.coordinator.previewCursor != previewCursor
+        context.coordinator.previewCursor = previewCursor
         context.coordinator.onEdit = onEdit
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
@@ -243,6 +256,7 @@ struct Paper: UIViewRepresentable {
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
         if context.coordinator.previous == verses {
+            if cursorChanged && context.coordinator.loading == nil { context.coordinator.fitPreview(in: web) }
             if likesChanged { context.coordinator.updateLikes(in: web) }
             return
         }
@@ -251,6 +265,7 @@ struct Paper: UIViewRepresentable {
         if let old, old.count == verses.count {
             if context.coordinator.loading == nil {
                 context.coordinator.render(verses, replacing: old, in: web)
+                context.coordinator.fitPreview(in: web)
                 if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
             }
             return
@@ -277,12 +292,9 @@ struct Paper: UIViewRepresentable {
           font-kerning:none; font-variant-east-asian:full-width;
         }
         article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
-        body.preview { padding:12px; align-items:center; min-height:100svh }
-        .preview article { flex-basis:auto; min-height:0 }
-        .preview article > div {
-          max-height:calc(100svh - 24px); white-space:pre-wrap; overflow-wrap:anywhere; line-height:2.2;
-        }
-        rt { font-size:9px }
+        body.preview { padding:24px 0 16px; -webkit-user-select:none }
+        .preview article { min-height:0 }
+        rt { font-size:0.5em }
         article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
@@ -299,9 +311,10 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
-        <body class="\(preview ? "preview" : "")">
+        <body class="\(previewCursor != nil ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
+        \(previewCursor == nil ? "" : Self.previewScript)
         document.addEventListener('click', event => {
             const handlers = window.webkit.messageHandlers;
             const poem = event.target.closest('[data-poem] > div')?.parentElement;
@@ -314,4 +327,44 @@ struct Paper: UIViewRepresentable {
         </body></html>
         """, baseURL: nil)
     }
+
+    // 一行を保ったまま実際の組み上がりで縮小し、13pxでも収まらない歌は編集位置を追う。
+    private static let previewScript = """
+    let position = 0;
+    function fitPreview(cursor) {
+        position = cursor;
+        const line = document.querySelector('article > div');
+        // 縦書きのflex要素は縮小前の高さを保つことがあるため、文字列を直接測る。
+        const text = document.createRange();
+        text.selectNodeContents(line);
+        const available = window.innerHeight - 40;
+        line.style.fontSize = '18px';
+        const natural = text.getBoundingClientRect().height;
+        if (natural > available)
+            line.style.fontSize = Math.max(13, 18 * available / natural) + 'px';
+        const height = Math.ceil(text.getBoundingClientRect().height);
+        line.style.height = height + 'px';
+        if (height <= available) return;
+
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (node.parentElement.closest('rt')) continue;
+            if (cursor > node.length) {
+                cursor -= node.length;
+                continue;
+            }
+            const range = document.createRange();
+            range.setStart(node, Math.max(0, cursor - 1));
+            range.setEnd(node, Math.max(1, cursor));
+            const rect = range.getBoundingClientRect();
+            if (rect.top < 24 || rect.bottom > window.innerHeight - 16) {
+                const center = window.scrollY + rect.top - window.innerHeight / 2;
+                window.scrollTo(0, Math.max(0, Math.min(center, height - available)));
+            }
+            break;
+        }
+    }
+    window.addEventListener('resize', () => fitPreview(position));
+    """
 }

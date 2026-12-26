@@ -10,7 +10,7 @@ struct PersonalPoems: View {
     var body: some View {
         Group {
             if poems.isEmpty {
-                Button("最初の一首を書く") { composing = true }
+                Button("短歌を詠む") { composing = true }
                     .font(.custom("HiraMinProN-W3", size: 18))
                     .tracking(2)
                     .frame(minHeight: 44)
@@ -23,10 +23,10 @@ struct PersonalPoems: View {
         }
         // 長い歌の末尾がメニューに重ならないよう、操作欄の上までを紙面にする。
         .padding(.bottom, BottomBar.height)
-        .sheet(isPresented: $composing) {
+        .fullScreenCover(isPresented: $composing) {
             PoemEditor { poems.insert(Poem(body: $0), at: 0) }
         }
-        .sheet(item: $editing) { poem in
+        .fullScreenCover(item: $editing) { poem in
             PoemEditor(poem: poem) { body in
                 guard let index = poems.firstIndex(where: { $0.id == poem.id }) else { return }
                 poems[index].body = body

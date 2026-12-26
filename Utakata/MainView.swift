@@ -30,7 +30,7 @@ struct MainView: View {
     private var pencil: BottomBar.Pencil? {
         switch screen {
         case .personal(.poem):
-            .init(label: "短歌を新規作成") { composing = true }
+            .init(label: "短歌を詠む") { composing = true }
         case .shared:
             .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:

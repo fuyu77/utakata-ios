@@ -32,7 +32,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private(set) var target = NSRange()
     private(set) var reading: String?
     private(set) var hasNotation = false
-    private(set) var focused = false
+    private(set) var cursor = 0
 
     private var storage: NSTextStorage { view.textStorage }
     private var fullRange: NSRange { NSRange(location: 0, length: storage.length) }
@@ -46,6 +46,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     init(parts: [Poem.Part]) {
         super.init()
         view.backgroundColor = .clear
+        view.returnKeyType = .done
         view.accessibilityLabel = "短歌の本文"
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         for part in parts {
@@ -70,10 +71,14 @@ final class PoemInput: NSObject, UITextViewDelegate {
         textViewDidChange(view)
     }
 
-    func textViewDidBeginEditing(_ textView: UITextView) { focused = true }
-    func textViewDidEndEditing(_ textView: UITextView) { focused = false }
+    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
+                  replacementText text: String) -> Bool {
+        guard text == "\n" else { return true }
+        textView.resignFirstResponder()
+        return false
+    }
 
-    func textViewDidChange(_ textView: UITextView) {
+    private func parts(from storage: NSAttributedString) -> [Poem.Part] {
         var result: [Poem.Part] = []
         storage.enumerateAttribute(Notation.key, in: fullRange) { value, range, _ in
             let text = (storage.string as NSString).substring(with: range)
@@ -83,13 +88,32 @@ final class PoemInput: NSObject, UITextViewDelegate {
             case nil: result.append(.text(text))
             }
         }
+        return result
+    }
+
+    func previewRuby(_ value: String, in range: NSRange) -> [Poem.Part] {
+        let preview = NSMutableAttributedString(attributedString: storage)
+        apply(Notation(.ruby(value)), in: range, to: preview)
+        return parts(from: preview)
+    }
+
+    func textViewDidChange(_ textView: UITextView) {
+        // 貼り付けや音声入力など、入力経路にかかわらず一首を一行に保つ。
+        if storage.string.contains(where: \.isNewline) {
+            let text = storage.string
+            let breaks = text.indices.filter { text[$0].isNewline }
+            for index in breaks.reversed() {
+                storage.deleteCharacters(in: NSRange(index...index, in: text))
+            }
+        }
         isBlank = storage.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        parts = result
+        parts = parts(from: storage)
         textViewDidChangeSelection(view)
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
         target = view.selectedRange
+        cursor = NSMaxRange(target)
         reading = nil
         hasNotation = false
         guard view.markedTextRange == nil else {
@@ -128,6 +152,12 @@ final class PoemInput: NSObject, UITextViewDelegate {
 
     private func apply(_ notation: Notation?, in range: NSRange) {
         guard range.length > 0, NSMaxRange(range) <= storage.length else { return }
+        apply(notation, in: range, to: storage)
+        view.selectedRange = range
+        textViewDidChange(view)
+    }
+
+    private func apply(_ notation: Notation?, in range: NSRange, to storage: NSMutableAttributedString) {
         // 範囲を選び直した場合は、重なる指定を丸ごと外してから付け直す。
         var affected = range
         storage.enumerateAttribute(Notation.key, in: range) { value, run, _ in
@@ -141,8 +171,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
         storage.setAttributes(base, range: affected)
         if let notation { storage.addAttributes(notation.attributes, range: range) }
         storage.endEditing()
-        view.selectedRange = range
-        textViewDidChange(view)
     }
 }
 
