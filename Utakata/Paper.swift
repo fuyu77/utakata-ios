@@ -44,6 +44,7 @@ struct Poet: Equatable {
 struct Verse: Equatable {
     let parts: [Poem.Part]
     var publication: Publication?
+    var poemID: Poem.ID?
 
     struct Publication: Equatable {
         let id: Int
@@ -81,6 +82,11 @@ struct Verse: Equatable {
         } else {
             footer = ""
         }
+        if let poemID {
+            return """
+            <article data-poem="\(poemID)" role="button" tabindex="0"><div>\(body)</div></article>
+            """
+        }
         return "<article><div>\(body)</div>\(footer)</article>"
     }
 }
@@ -91,9 +97,15 @@ struct Paper: UIViewRepresentable {
     let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
+    var onEdit: ((Poem.ID) -> Void)?
+    var previewCursor: Int?
+    var onTapPaper: (() -> Void)?
+
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var liked = Set<Int>()
+        var onEdit: ((Poem.ID) -> Void)?
+        var loading: [Verse]?
         var onLike: ((Int) -> Void)?
 
         private enum ScrollLock {
@@ -110,7 +122,14 @@ struct Paper: UIViewRepresentable {
 
         private var scrollLock: ScrollLock?
         var onReading: ((Bool) -> Void)?
+        var onTapPaper: (() -> Void)?
+        var previewCursor: Int?
         private var dragOriginY: CGFloat?
+
+        func fitPreview(in web: WKWebView) {
+            guard let previewCursor else { return }
+            web.callAsyncJavaScript("fitPreview(cursor)", arguments: ["cursor": previewCursor], in: nil, in: .page)
+        }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
@@ -170,7 +189,12 @@ struct Paper: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let value = message.body as? String, let id = UUID(uuidString: value) {
+                onEdit?(id)
+                return
+            }
             if message.name == "showBar" {
+                onTapPaper?()
                 onReading?(false)
                 return
             }
@@ -178,7 +202,18 @@ struct Paper: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            if let loading, let previous { render(previous, replacing: loading, in: webView) }
+            loading = nil
+            fitPreview(in: webView)
             updateLikes(in: webView)
+        }
+
+        // 紙面を読み込み直すと横送りや拡大位置が失われるため、変更した一首だけを更新する。
+        func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView) {
+            for (index, verse) in verses.enumerated() where verse != old[index] {
+                web.callAsyncJavaScript("document.querySelectorAll('article')[index].outerHTML = html",
+                                        arguments: ["index": index, "html": verse.html], in: nil, in: .page)
+            }
         }
 
         func updateLikes(in web: WKWebView) {
@@ -200,6 +235,7 @@ struct Paper: UIViewRepresentable {
         let web = WKWebView()
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
+        web.configuration.userContentController.add(context.coordinator, name: "edit")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -209,6 +245,10 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.onTapPaper = onTapPaper
+        let cursorChanged = context.coordinator.previewCursor != previewCursor
+        context.coordinator.previewCursor = previewCursor
+        context.coordinator.onEdit = onEdit
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -216,10 +256,21 @@ struct Paper: UIViewRepresentable {
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
         if context.coordinator.previous == verses {
+            if cursorChanged && context.coordinator.loading == nil { context.coordinator.fitPreview(in: web) }
             if likesChanged { context.coordinator.updateLikes(in: web) }
             return
         }
+        let old = context.coordinator.previous
         context.coordinator.previous = verses
+        if let old, old.count == verses.count {
+            if context.coordinator.loading == nil {
+                context.coordinator.render(verses, replacing: old, in: web)
+                context.coordinator.fitPreview(in: web)
+                if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
+            }
+            return
+        }
+        context.coordinator.loading = verses
         web.loadHTMLString("""
         <!doctype html>
         <html lang="ja" dir="rtl">
@@ -240,7 +291,10 @@ struct Paper: UIViewRepresentable {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
-        rt { font-size:9px }
+        article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
+        body.preview { padding:24px 0 16px; -webkit-user-select:none }
+        .preview article { min-height:0 }
+        rt { font-size:0.5em }
         article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
@@ -257,17 +311,60 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
-        <body>
+        <body class="\(previewCursor != nil ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
+        \(previewCursor == nil ? "" : Self.previewScript)
         document.addEventListener('click', event => {
-            if (!event.target.closest('button')) window.webkit.messageHandlers.showBar.postMessage(null);
+            const handlers = window.webkit.messageHandlers;
+            const poem = event.target.closest('[data-poem] > div')?.parentElement;
+            const button = event.target.closest('.publication button');
+            if (poem) handlers.edit.postMessage(poem.dataset.poem);
+            else if (button) handlers.like.postMessage(Number(button.dataset.id));
+            else handlers.showBar.postMessage(null);
         });
-        for (const button of document.querySelectorAll('.publication button')) {
-            button.onclick = () => window.webkit.messageHandlers.like.postMessage(Number(button.dataset.id));
-        }
         </script>
         </body></html>
         """, baseURL: nil)
     }
+
+    // 一行を保ったまま実際の組み上がりで縮小し、13pxでも収まらない歌は編集位置を追う。
+    private static let previewScript = """
+    let position = 0;
+    function fitPreview(cursor) {
+        position = cursor;
+        const line = document.querySelector('article > div');
+        // 縦書きのflex要素は縮小前の高さを保つことがあるため、文字列を直接測る。
+        const text = document.createRange();
+        text.selectNodeContents(line);
+        const available = window.innerHeight - 40;
+        line.style.fontSize = '18px';
+        const natural = text.getBoundingClientRect().height;
+        if (natural > available)
+            line.style.fontSize = Math.max(13, 18 * available / natural) + 'px';
+        const height = Math.ceil(text.getBoundingClientRect().height);
+        line.style.height = height + 'px';
+        if (height <= available) return;
+
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (node.parentElement.closest('rt')) continue;
+            if (cursor > node.length) {
+                cursor -= node.length;
+                continue;
+            }
+            const range = document.createRange();
+            range.setStart(node, Math.max(0, cursor - 1));
+            range.setEnd(node, Math.max(1, cursor));
+            const rect = range.getBoundingClientRect();
+            if (rect.top < 24 || rect.bottom > window.innerHeight - 16) {
+                const center = window.scrollY + rect.top - window.innerHeight / 2;
+                window.scrollTo(0, Math.max(0, Math.min(center, height - available)));
+            }
+            break;
+        }
+    }
+    window.addEventListener('resize', () => fitPreview(position));
+    """
 }
