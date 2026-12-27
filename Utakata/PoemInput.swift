@@ -1,24 +1,24 @@
 import SwiftUI
 
-// 同じ読みが隣接しても、別々に付けたルビの境界を保持する。
-private final class Notation: NSObject {
-    static let key = NSAttributedString.Key("UtakataNotation")
-    let reading: String?
-    let combined: Bool
+private extension NSAttributedString.Key {
+    static let ruby = Self("UtakataRuby")
+    static let combined = Self("UtakataCombined")
+}
 
-    init(reading: String? = nil, combined: Bool = false) {
-        self.reading = reading
-        self.combined = combined
-    }
-
-    var attributes: [NSAttributedString.Key: Any] {
-        let style: NSUnderlineStyle = combined ? .single : [.single, .patternDot]
-        return [Self.key: self, .underlineStyle: style.rawValue, .underlineColor: UIColor.secondaryLabel]
-    }
+// 隣接する同じ読みも、別々に付けた場合は別の範囲として扱う。
+private final class Ruby: NSObject {
+    let reading: String
+    init(_ reading: String) { self.reading = reading }
 }
 
 @MainActor @Observable
 final class PoemInput: NSObject, UITextViewDelegate {
+    enum Change {
+        case ruby(String)
+        case combine
+        case clear
+    }
+
     let view = UITextView()
     private(set) var parts: [Poem.Part] = []
     private(set) var isBlank = true
@@ -43,22 +43,23 @@ final class PoemInput: NSObject, UITextViewDelegate {
         view.accessibilityLabel = "短歌の本文"
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         for part in parts {
-            let text: String
-            let notation: Notation?
-            switch part {
-            case .text(let value):
-                text = value
-                notation = nil
-            case .ruby(let value, let reading):
-                text = value
-                notation = Notation(reading: reading)
-            case .combined(let value, let reading):
-                text = value
-                notation = Notation(reading: reading, combined: true)
+            let start = storage.length
+            for run in part.runs {
+                switch run {
+                case .text(let text):
+                    storage.append(NSAttributedString(string: text, attributes: base))
+                case .combined(let text):
+                    var attributes = base
+                    attributes[.combined] = NSObject()
+                    storage.append(NSAttributedString(string: text, attributes: attributes))
+                }
             }
-            let attributes = base.merging(notation?.attributes ?? [:]) { _, new in new }
-            storage.append(NSAttributedString(string: text, attributes: attributes))
+            if let reading = part.reading {
+                storage.addAttribute(.ruby, value: Ruby(reading),
+                                     range: NSRange(location: start, length: storage.length - start))
+            }
         }
+        updateUnderlines()
         view.selectedRange = NSRange(location: storage.length, length: 0)
         view.delegate = self
         textViewDidChange(view)
@@ -73,23 +74,20 @@ final class PoemInput: NSObject, UITextViewDelegate {
 
     private func parts(from storage: NSAttributedString) -> [Poem.Part] {
         var result: [Poem.Part] = []
-        storage.enumerateAttribute(Notation.key, in: fullRange) { value, range, _ in
-            let text = (storage.string as NSString).substring(with: range)
-            let notation = value as? Notation
-            if notation?.combined == true {
-                result.append(.combined(text, reading: notation?.reading))
-            } else if let reading = notation?.reading {
-                result.append(.ruby(text, reading))
-            } else {
-                result.append(.text(text))
+        storage.enumerateAttribute(.ruby, in: fullRange) { ruby, range, _ in
+            var runs: [Poem.Part.Run] = []
+            storage.enumerateAttribute(.combined, in: range) { combined, run, _ in
+                let text = (storage.string as NSString).substring(with: run)
+                runs.append(combined == nil ? .text(text) : .combined(text))
             }
+            result.append(Poem.Part(runs: runs, reading: (ruby as? Ruby)?.reading))
         }
         return result
     }
 
-    func previewRuby(_ value: String, in range: NSRange) -> [Poem.Part] {
+    func preview(_ change: Change, in range: NSRange) -> [Poem.Part] {
         let preview = NSMutableAttributedString(attributedString: storage)
-        apply(ruby(value, in: range), in: range, to: preview)
+        apply(change, in: range, to: preview)
         return parts(from: preview)
     }
 
@@ -117,64 +115,88 @@ final class PoemInput: NSObject, UITextViewDelegate {
             return
         }
 
-        // 境界で続けて書いた文字には、直前の表記を引き継がない。
+        guard storage.length > 0, NSMaxRange(target) <= storage.length else {
+            view.typingAttributes = base
+            return
+        }
+        let index = min(target.location, storage.length - 1)
         var typing = base
-        if storage.length > 0, NSMaxRange(target) <= storage.length {
-            var range = NSRange()
-            let index = min(target.location, storage.length - 1)
-            if let notation = storage.attribute(Notation.key, at: index, longestEffectiveRange: &range,
-                                                in: fullRange) as? Notation {
-                if target.length == 0 {
-                    if target.location > range.location && target.location < NSMaxRange(range) {
-                        typing.merge(notation.attributes) { _, new in new }
-                    }
-                    target = range
-                }
-                if target == range { reading = notation.reading }
+        for key in [NSAttributedString.Key.ruby, .combined] {
+            var run = NSRange()
+            if let value = storage.attribute(key, at: index, longestEffectiveRange: &run, in: fullRange) {
+                if target.length == 0 { target = run }
+                if key == .ruby && target == run { reading = (value as? Ruby)?.reading }
+                // 境界ではなく内側に入力したときだけ、その表記を引き継ぐ。
+                if cursor > run.location && cursor < NSMaxRange(run) { typing[key] = value }
             }
-            storage.enumerateAttribute(Notation.key, in: target) { value, _, stop in
+            storage.enumerateAttribute(key, in: target) { value, _, stop in
                 if value != nil {
                     hasNotation = true
                     stop.pointee = true
                 }
             }
         }
-        if view.selectedRange.length == 0 { view.typingAttributes = typing }
+        if view.selectedRange.length == 0 {
+            view.typingAttributes = typing.merging(underline(for: typing)) { _, new in new }
+        }
     }
 
-    // 同じ範囲に重ねるときは、もう一方の指定を残す。
-    private func ruby(_ value: String, in range: NSRange) -> Notation {
-        var run = NSRange()
-        let notation = storage.attribute(Notation.key, at: range.location, longestEffectiveRange: &run,
-                                         in: fullRange) as? Notation
-        return Notation(reading: value, combined: run == range && notation?.combined == true)
+    // 縦中横の途中を選択した場合も、親文字の境界で横組みを分割しない。
+    var rubyTarget: NSRange { expanded(target, for: .combined) }
+
+    private func expanded(_ range: NSRange, for key: NSAttributedString.Key) -> NSRange {
+        var result = range
+        storage.enumerateAttribute(key, in: range) { value, run, _ in
+            guard value != nil else { return }
+            var full = NSRange()
+            _ = storage.attribute(key, at: run.location, longestEffectiveRange: &full, in: fullRange)
+            result = NSUnionRange(result, full)
+        }
+        return result
     }
 
-    func setRuby(_ value: String, in range: NSRange) { apply(ruby(value, in: range), in: range) }
-    func combine() { apply(Notation(reading: reading, combined: true), in: target) }
-    func clear() { apply(nil, in: target) }
-
-    private func apply(_ notation: Notation?, in range: NSRange) {
+    func apply(_ change: Change, in range: NSRange) {
         guard range.length > 0, NSMaxRange(range) <= storage.length else { return }
-        apply(notation, in: range, to: storage)
+        storage.beginEditing()
+        apply(change, in: range, to: storage)
+        updateUnderlines()
+        storage.endEditing()
         view.selectedRange = range
         textViewDidChange(view)
     }
 
-    private func apply(_ notation: Notation?, in range: NSRange, to storage: NSMutableAttributedString) {
-        // 範囲を選び直した場合は、重なる指定を丸ごと外してから付け直す。
-        var affected = range
-        storage.enumerateAttribute(Notation.key, in: range) { value, run, _ in
-            guard value != nil else { return }
-            var full = NSRange()
-            _ = storage.attribute(Notation.key, at: run.location, longestEffectiveRange: &full,
-                                  in: fullRange)
-            affected = NSUnionRange(affected, full)
+    private func apply(_ change: Change, in range: NSRange, to text: NSMutableAttributedString) {
+        switch change {
+        case .ruby(let reading):
+            text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
+            text.addAttribute(.ruby, value: Ruby(reading), range: range)
+        case .combine:
+            // 親文字に収まる縦中横なら、既存の読みをそのまま残す。
+            var run = NSRange()
+            _ = storage.attribute(.ruby, at: range.location, longestEffectiveRange: &run, in: fullRange)
+            if NSMaxRange(range) > NSMaxRange(run) {
+                text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
+            }
+            text.removeAttribute(.combined, range: expanded(range, for: .combined))
+            text.addAttribute(.combined, value: NSObject(), range: range)
+        case .clear:
+            text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
+            text.removeAttribute(.combined, range: expanded(range, for: .combined))
         }
-        storage.beginEditing()
-        storage.setAttributes(base, range: affected)
-        if let notation { storage.addAttributes(notation.attributes, range: range) }
-        storage.endEditing()
+    }
+
+    private func underline(for attributes: [NSAttributedString.Key: Any]) -> [NSAttributedString.Key: Any] {
+        guard attributes[.ruby] != nil || attributes[.combined] != nil else { return [:] }
+        let style: NSUnderlineStyle = attributes[.combined] == nil ? [.single, .patternDot] : .single
+        return [.underlineStyle: style.rawValue, .underlineColor: UIColor.secondaryLabel]
+    }
+
+    private func updateUnderlines() {
+        storage.removeAttribute(.underlineStyle, range: fullRange)
+        storage.removeAttribute(.underlineColor, range: fullRange)
+        storage.enumerateAttributes(in: fullRange) { attributes, run, _ in
+            storage.addAttributes(underline(for: attributes), range: run)
+        }
     }
 }
 

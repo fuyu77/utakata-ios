@@ -58,17 +58,15 @@ struct Verse: Equatable {
                 .replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;")
         }
-        func ruby(_ base: String, _ reading: String?) -> String {
-            guard let reading else { return base }
-            return "<ruby>\(base)<rt>\(escape(reading))</rt></ruby>"
-        }
         let body = parts.map { part in
-            switch part {
-            case .text(let text): escape(text)
-            case .ruby(let text, let reading): ruby(escape(text), reading)
-            case .combined(let text, let reading):
-                ruby("<span class='combined'>\(escape(text))</span>", reading)
-            }
+            let base = part.runs.map { run in
+                switch run {
+                case .text(let text): escape(text)
+                case .combined(let text): "<span class='combined'>\(escape(text))</span>"
+                }
+            }.joined()
+            guard let reading = part.reading else { return base }
+            return "<ruby>\(base)<rt>\(escape(reading))</rt></ruby>"
         }.joined()
         let footer: String
         if let publication {

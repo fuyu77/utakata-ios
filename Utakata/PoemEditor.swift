@@ -6,7 +6,7 @@ struct PoemEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var input: PoemInput
     @State private var reading = false
-    @State private var rubyRange: NSRange?
+    @State private var pending: PendingNotation?
     @State private var ruby = ""
     @State private var confirmingDiscard = false
     @State private var selectionHint: String?
@@ -19,9 +19,23 @@ struct PoemEditor: View {
         _input = State(initialValue: input)
     }
 
+    private struct PendingNotation {
+        enum Kind: String { case ruby = "ルビ", combine = "縦中横" }
+        let kind: Kind
+        let range: NSRange
+    }
+
+    private var change: PoemInput.Change? {
+        guard let pending else { return nil }
+        switch pending.kind {
+        case .ruby: return ruby.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .ruby(ruby)
+        case .combine: return .combine
+        }
+    }
+
     private var preview: [Poem.Part] {
-        guard let rubyRange, !ruby.isEmpty else { return input.parts }
-        return input.previewRuby(ruby, in: rubyRange)
+        guard let pending, let change else { return input.parts }
+        return input.preview(change, in: pending.range)
     }
 
     var body: some View {
@@ -37,7 +51,7 @@ struct PoemEditor: View {
                         .task { input.view.becomeFirstResponder() }
                         .padding(.horizontal, 19)
                         .padding(.vertical, 17)
-                        .allowsHitTesting(rubyRange == nil)
+                        .allowsHitTesting(pending == nil)
                     controls.padding(.bottom, 8)
                 }
                 Divider().padding(.vertical, 24)
@@ -55,7 +69,7 @@ struct PoemEditor: View {
     }
 
     private func toggleReading() {
-        guard rubyRange == nil, !input.isBlank || reading else { return }
+        guard pending == nil, !input.isBlank || reading else { return }
         if reading {
             reading = false
         } else {
@@ -67,25 +81,31 @@ struct PoemEditor: View {
     private var controls: some View {
         HStack(spacing: 0) {
             Button {
-                if rubyRange != nil { finishRuby(apply: false) }
+                if pending != nil { finishNotation(apply: false) }
                 else if input.parts != original { confirmingDiscard = true }
                 else { dismiss() }
             } label: { BarIcon.close }
-            .accessibilityLabel(rubyRange == nil ? "閉じる" : "ルビの編集を取り消す")
+            .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
             .confirmationDialog("変更を破棄しますか？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button("変更を破棄", role: .destructive) { dismiss() }
                 Button("編集を続ける", role: .cancel) {}
             }
             Spacer(minLength: 4)
-            if let rubyRange {
-                Text((input.view.text as NSString).substring(with: rubyRange))
-                    .lineLimit(1).frame(maxWidth: 72, alignment: .trailing)
+            if let pending {
+                Text((input.view.text as NSString).substring(with: pending.range))
+                    .lineLimit(1)
+                    .frame(maxWidth: 72)
+                    .fixedSize(horizontal: true, vertical: false)
                 Divider().frame(height: 18).padding(.horizontal, 12)
-                TextField("よみ", text: $ruby)
-                    .focused($enteringRuby)
-                    .submitLabel(.done)
-                    .onSubmit { finishRuby(apply: true) }
-                    .task { enteringRuby = true }
+                if pending.kind == .ruby {
+                    TextField("よみ", text: $ruby)
+                        .focused($enteringRuby)
+                        .submitLabel(.done)
+                        .onSubmit { finishNotation(apply: true) }
+                        .task { enteringRuby = true }
+                } else {
+                    Text("縦中横").lineLimit(1)
+                }
             } else if reading {
                 Button(action: toggleReading) { BarIcon.pencil }
                     .accessibilityLabel("編集")
@@ -93,9 +113,9 @@ struct PoemEditor: View {
                 notationTools
             }
             Spacer(minLength: 4)
-            Button(rubyRange == nil ? "保存" : "確定") {
-                if rubyRange != nil {
-                    finishRuby(apply: true)
+            Button(pending == nil ? "保存" : "確定") {
+                if pending != nil {
+                    finishNotation(apply: true)
                 } else {
                     input.view.unmarkText()
                     save(input.parts)
@@ -103,9 +123,9 @@ struct PoemEditor: View {
                 }
             }
             .buttonStyle(GlassActionButtonStyle())
-            .padding(.trailing, 4)
-            .disabled(rubyRange == nil ? input.isBlank : rubyIsBlank)
-            .accessibilityLabel(rubyRange == nil ? "短歌を保存" : "ルビを確定")
+            .padding(.trailing, 5)
+            .disabled(pending == nil ? input.isBlank : change == nil)
+            .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
         }
         .font(.custom("HiraMinProN-W3", size: 16))
         .buttonStyle(EditorButtonStyle())
@@ -144,17 +164,18 @@ struct PoemEditor: View {
                     return
                 }
                 ruby = input.reading ?? ""
-                rubyRange = input.target
+                pending = PendingNotation(kind: .ruby, range: input.rubyTarget)
             }
             Button("縦中横") {
                 guard input.target.length > 0 else {
                     selectionHint = "縦中横にする文字を選択してください"
                     return
                 }
-                input.combine()
+                pending = PendingNotation(kind: .combine, range: input.target)
+                input.view.resignFirstResponder()
             }
             if input.hasNotation {
-                Button("解除") { input.clear() }
+                Button("解除") { input.apply(.clear, in: input.target) }
             }
         }
         .tracking(1)
@@ -162,14 +183,10 @@ struct PoemEditor: View {
         .minimumScaleFactor(0.8)
     }
 
-    private var rubyIsBlank: Bool {
-        ruby.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private func finishRuby(apply: Bool) {
-        guard let rubyRange else { return }
-        if apply && !rubyIsBlank { input.setRuby(ruby, in: rubyRange) }
-        self.rubyRange = nil
+    private func finishNotation(apply: Bool) {
+        guard let pending else { return }
+        if apply, let change { input.apply(change, in: pending.range) }
+        self.pending = nil
         input.view.becomeFirstResponder()
     }
 }
