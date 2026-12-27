@@ -58,11 +58,16 @@ struct Verse: Equatable {
                 .replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;")
         }
+        func ruby(_ base: String, _ reading: String?) -> String {
+            guard let reading else { return base }
+            return "<ruby>\(base)<rt>\(escape(reading))</rt></ruby>"
+        }
         let body = parts.map { part in
             switch part {
             case .text(let text): escape(text)
-            case .ruby(let text, let reading): "<ruby>\(escape(text))<rt>\(escape(reading))</rt></ruby>"
-            case .combined(let digits): "<span>\(escape(digits))</span>"
+            case .ruby(let text, let reading): ruby(escape(text), reading)
+            case .combined(let text, let reading):
+                ruby("<span class='combined'><span>\(escape(text))</span></span>", reading)
             }
         }.joined()
         let footer: String
@@ -211,8 +216,12 @@ struct Paper: UIViewRepresentable {
         // 紙面を読み込み直すと横送りや拡大位置が失われるため、変更した一首だけを更新する。
         func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView) {
             for (index, verse) in verses.enumerated() where verse != old[index] {
-                web.callAsyncJavaScript("document.querySelectorAll('article')[index].outerHTML = html",
-                                        arguments: ["index": index, "html": verse.html], in: nil, in: .page)
+                web.callAsyncJavaScript("""
+                    const articles = document.getElementsByTagName('article');
+                    articles[index].outerHTML = html;
+                    fitCombined(articles[index]);
+                    """,
+                    arguments: ["index": index, "html": verse.html], in: nil, in: .page)
             }
         }
 
@@ -295,7 +304,12 @@ struct Paper: UIViewRepresentable {
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
         rt { font-size:0.5em }
-        article > div span { text-combine-upright:all; -webkit-text-combine:horizontal }
+        .combined {
+          display:inline-block; writing-mode:horizontal-tb;
+          width:1em; height:1em; line-height:1; font-variant-east-asian:normal;
+          text-align:center; overflow:clip;
+        }
+        .combined > span { display:inline-block; transform-origin:left center }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
         .author { border-radius:7px }
@@ -314,6 +328,15 @@ struct Paper: UIViewRepresentable {
         <body class="\(previewCursor != nil ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
+        // WebKitの縦中横は長い文字列で解除されるため、横組みのまま一字幅に収める。
+        function fitCombined(root) {
+            for (const text of root.querySelectorAll('.combined > span')) {
+                const width = text.parentElement.getBoundingClientRect().width;
+                const natural = text.offsetWidth;
+                text.style.transform = natural > width ? 'scaleX(' + width / natural + ')' : '';
+            }
+        }
+        fitCombined(document);
         \(previewCursor == nil ? "" : Self.previewScript)
         document.addEventListener('click', event => {
             const handlers = window.webkit.messageHandlers;
@@ -342,6 +365,7 @@ struct Paper: UIViewRepresentable {
         const natural = text.getBoundingClientRect().height;
         if (natural > available)
             line.style.fontSize = Math.max(13, 18 * available / natural) + 'px';
+        fitCombined(line);
         const height = Math.ceil(text.getBoundingClientRect().height);
         line.style.height = height + 'px';
         if (height <= available) return;

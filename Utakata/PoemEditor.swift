@@ -93,7 +93,7 @@ struct PoemEditor: View {
                 notationTools
             }
             Spacer(minLength: 4)
-            Button(rubyRange == nil ? "保存" : "確定") {
+            Button {
                 if rubyRange != nil {
                     finishRuby(apply: true)
                 } else {
@@ -101,7 +101,14 @@ struct PoemEditor: View {
                     save(input.parts)
                     dismiss()
                 }
+            } label: {
+                Text(rubyRange == nil ? "保存" : "確定")
+                    .tracking(1)
+                    .fixedSize()
+                    .frame(width: 58, height: 36)
+                    .background(.primary.opacity(0.08), in: Capsule())
             }
+            .padding(.trailing, 4)
             .disabled(rubyRange == nil ? input.isBlank : rubyIsBlank)
             .accessibilityLabel(rubyRange == nil ? "短歌を保存" : "ルビを確定")
         }

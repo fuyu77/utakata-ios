@@ -2,24 +2,17 @@ import SwiftUI
 
 // 同じ読みが隣接しても、別々に付けたルビの境界を保持する。
 private final class Notation: NSObject {
-    enum Kind {
-        case ruby(String)
-        case combined
-    }
-
     static let key = NSAttributedString.Key("UtakataNotation")
-    let kind: Kind
+    let reading: String?
+    let combined: Bool
 
-    init(_ kind: Kind) {
-        self.kind = kind
+    init(reading: String? = nil, combined: Bool = false) {
+        self.reading = reading
+        self.combined = combined
     }
 
     var attributes: [NSAttributedString.Key: Any] {
-        let style: NSUnderlineStyle
-        switch kind {
-        case .ruby: style = [.single, .patternDot]
-        case .combined: style = .single
-        }
+        let style: NSUnderlineStyle = combined ? .single : [.single, .patternDot]
         return [Self.key: self, .underlineStyle: style.rawValue, .underlineColor: UIColor.secondaryLabel]
     }
 }
@@ -58,10 +51,10 @@ final class PoemInput: NSObject, UITextViewDelegate {
                 notation = nil
             case .ruby(let value, let reading):
                 text = value
-                notation = Notation(.ruby(reading))
-            case .combined(let value):
+                notation = Notation(reading: reading)
+            case .combined(let value, let reading):
                 text = value
-                notation = Notation(.combined)
+                notation = Notation(reading: reading, combined: true)
             }
             let attributes = base.merging(notation?.attributes ?? [:]) { _, new in new }
             storage.append(NSAttributedString(string: text, attributes: attributes))
@@ -82,10 +75,13 @@ final class PoemInput: NSObject, UITextViewDelegate {
         var result: [Poem.Part] = []
         storage.enumerateAttribute(Notation.key, in: fullRange) { value, range, _ in
             let text = (storage.string as NSString).substring(with: range)
-            switch (value as? Notation)?.kind {
-            case .ruby(let reading): result.append(.ruby(text, reading))
-            case .combined: result.append(.combined(text))
-            case nil: result.append(.text(text))
+            let notation = value as? Notation
+            if notation?.combined == true {
+                result.append(.combined(text, reading: notation?.reading))
+            } else if let reading = notation?.reading {
+                result.append(.ruby(text, reading))
+            } else {
+                result.append(.text(text))
             }
         }
         return result
@@ -93,7 +89,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
 
     func previewRuby(_ value: String, in range: NSRange) -> [Poem.Part] {
         let preview = NSMutableAttributedString(attributedString: storage)
-        apply(Notation(.ruby(value)), in: range, to: preview)
+        apply(ruby(value, in: range), in: range, to: preview)
         return parts(from: preview)
     }
 
@@ -134,7 +130,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
                     }
                     target = range
                 }
-                if case .ruby(let value) = notation.kind { reading = value }
+                if target == range { reading = notation.reading }
             }
             storage.enumerateAttribute(Notation.key, in: target) { value, _, stop in
                 if value != nil {
@@ -146,8 +142,16 @@ final class PoemInput: NSObject, UITextViewDelegate {
         if view.selectedRange.length == 0 { view.typingAttributes = typing }
     }
 
-    func setRuby(_ value: String, in range: NSRange) { apply(Notation(.ruby(value)), in: range) }
-    func combine() { apply(Notation(.combined), in: target) }
+    // 同じ範囲に重ねるときは、もう一方の指定を残す。
+    private func ruby(_ value: String, in range: NSRange) -> Notation {
+        var run = NSRange()
+        let notation = storage.attribute(Notation.key, at: range.location, longestEffectiveRange: &run,
+                                         in: fullRange) as? Notation
+        return Notation(reading: value, combined: run == range && notation?.combined == true)
+    }
+
+    func setRuby(_ value: String, in range: NSRange) { apply(ruby(value, in: range), in: range) }
+    func combine() { apply(Notation(reading: reading, combined: true), in: target) }
     func clear() { apply(nil, in: target) }
 
     private func apply(_ notation: Notation?, in range: NSRange) {
