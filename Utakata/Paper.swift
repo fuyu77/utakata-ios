@@ -67,7 +67,7 @@ struct Verse: Equatable {
             case .text(let text): escape(text)
             case .ruby(let text, let reading): ruby(escape(text), reading)
             case .combined(let text, let reading):
-                ruby("<span class='combined'><span>\(escape(text))</span></span>", reading)
+                ruby("<span class='combined'>\(escape(text))</span>", reading)
             }
         }.joined()
         let footer: String
@@ -304,12 +304,13 @@ struct Paper: UIViewRepresentable {
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
         rt { font-size:0.5em }
-        .combined {
+        .combined { text-combine-upright:all; -webkit-text-combine:horizontal }
+        .compressed {
           display:inline-block; writing-mode:horizontal-tb;
           width:1em; height:1em; line-height:1; font-variant-east-asian:normal;
           text-align:center; overflow:clip;
         }
-        .combined > span { display:inline-block; transform-origin:left center }
+        .compressed > span { display:inline-block; transform-origin:left center }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
         .author { border-radius:7px }
@@ -328,12 +329,19 @@ struct Paper: UIViewRepresentable {
         <body class="\(previewCursor != nil ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
-        // WebKitの縦中横は長い文字列で解除されるため、横組みのまま一字幅に収める。
+        // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
         function fitCombined(root) {
-            for (const text of root.querySelectorAll('.combined > span')) {
-                const width = text.parentElement.getBoundingClientRect().width;
-                const natural = text.offsetWidth;
-                text.style.transform = natural > width ? 'scaleX(' + width / natural + ')' : '';
+            for (const item of root.querySelectorAll('.combined, .compressed')) {
+                const em = parseFloat(getComputedStyle(item).fontSize);
+                if (item.classList.contains('combined')) {
+                    if (item.getBoundingClientRect().height <= em + 0.5) continue;
+                    const text = document.createElement('span');
+                    text.textContent = item.textContent;
+                    item.replaceChildren(text);
+                    item.className = 'compressed';
+                }
+                const text = item.firstElementChild;
+                text.style.transform = 'scaleX(' + Math.min(1, em / text.offsetWidth) + ')';
             }
         }
         fitCombined(document);

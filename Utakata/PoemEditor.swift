@@ -102,11 +102,13 @@ struct PoemEditor: View {
                     dismiss()
                 }
             } label: {
-                Text(rubyRange == nil ? "保存" : "確定")
-                    .tracking(1)
-                    .fixedSize()
-                    .frame(width: 58, height: 36)
-                    .background(.primary.opacity(0.08), in: Capsule())
+                ZStack {
+                    Capsule().fill(Color(uiColor: .label))
+                    Text(rubyRange == nil ? "保存" : "確定")
+                        .tracking(1)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                }
+                .frame(width: 58, height: 36)
             }
             .padding(.trailing, 4)
             .disabled(rubyRange == nil ? input.isBlank : rubyIsBlank)
