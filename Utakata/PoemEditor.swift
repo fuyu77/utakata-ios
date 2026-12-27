@@ -6,7 +6,6 @@ struct PoemEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var input: PoemInput
     @State private var reading = false
-    @State private var pending: PendingNotation?
     @State private var ruby = ""
     @State private var confirmingDiscard = false
     @State private var selectionHint: String?
@@ -19,11 +18,7 @@ struct PoemEditor: View {
         _input = State(initialValue: input)
     }
 
-    private struct PendingNotation {
-        enum Kind: String { case ruby = "ルビ", combine = "縦中横" }
-        let kind: Kind
-        let range: NSRange
-    }
+    private var pending: PoemInput.PendingNotation? { input.pending }
 
     private var change: PoemInput.Change? {
         guard let pending else { return nil }
@@ -164,15 +159,14 @@ struct PoemEditor: View {
                     return
                 }
                 ruby = input.reading ?? ""
-                pending = PendingNotation(kind: .ruby, range: input.rubyTarget)
+                input.pending = .init(kind: .ruby, range: input.rubyTarget)
             }
             Button("縦中横") {
                 guard input.target.length > 0 else {
                     selectionHint = "縦中横にする文字を選択してください"
                     return
                 }
-                pending = PendingNotation(kind: .combine, range: input.target)
-                input.view.resignFirstResponder()
+                input.pending = .init(kind: .combine, range: input.target)
             }
             if input.hasNotation {
                 Button("解除") { input.apply(.clear, in: input.target) }
@@ -186,7 +180,7 @@ struct PoemEditor: View {
     private func finishNotation(apply: Bool) {
         guard let pending else { return }
         if apply, let change { input.apply(change, in: pending.range) }
-        self.pending = nil
+        input.pending = nil
         input.view.becomeFirstResponder()
     }
 }

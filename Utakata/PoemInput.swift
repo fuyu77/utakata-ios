@@ -13,13 +13,44 @@ private final class Ruby: NSObject {
 
 @MainActor @Observable
 final class PoemInput: NSObject, UITextViewDelegate {
+    struct PendingNotation {
+        enum Kind: String { case ruby = "ルビ", combine = "縦中横" }
+        let kind: Kind
+        let range: NSRange
+    }
+
     enum Change {
         case ruby(String)
         case combine
         case clear
     }
 
-    let view = UITextView()
+    // 変換中の文字など、デリゲートの変更判定を通らない入力も本文に反映させない。
+    private final class TextView: UITextView {
+        var locked = false
+
+        override func insertText(_ text: String) {
+            if !locked { super.insertText(text) }
+        }
+
+        override func deleteBackward() {
+            if !locked { super.deleteBackward() }
+        }
+
+        override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+            if !locked { super.setMarkedText(markedText, selectedRange: selectedRange) }
+        }
+
+        override func replace(_ range: UITextRange, withText text: String) {
+            if !locked { super.replace(range, withText: text) }
+        }
+    }
+
+    private let textView = TextView()
+    var view: UITextView { textView }
+    var pending: PendingNotation? {
+        didSet { textView.locked = pending != nil }
+    }
     private(set) var parts: [Poem.Part] = []
     private(set) var isBlank = true
     private(set) var target = NSRange()
@@ -67,6 +98,8 @@ final class PoemInput: NSObject, UITextViewDelegate {
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
                   replacementText text: String) -> Bool {
+        // 縦中横の確認中はキーボードを保ち、選択中の本文への入力だけを止める。
+        guard pending == nil else { return false }
         guard text == "\n" else { return true }
         textView.resignFirstResponder()
         return false
