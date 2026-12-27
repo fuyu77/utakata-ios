@@ -10,7 +10,7 @@ struct PersonalPoems: View {
     var body: some View {
         Group {
             if poems.isEmpty {
-                Button("短歌を詠む") { composing = true }
+                Button("短歌を作る") { composing = true }
                     .font(.custom("HiraMinProN-W3", size: 18))
                     .tracking(2)
                     .frame(minHeight: 44)
