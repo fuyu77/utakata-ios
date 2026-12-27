@@ -71,7 +71,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         super.init()
         view.backgroundColor = .clear
         view.returnKeyType = .done
-        view.accessibilityLabel = "短歌の本文"
+        view.accessibilityLabel = "短歌"
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         for part in parts {
             let start = storage.length
