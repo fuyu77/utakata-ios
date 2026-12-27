@@ -1,17 +1,22 @@
 import SwiftUI
 
 struct PoemEditor: View {
+    private let original: [Poem.Part]
     private let save: ([Poem.Part]) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input: PoemInput
     @State private var reading = false
     @State private var rubyRange: NSRange?
     @State private var ruby = ""
+    @State private var confirmingDiscard = false
+    @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
     init(poem: Poem? = nil, save: @escaping ([Poem.Part]) -> Void) {
         self.save = save
-        _input = State(initialValue: PoemInput(parts: poem?.body ?? []))
+        let input = PoemInput(parts: poem?.body ?? [])
+        original = input.parts
+        _input = State(initialValue: input)
     }
 
     private var preview: [Poem.Part] {
@@ -63,9 +68,14 @@ struct PoemEditor: View {
         HStack(spacing: 0) {
             Button {
                 if rubyRange != nil { finishRuby(apply: false) }
+                else if input.parts != original { confirmingDiscard = true }
                 else { dismiss() }
             } label: { BarIcon.close }
-            .accessibilityLabel(rubyRange == nil ? "変更を破棄して閉じる" : "読みを戻す")
+            .accessibilityLabel(rubyRange == nil ? "閉じる" : "ルビの編集を取り消す")
+            .confirmationDialog("変更を破棄しますか？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button("変更を破棄", role: .destructive) { dismiss() }
+                Button("編集を続ける", role: .cancel) {}
+            }
             Spacer(minLength: 4)
             if let rubyRange {
                 Text((input.view.text as NSString).substring(with: rubyRange))
@@ -83,7 +93,7 @@ struct PoemEditor: View {
                 notationTools
             }
             Spacer(minLength: 4)
-            Button {
+            Button(rubyRange == nil ? "保存" : "確定") {
                 if rubyRange != nil {
                     finishRuby(apply: true)
                 } else {
@@ -91,9 +101,9 @@ struct PoemEditor: View {
                     save(input.parts)
                     dismiss()
                 }
-            } label: { BarIcon.check }
+            }
             .disabled(rubyRange == nil ? input.isBlank : rubyIsBlank)
-            .accessibilityLabel(rubyRange == nil ? "短歌を保存" : "ルビを振る")
+            .accessibilityLabel(rubyRange == nil ? "短歌を保存" : "ルビを確定")
         }
         .font(.custom("HiraMinProN-W3", size: 16))
         .buttonStyle(EditorButtonStyle())
@@ -101,15 +111,46 @@ struct PoemEditor: View {
         .frame(height: BottomBar.height)
         .glassEffect(.regular, in: Capsule())
         .padding(.horizontal, 12)
+        .overlay(alignment: .bottom) {
+            if let selectionHint {
+                Text(selectionHint)
+                    .font(.custom("HiraMinProN-W3", size: 14))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.bottom, BottomBar.height + 8)
+                    .allowsHitTesting(false)
+                    .task(id: selectionHint) {
+                        AccessibilityNotification.Announcement(selectionHint).post()
+                        do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                        self.selectionHint = nil
+                    }
+            }
+        }
+        .onChange(of: input.target) { selectionHint = nil }
+        .onChange(of: input.parts) { selectionHint = nil }
+        .onChange(of: reading) { selectionHint = nil }
     }
 
     private var notationTools: some View {
         HStack(spacing: 4) {
             Button("ルビ") {
+                guard input.target.length > 0 else {
+                    selectionHint = "ルビを振る文字を選択してください"
+                    return
+                }
                 ruby = input.reading ?? ""
                 rubyRange = input.target
             }
-            Button("縦中横") { input.combine() }
+            Button("縦中横") {
+                guard input.target.length > 0 else {
+                    selectionHint = "縦中横にする文字を選択してください"
+                    return
+                }
+                input.combine()
+            }
             if input.hasNotation {
                 Button("解除") { input.clear() }
             }
@@ -117,7 +158,6 @@ struct PoemEditor: View {
         .tracking(1)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .disabled(input.target.length == 0)
     }
 
     private var rubyIsBlank: Bool {
