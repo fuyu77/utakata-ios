@@ -194,7 +194,13 @@ final class PoemInput: NSObject, UITextViewDelegate {
         apply(change, in: range, to: storage)
         updateUnderlines()
         storage.endEditing()
-        view.selectedRange = range
+        switch change {
+        case .ruby, .combine:
+            // 続けて入力した文字で親文字を置き換えないよう、本文の末尾に戻す。
+            view.selectedRange = NSRange(location: storage.length, length: 0)
+        case .clear:
+            view.selectedRange = range
+        }
         textViewDidChange(view)
     }
 
