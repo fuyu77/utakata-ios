@@ -19,6 +19,34 @@ struct Poem: Identifiable {
     }
 
     let id = UUID()
-    var body: [Part]
-    var alternatives: [[Part]] = []
+    private(set) var drafts: [[Part]]
+    private(set) var bodyIndex = 0
+
+    init(body: [Part], alternatives: [[Part]] = []) {
+        drafts = [body] + alternatives
+        precondition(drafts.count <= Self.draftLimit)
+    }
+
+    static let draftLimit = 6
+    var body: [Part] { drafts[bodyIndex] }
+    var canAddDraft: Bool { drafts.count < Self.draftLimit }
+
+    mutating func updateDraft(at index: Int, with parts: [Part]) {
+        drafts[index] = parts
+    }
+
+    mutating func addDraft(_ parts: [Part]) {
+        guard canAddDraft else { return }
+        drafts.append(parts)
+    }
+
+    mutating func useDraft(at index: Int) {
+        bodyIndex = index
+    }
+
+    mutating func removeDraft(at index: Int) {
+        guard index != bodyIndex else { return }
+        drafts.remove(at: index)
+        if index < bodyIndex { bodyIndex -= 1 }
+    }
 }

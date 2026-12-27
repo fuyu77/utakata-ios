@@ -11,9 +11,9 @@ struct PoemEditor: View {
     @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
-    init(poem: Poem? = nil, save: @escaping ([Poem.Part]) -> Void) {
+    init(parts: [Poem.Part] = [], save: @escaping ([Poem.Part]) -> Void) {
         self.save = save
-        let input = PoemInput(parts: poem?.body ?? [])
+        let input = PoemInput(parts: parts)
         original = input.parts
         _input = State(initialValue: input)
     }
@@ -122,12 +122,7 @@ struct PoemEditor: View {
             .disabled(pending == nil ? input.isBlank : change == nil)
             .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
         }
-        .font(.custom("HiraMinProN-W3", size: 16))
-        .buttonStyle(EditorButtonStyle())
-        .padding(.horizontal, 2)
-        .frame(height: BottomBar.height)
-        .glassEffect(.regular, in: Capsule())
-        .padding(.horizontal, 12)
+        .editingBar()
         .overlay(alignment: .bottom) {
             if let selectionHint {
                 Text(selectionHint)
@@ -182,16 +177,5 @@ struct PoemEditor: View {
         if apply, let change { input.apply(change, in: pending.range) }
         input.pending = nil
         input.view.becomeFirstResponder()
-    }
-}
-
-private struct EditorButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .opacity(enabled ? (configuration.isPressed ? 0.45 : 1) : 0.3)
     }
 }

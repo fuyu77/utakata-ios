@@ -117,3 +117,26 @@ enum BarIcon: View {
         .contentShape(Rectangle())
     }
 }
+
+extension View {
+    func editingBar() -> some View {
+        self
+            .font(.custom("HiraMinProN-W3", size: 16))
+            .buttonStyle(EditorButtonStyle())
+            .padding(.horizontal, 2)
+            .frame(height: BottomBar.height)
+            .glassEffect(.regular, in: Capsule())
+            .padding(.horizontal, 12)
+    }
+}
+
+private struct EditorButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(enabled ? (configuration.isPressed ? 0.45 : 1) : 0.3)
+    }
+}

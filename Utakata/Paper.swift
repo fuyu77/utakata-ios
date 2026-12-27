@@ -45,6 +45,13 @@ struct Verse: Equatable {
     let parts: [Poem.Part]
     var publication: Publication?
     var poemID: Poem.ID?
+    var draft: Draft?
+
+    struct Draft: Equatable {
+        let index: Int
+        let isBody: Bool
+        let isSelected: Bool
+    }
 
     struct Publication: Equatable {
         let id: Int
@@ -85,6 +92,13 @@ struct Verse: Equatable {
         } else {
             footer = ""
         }
+        if let draft {
+            return """
+            <article data-draft="\(draft.index)" role="button" tabindex="0" aria-pressed="\(draft.isSelected)">
+              <header>\(draft.isBody ? "本文" : "")</header><div>\(body)</div>
+            </article>
+            """
+        }
         if let poemID {
             return """
             <article data-poem="\(poemID)" role="button" tabindex="0"><div>\(body)</div></article>
@@ -100,14 +114,16 @@ struct Paper: UIViewRepresentable {
     let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
-    var onEdit: ((Poem.ID) -> Void)?
+    var onOpen: ((Poem.ID) -> Void)?
+    var onSelectDraft: ((Int) -> Void)?
     var previewCursor: Int?
     var onTapPaper: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var liked = Set<Int>()
-        var onEdit: ((Poem.ID) -> Void)?
+        var onOpen: ((Poem.ID) -> Void)?
+        var onSelectDraft: ((Int) -> Void)?
         var loading: [Verse]?
         var onLike: ((Int) -> Void)?
 
@@ -193,7 +209,7 @@ struct Paper: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             if let value = message.body as? String, let id = UUID(uuidString: value) {
-                onEdit?(id)
+                onOpen?(id)
                 return
             }
             if message.name == "showBar" {
@@ -201,7 +217,10 @@ struct Paper: UIViewRepresentable {
                 onReading?(false)
                 return
             }
-            if let id = message.body as? Int { onLike?(id) }
+            if let index = message.body as? Int {
+                if message.name == "selectDraft" { onSelectDraft?(index) }
+                else { onLike?(index) }
+            }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -242,7 +261,8 @@ struct Paper: UIViewRepresentable {
         let web = WKWebView()
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
-        web.configuration.userContentController.add(context.coordinator, name: "edit")
+        web.configuration.userContentController.add(context.coordinator, name: "openPoem")
+        web.configuration.userContentController.add(context.coordinator, name: "selectDraft")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -255,7 +275,8 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onTapPaper = onTapPaper
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
-        context.coordinator.onEdit = onEdit
+        context.coordinator.onOpen = onOpen
+        context.coordinator.onSelectDraft = onSelectDraft
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -299,6 +320,20 @@ struct Paper: UIViewRepresentable {
           font-kerning:none; font-variant-east-asian:full-width;
         }
         article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
+        /* 案が増えても字の大きさを保ち、列の間隔だけを詰める。 */
+        body:has([data-draft]) {
+          width:100%; padding:8px 12px 16px; align-items:stretch;
+          min-height:100svh; -webkit-user-select:none;
+        }
+        article[data-draft] {
+          flex-shrink:1; border-radius:16px; padding-bottom:16px;
+          cursor:pointer; -webkit-tap-highlight-color:transparent;
+        }
+        [data-draft] > div { line-height:min(63px, (100vw - 24px) / \(Poem.draftLimit)) }
+        [data-draft] header { height:32px; font-size:12px; line-height:30px; letter-spacing:1px }
+        [data-draft][aria-pressed="true"] {
+          background:light-dark(#eef4f3, #1e302f);
+        }
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
         rt { font-size:0.5em }
@@ -348,7 +383,9 @@ struct Paper: UIViewRepresentable {
             const handlers = window.webkit.messageHandlers;
             const poem = event.target.closest('[data-poem] > div')?.parentElement;
             const button = event.target.closest('.publication button');
-            if (poem) handlers.edit.postMessage(poem.dataset.poem);
+            const draft = event.target.closest('[data-draft]');
+            if (draft) handlers.selectDraft.postMessage(Number(draft.dataset.draft));
+            else if (poem) handlers.openPoem.postMessage(poem.dataset.poem);
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });
