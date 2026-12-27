@@ -30,9 +30,6 @@ struct GlassCapsule: View {
             LinearGradient(colors: [.black, .black.opacity(0.48), .black],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         }
-        .background {
-            if action { Capsule().fill(edge.opacity(0.11)) }
-        }
     }
 }
 
