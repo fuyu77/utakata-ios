@@ -11,6 +11,8 @@ struct PoemRevision: View {
     @State private var edit: Edit?
     @State private var confirmingDeletion = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var picker
 
     init(poem: Binding<Poem>) {
         _poem = poem
@@ -59,35 +61,36 @@ struct PoemRevision: View {
     private var draftPicker: some View {
         HStack(spacing: 0) {
             ForEach(poem.drafts.indices.reversed(), id: \.self) { index in
+                let selected = index == selection
+                let inList = index == poem.bodyIndex
                 Button {
                     selection = index
                 } label: {
-                    Text("\(index + 1)")
-                        .font(.custom("HiraMinProN-W3", size: 15))
-                        .foregroundStyle(index == selection ? Color.primary : .secondary)
-                        .overlay(alignment: .trailing) {
-                            if index == poem.bodyIndex {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10))
-                                    .offset(x: 14)
-                            }
+                    ZStack {
+                        if selected {
+                            Circle().strokeBorder(Color(white: 0.32), lineWidth: 0.8)
+                                .frame(width: 30, height: 30)
+                                .matchedGeometryEffect(id: "selection", in: picker)
                         }
-                        .frame(width: 30, height: 26)
-                        .overlay(alignment: .bottom) {
-                            if index == selection {
-                                Rectangle().frame(height: 1)
-                            }
+                        if inList {
+                            Image(systemName: "bookmark.fill")
+                                .font(.system(size: 13))
+                        } else {
+                            Circle().frame(width: 5, height: 5)
                         }
-                        .frame(maxWidth: Paper.draftWidth, minHeight: 44)
-                        .contentShape(Rectangle())
+                    }
+                    .foregroundStyle(selected ? Color.primary : Color(white: inList ? 0.38 : 0.72))
+                    .frame(maxWidth: Paper.draftWidth, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("推敲案\(index + 1)")
-                .accessibilityValue(index == poem.bodyIndex ? "一覧に表示中" : "")
-                .accessibilityAddTraits(index == selection ? .isSelected : [])
+                .accessibilityValue(inList ? "一覧に表示中" : "")
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(.horizontal, Paper.draftInset)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selection)
     }
 
     private var controls: some View {
@@ -95,37 +98,45 @@ struct PoemRevision: View {
             Button { dismiss() } label: { BarIcon.close }
                 .accessibilityLabel("閉じる")
             Spacer(minLength: 0)
-            Button("編集") { edit = .update }
+            Button(poem.drafts.count == 1 ? "この歌を直す" : "この案を直す") { edit = .update }
+            if poem.canAddDraft {
+                Divider().frame(height: 16).padding(.horizontal, 20)
+                Button("推敲案を作る") { edit = .copy }
+            }
             Spacer(minLength: 0)
-            Button("推敲案を作る") { edit = .copy }
-                .buttonStyle(GlassActionButtonStyle())
-                .disabled(!poem.canAddDraft)
-            if poem.drafts.count > 1 {
-                Spacer(minLength: 0)
-                Button {
-                    confirmingDeletion = true
-                } label: {
-                    Image(systemName: "trash").font(.system(size: 17, weight: .light))
-                }
-                .accessibilityLabel("推敲案を削除")
-                .disabled(selection == poem.bodyIndex)
-                .confirmationDialog("この推敲案を削除しますか？", isPresented: $confirmingDeletion, titleVisibility: .visible) {
-                    Button("削除", role: .destructive) {
-                        poem.removeDraft(at: selection)
-                        selection = poem.bodyIndex
-                    }
-                    Button("キャンセル", role: .cancel) {}
-                }
-                Spacer(minLength: 0)
-                Button("一覧に反映") { poem.useDraft(at: selection) }
-                    .disabled(selection == poem.bodyIndex)
-                    .padding(.trailing, 5)
+            // メニューの有無で中央の操作を動かさない。
+            if selection == poem.bodyIndex {
+                Color.clear.frame(width: 44, height: 44)
             } else {
-                Spacer(minLength: 0)
+                draftMenu
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .editingBar()
+    }
+
+    private var draftMenu: some View {
+        Menu {
+            Button("この案を短歌一覧に表示", systemImage: "bookmark.fill") {
+                poem.useDraft(at: selection)
+            }
+            Button("この案を削除", systemImage: "trash", role: .destructive) {
+                confirmingDeletion = true
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 18))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("推敲案の操作")
+        .confirmationDialog("この推敲案を削除しますか？", isPresented: $confirmingDeletion, titleVisibility: .visible) {
+            Button("削除", role: .destructive) {
+                poem.removeDraft(at: selection)
+                selection = poem.bodyIndex
+            }
+            Button("キャンセル", role: .cancel) {}
+        }
     }
 }
