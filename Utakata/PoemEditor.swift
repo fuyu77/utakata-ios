@@ -103,10 +103,11 @@ struct PoemEditor: View {
                 }
             } label: {
                 ZStack {
-                    Capsule().fill(Color(uiColor: .label))
+                    Capsule()
+                        .fill(.primary.opacity(0.07))
+                        .strokeBorder(.primary.opacity(0.32), lineWidth: 0.75)
                     Text(rubyRange == nil ? "保存" : "確定")
                         .tracking(1)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
                 }
                 .frame(width: 58, height: 36)
             }
