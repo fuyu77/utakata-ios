@@ -1,0 +1,247 @@
+import SwiftUI
+
+private extension NSAttributedString.Key {
+    static let ruby = Self("UtakataRuby")
+    static let combined = Self("UtakataCombined")
+}
+
+// 隣接する同じ読みも、別々に付けた場合は別の範囲として扱う。
+private final class Ruby: NSObject {
+    let reading: String
+    init(_ reading: String) { self.reading = reading }
+}
+
+@MainActor @Observable
+final class PoemInput: NSObject, UITextViewDelegate {
+    struct PendingNotation {
+        enum Kind: String { case ruby = "ルビ", combine = "縦中横" }
+        let kind: Kind
+        let range: NSRange
+    }
+
+    enum Change {
+        case ruby(String)
+        case combine
+        case clear
+    }
+
+    // 変換中の文字など、デリゲートの変更判定を通らない入力も本文に反映させない。
+    private final class TextView: UITextView {
+        var locked = false
+
+        override func insertText(_ text: String) {
+            if !locked { super.insertText(text) }
+        }
+
+        override func deleteBackward() {
+            if !locked { super.deleteBackward() }
+        }
+
+        override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+            if !locked { super.setMarkedText(markedText, selectedRange: selectedRange) }
+        }
+
+        override func replace(_ range: UITextRange, withText text: String) {
+            if !locked { super.replace(range, withText: text) }
+        }
+    }
+
+    private let textView = TextView()
+    var view: UITextView { textView }
+    var pending: PendingNotation? {
+        didSet { textView.locked = pending != nil }
+    }
+    private(set) var parts: [Poem.Part] = []
+    private(set) var isBlank = true
+    private(set) var target = NSRange()
+    private(set) var reading: String?
+    private(set) var hasNotation = false
+    private(set) var cursor = 0
+
+    private var storage: NSTextStorage { view.textStorage }
+    private var fullRange: NSRange { NSRange(location: 0, length: storage.length) }
+    private let base: [NSAttributedString.Key: Any] = {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = 7
+        return [.font: UIFont(name: "HiraMinProN-W3", size: 19) ?? UIFont.systemFont(ofSize: 19),
+                .foregroundColor: UIColor.label, .paragraphStyle: paragraph]
+    }()
+
+    init(parts: [Poem.Part]) {
+        super.init()
+        view.backgroundColor = .clear
+        view.returnKeyType = .done
+        view.accessibilityLabel = "短歌の本文"
+        view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
+        for part in parts {
+            let start = storage.length
+            for run in part.runs {
+                switch run {
+                case .text(let text):
+                    storage.append(NSAttributedString(string: text, attributes: base))
+                case .combined(let text):
+                    var attributes = base
+                    attributes[.combined] = NSObject()
+                    storage.append(NSAttributedString(string: text, attributes: attributes))
+                }
+            }
+            if let reading = part.reading {
+                storage.addAttribute(.ruby, value: Ruby(reading),
+                                     range: NSRange(location: start, length: storage.length - start))
+            }
+        }
+        updateUnderlines()
+        view.selectedRange = NSRange(location: storage.length, length: 0)
+        view.delegate = self
+        textViewDidChange(view)
+    }
+
+    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
+                  replacementText text: String) -> Bool {
+        // 縦中横の確認中はキーボードを保ち、選択中の本文への入力だけを止める。
+        guard pending == nil else { return false }
+        guard text == "\n" else { return true }
+        textView.resignFirstResponder()
+        return false
+    }
+
+    private func parts(from storage: NSAttributedString) -> [Poem.Part] {
+        var result: [Poem.Part] = []
+        storage.enumerateAttribute(.ruby, in: fullRange) { ruby, range, _ in
+            var runs: [Poem.Part.Run] = []
+            storage.enumerateAttribute(.combined, in: range) { combined, run, _ in
+                let text = (storage.string as NSString).substring(with: run)
+                runs.append(combined == nil ? .text(text) : .combined(text))
+            }
+            result.append(Poem.Part(runs: runs, reading: (ruby as? Ruby)?.reading))
+        }
+        return result
+    }
+
+    func preview(_ change: Change, in range: NSRange) -> [Poem.Part] {
+        let preview = NSMutableAttributedString(attributedString: storage)
+        apply(change, in: range, to: preview)
+        return parts(from: preview)
+    }
+
+    func textViewDidChange(_ textView: UITextView) {
+        // 貼り付けや音声入力など、入力経路にかかわらず一首を一行に保つ。
+        if storage.string.contains(where: \.isNewline) {
+            let text = storage.string
+            let breaks = text.indices.filter { text[$0].isNewline }
+            for index in breaks.reversed() {
+                storage.deleteCharacters(in: NSRange(index...index, in: text))
+            }
+        }
+        isBlank = storage.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        parts = parts(from: storage)
+        textViewDidChangeSelection(view)
+    }
+
+    func textViewDidChangeSelection(_ textView: UITextView) {
+        target = view.selectedRange
+        cursor = NSMaxRange(target)
+        reading = nil
+        hasNotation = false
+        guard view.markedTextRange == nil else {
+            target = NSRange()
+            return
+        }
+
+        guard storage.length > 0, NSMaxRange(target) <= storage.length else {
+            view.typingAttributes = base
+            return
+        }
+        let index = min(target.location, storage.length - 1)
+        var typing = base
+        for key in [NSAttributedString.Key.ruby, .combined] {
+            var run = NSRange()
+            if let value = storage.attribute(key, at: index, longestEffectiveRange: &run, in: fullRange) {
+                if target.length == 0 { target = run }
+                if key == .ruby && target == run { reading = (value as? Ruby)?.reading }
+                // 境界ではなく内側に入力したときだけ、その表記を引き継ぐ。
+                if cursor > run.location && cursor < NSMaxRange(run) { typing[key] = value }
+            }
+            storage.enumerateAttribute(key, in: target) { value, _, stop in
+                if value != nil {
+                    hasNotation = true
+                    stop.pointee = true
+                }
+            }
+        }
+        if view.selectedRange.length == 0 {
+            view.typingAttributes = typing.merging(underline(for: typing)) { _, new in new }
+        }
+    }
+
+    // 縦中横の途中を選択した場合も、親文字の境界で横組みを分割しない。
+    var rubyTarget: NSRange { expanded(target, for: .combined) }
+
+    private func expanded(_ range: NSRange, for key: NSAttributedString.Key) -> NSRange {
+        var result = range
+        storage.enumerateAttribute(key, in: range) { value, run, _ in
+            guard value != nil else { return }
+            var full = NSRange()
+            _ = storage.attribute(key, at: run.location, longestEffectiveRange: &full, in: fullRange)
+            result = NSUnionRange(result, full)
+        }
+        return result
+    }
+
+    func apply(_ change: Change, in range: NSRange) {
+        guard range.length > 0, NSMaxRange(range) <= storage.length else { return }
+        storage.beginEditing()
+        apply(change, in: range, to: storage)
+        updateUnderlines()
+        storage.endEditing()
+        switch change {
+        case .ruby, .combine:
+            // 続けて入力した文字で親文字を置き換えないよう、本文の末尾に戻す。
+            view.selectedRange = NSRange(location: storage.length, length: 0)
+        case .clear:
+            view.selectedRange = range
+        }
+        textViewDidChange(view)
+    }
+
+    private func apply(_ change: Change, in range: NSRange, to text: NSMutableAttributedString) {
+        switch change {
+        case .ruby(let reading):
+            text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
+            text.addAttribute(.ruby, value: Ruby(reading), range: range)
+        case .combine:
+            // 親文字に収まる縦中横なら、既存の読みをそのまま残す。
+            var run = NSRange()
+            _ = storage.attribute(.ruby, at: range.location, longestEffectiveRange: &run, in: fullRange)
+            if NSMaxRange(range) > NSMaxRange(run) {
+                text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
+            }
+            text.removeAttribute(.combined, range: expanded(range, for: .combined))
+            text.addAttribute(.combined, value: NSObject(), range: range)
+        case .clear:
+            text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
+            text.removeAttribute(.combined, range: expanded(range, for: .combined))
+        }
+    }
+
+    private func underline(for attributes: [NSAttributedString.Key: Any]) -> [NSAttributedString.Key: Any] {
+        guard attributes[.ruby] != nil || attributes[.combined] != nil else { return [:] }
+        let style: NSUnderlineStyle = attributes[.combined] == nil ? [.single, .patternDot] : .single
+        return [.underlineStyle: style.rawValue, .underlineColor: UIColor.secondaryLabel]
+    }
+
+    private func updateUnderlines() {
+        storage.removeAttribute(.underlineStyle, range: fullRange)
+        storage.removeAttribute(.underlineColor, range: fullRange)
+        storage.enumerateAttributes(in: fullRange) { attributes, run, _ in
+            storage.addAttributes(underline(for: attributes), range: run)
+        }
+    }
+}
+
+struct PoemTextView: UIViewRepresentable {
+    let input: PoemInput
+
+    func makeUIView(context: Context) -> UITextView { input.view }
+    func updateUIView(_ uiView: UITextView, context: Context) {}
+}
