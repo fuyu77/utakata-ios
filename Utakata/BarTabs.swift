@@ -63,7 +63,7 @@ struct BarTabs: View {
                 GeometryReader { proxy in
                     let bounds = proxy[anchor]
                     let glassWidth = proxy.size.width / CGFloat(tabs.count)
-                    TabLens()
+                    GlassCapsule(role: .selection)
                         .frame(width: glassWidth, height: 31)
                         .position(x: bounds.midX, y: bounds.midY)
                         .animation(reduceMotion ? nil : slide, value: selection)
@@ -79,28 +79,5 @@ private struct SelectedTabBounds: PreferenceKey {
 
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         value = nextValue() ?? value
-    }
-}
-
-private struct TabLens: View {
-    var body: some View {
-        // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
-        let edge = Color(red: 0.09, green: 0.23, blue: 0.25)
-        let rim = [0.46, 0.31, 0.21, 0.255, 0.35].map { edge.opacity($0) }
-        return ZStack {
-            Capsule().strokeBorder(
-                .linearGradient(colors: rim, startPoint: .leading, endPoint: .trailing),
-                lineWidth: 0.5
-            )
-            Capsule().inset(by: 0.5).strokeBorder(
-                .linearGradient(colors: [.white, .clear, edge.opacity(0.14)],
-                                startPoint: .topLeading, endPoint: .bottomTrailing),
-                lineWidth: 0.8
-            )
-        }
-        .mask {
-            LinearGradient(colors: [.black, .black.opacity(0.48), .black],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
     }
 }
