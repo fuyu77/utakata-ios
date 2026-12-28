@@ -119,6 +119,6 @@ enum BarIcon: View {
         }
         .stroke(style: StrokeStyle(lineWidth: self == .menu ? 1.3 : 1.05, lineJoin: .round))
         .frame(width: 24, height: 24)
-        .scaleEffect(22.0 / 24)
+        .scaleEffect(ControlLayout.iconSize / 24)
     }
 }
