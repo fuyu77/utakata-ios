@@ -153,7 +153,17 @@ final class PoemInput: NSObject, UITextViewDelegate {
             return
         }
 
-        let index = min(selection.location, storage.length - 1)
+        // 一文字の縦中横にはカーソルを置ける内側がない。直後でも再編集できるよう、
+        // 右側に表記がなければ左側を見る。表記が隣接するときは右側を優先する。
+        var index = selection.location
+        if selection.length == 0, index > 0 {
+            if index == storage.length {
+                index -= 1
+            } else {
+                let attributes = storage.attributes(at: index, effectiveRange: nil)
+                if attributes[.ruby] == nil && attributes[.combined] == nil { index -= 1 }
+            }
+        }
         var typing = base
         func notation(_ key: NSAttributedString.Key) -> NSRange? {
             var run = NSRange()
