@@ -61,7 +61,6 @@ struct BottomBar: View {
             // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
             barContent
                 .frame(width: bounds.size.width)
-                .background(.white.opacity(0.7))
                 .frame(width: compact ? ControlLayout.barHeight : bounds.size.width, alignment: .leading)
                 .clipShape(Capsule())
                 .contentShape(Capsule())
