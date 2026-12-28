@@ -21,6 +21,7 @@
 		100000000000000000000016 /* BottomBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000017 /* BottomBar.swift */; };
 		100000000000000000000018 /* BarTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000019 /* BarTabs.swift */; };
 		10000000000000000000001E /* GlassCapsule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000001F /* GlassCapsule.swift */; };
+		100000000000000000000032 /* PoemDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000032 /* PoemDetail.swift */; };
 		100000000000000000000033 /* ConfirmationModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000033 /* ConfirmationModal.swift */; };
 		100000000000000000000035 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000035 /* Design.swift */; };
 /* End PBXBuildFile section */
@@ -41,6 +42,7 @@
 		200000000000000000000017 /* BottomBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomBar.swift; sourceTree = "<group>"; };
 		200000000000000000000019 /* BarTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarTabs.swift; sourceTree = "<group>"; };
 		20000000000000000000001F /* GlassCapsule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassCapsule.swift; sourceTree = "<group>"; };
+		200000000000000000000032 /* PoemDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoemDetail.swift; sourceTree = "<group>"; };
 		200000000000000000000033 /* ConfirmationModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmationModal.swift; sourceTree = "<group>"; };
 		200000000000000000000035 /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -81,6 +83,7 @@
 				200000000000000000000017 /* BottomBar.swift */,
 				200000000000000000000019 /* BarTabs.swift */,
 				20000000000000000000001F /* GlassCapsule.swift */,
+				200000000000000000000032 /* PoemDetail.swift */,
 				200000000000000000000033 /* ConfirmationModal.swift */,
 				200000000000000000000035 /* Design.swift */,
 			);
@@ -182,6 +185,7 @@
 				100000000000000000000016 /* BottomBar.swift in Sources */,
 				100000000000000000000018 /* BarTabs.swift in Sources */,
 				10000000000000000000001E /* GlassCapsule.swift in Sources */,
+				100000000000000000000032 /* PoemDetail.swift in Sources */,
 				100000000000000000000033 /* ConfirmationModal.swift in Sources */,
 				100000000000000000000035 /* Design.swift in Sources */,
 			);

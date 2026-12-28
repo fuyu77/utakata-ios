@@ -6,6 +6,7 @@ enum Typography {
     static let verseSize = 18
     static let question = Font.custom(mincho, size: 18)
     static let action = Font.custom(mincho, size: 16)
+    static let secondaryAction = Font.custom(mincho, size: 15)
     static let actionSpacing: CGFloat = 1
     static let tab = Font.custom(mincho, size: 15)
     static let note = Font.custom(mincho, size: 14)
@@ -37,13 +38,45 @@ extension View {
         glassEffect(.regular, in: Capsule())
     }
 
+    func actionBar() -> some View {
+        self
+            .font(Typography.action)
+            .buttonStyle(ActionStyle())
+            .padding(.horizontal, ControlLayout.barInset)
+            .frame(height: ControlLayout.barHeight)
+            .barSurface()
+            .padding(.horizontal, ControlLayout.barMargin)
+    }
+
+    func secondaryActionLabel() -> some View {
+        modifier(SecondaryActionLabel())
+    }
+
     func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
         opacity(enabled ? (pressed ? ControlLayout.pressedOpacity : 1) : ControlLayout.disabledOpacity)
     }
 }
 
+private struct SecondaryActionLabel: ViewModifier {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
+
+    func body(content: Content) -> some View {
+        content
+            .font(Typography.secondaryAction)
+            .lineLimit(1)
+            .overlay(alignment: .bottom) {
+                let prominent = differentiateWithoutColor || showButtonShapes
+                Rectangle()
+                    .fill(Ink.primary.opacity(prominent ? 0.75 : 0.25))
+                    .frame(height: prominent ? 1 : 0.5)
+                    .offset(y: 2)
+            }
+    }
+}
+
 struct ActionStyle: ButtonStyle {
-    enum Appearance { case plain, emphasized, choice }
+    enum Appearance { case plain, secondary, emphasized, choice }
     private let appearance: Appearance
     @Environment(\.isEnabled) private var enabled
 
@@ -53,14 +86,14 @@ struct ActionStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
-            .font(Typography.action)
             .tracking(Typography.actionSpacing)
-            .foregroundStyle(configuration.role == .destructive ? Ink.warning : Ink.primary)
 
         Group {
             switch appearance {
             case .plain:
                 label
+            case .secondary:
+                label.secondaryActionLabel()
             case .emphasized:
                 label
                     .padding(.horizontal, 12)
@@ -75,6 +108,8 @@ struct ActionStyle: ButtonStyle {
                     .frame(maxWidth: .infinity)
             }
         }
+        .font(Typography.action)
+        .foregroundStyle(configuration.role == .destructive ? Ink.warning : Ink.primary)
         .frame(minWidth: ControlLayout.target, minHeight: ControlLayout.target)
         .contentShape(Rectangle())
         .controlFeedback(pressed: configuration.isPressed, enabled: enabled)

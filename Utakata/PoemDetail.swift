@@ -1,0 +1,156 @@
+import SwiftUI
+
+struct PoemDetail: View {
+    @State var poem: Poem
+    let save: (Poem) -> Void
+    let delete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var editingDate = false
+    @State private var confirmingDeletion = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Button { editing = true } label: {
+                        HorizontalPoem(parts: poem.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .accessibilityLabel(poem.body.map(\.text).joined())
+                    .accessibilityHint("本文を編集")
+
+                    dateRow
+                }
+                .buttonStyle(ActionStyle())
+                .frame(maxWidth: 520)
+                .padding(.horizontal, 24)
+                .padding(.top, 60)
+                .padding(.bottom, 24)
+            }
+
+            HStack(spacing: 0) {
+                Button { dismiss() } label: { BarIcon.close }
+                    .accessibilityLabel("閉じる")
+                Spacer()
+                Button(role: .destructive) { confirmingDeletion = true } label: { BarIcon.trash }
+                    .accessibilityLabel("この短歌を削除")
+                    .padding(.trailing, 20)
+                Button { editing = true } label: { BarIcon.pencil }
+                    .accessibilityLabel("短歌を編集")
+            }
+            .actionBar()
+        }
+        .accessibilityAction(.escape) { dismiss() }
+        .confirmationModal("この短歌を削除しますか？", isPresented: $confirmingDeletion,
+                           confirm: "削除する", role: .destructive, action: delete)
+        .sheet(isPresented: $editingDate) {
+            CreationDateEditor(date: poem.createdAt) { date in
+                poem.createdAt = date
+                save(poem)
+            }
+        }
+        .fullScreenCover(isPresented: $editing) {
+            PoemEditor(poem: poem) { body in
+                poem.body = body
+                save(poem)
+            }
+        }
+    }
+
+    private var dateRow: some View {
+        Button { editingDate = true } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                timestamp
+                    .font(Typography.note)
+                    .tracking(0)
+                    .foregroundStyle(Ink.secondary)
+                Text("変更")
+                    .secondaryActionLabel()
+                    .fixedSize()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityLabel("作成日時を変更")
+        .accessibilityValue(timestamp)
+    }
+
+    private var timestamp: Text {
+        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+    }
+}
+
+private struct CreationDateEditor: View {
+    @State var date: Date
+    let save: (Date) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("作成日時")
+                .font(Typography.question)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 28)
+            ScrollView {
+                DatePicker("作成日時", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .tint(Ink.primary)
+                    .padding(.horizontal, 20)
+            }
+            HStack(spacing: 0) {
+                Button { dismiss() } label: { BarIcon.close }
+                    .accessibilityLabel("キャンセル")
+                Spacer()
+                Button("保存") {
+                    save(date)
+                    dismiss()
+                }
+                .buttonStyle(ActionStyle(.emphasized))
+                .padding(.trailing, 5)
+            }
+            .actionBar()
+            .padding(.bottom, 8)
+        }
+        .presentationDetents([.height(540), .large])
+    }
+}
+
+private struct HorizontalPoem: UIViewRepresentable {
+    let parts: [Poem.Part]
+    @ScaledMetric(relativeTo: .title2) private var size = 23
+
+    private var text: NSAttributedString {
+        let result = NSMutableAttributedString()
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = size * 0.8
+        for part in parts {
+            var attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont(name: Typography.mincho, size: size) ?? .systemFont(ofSize: size),
+                .paragraphStyle: style,
+                .foregroundColor: UIColor.label
+            ]
+            if let reading = part.reading {
+                attributes[.init(kCTRubyAnnotationAttributeName as String)] =
+                    CTRubyAnnotationCreateWithAttributes(.auto, .auto, .before, reading as CFString, [:] as CFDictionary)
+            }
+            result.append(NSAttributedString(string: part.text, attributes: attributes))
+        }
+        return result
+    }
+
+    func makeUIView(context: Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        return label
+    }
+
+    func updateUIView(_ label: UILabel, context: Context) {
+        label.attributedText = text
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+    }
+}

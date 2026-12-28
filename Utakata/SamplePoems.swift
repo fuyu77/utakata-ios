@@ -1,21 +1,21 @@
+import Foundation
+
 enum SamplePoems {
+    private static func daysAgo(_ days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: -days, to: .now)!
+    }
+
     static let personal = [
-        Poem(body: [.text("朝刊を抜けば扉の向かうから冬の"), .ruby("街", "まち"), .text("ゆく自転車の音")]),
-        Poem(
-            body: [.text("洗ひたるコップの底に海のある朝をふたりで遅れて起きる")],
-            alternatives: [
-                [.text("洗ひたるグラスの底にまだ海があるから水をそそがずにゐる")],
-                [.text("コップの底に小さき海を残したる朝をふたりで遅れて起きる")]
-            ]
-        ),
-        Poem(body: [.text("バスを待つ　わたしのほかにひとりゐてふたりの影に降りだした雨")]),
-        Poem(body: [.combined("12"), .text("階までのぼるあひだに空の色すこしうすくて母に会ひたい")]),
-        Poem(body: [.text("封筒の糊のかわきを待つあひだ机にひろき午後の日が差す")]),
-        Poem(body: [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")]),
-        Poem(body: [.text("春の夜の流しに伏せた茶碗からときどき水の落ちる音する")]),
-        Poem(body: [.text("夕映えにしばらく染まる白線の上だけ踏んで帰りしころよ")]),
-        Poem(body: [.text("遠くまで来たと思ふ改札にいつもの花屋の青い水桶")]),
-        Poem(body: [.text("鉛筆を削れば木の香たちのぼる手紙のはじめに書く雪のこと")])
+        Poem(createdAt: daysAgo(1), body: [.text("朝刊を抜けば扉の向かうから冬の"), .ruby("街", "まち"), .text("ゆく自転車の音")]),
+        Poem(createdAt: daysAgo(3), body: [.text("洗ひたるコップの底に海のある朝をふたりで遅れて起きる")]),
+        Poem(createdAt: daysAgo(5), body: [.text("バスを待つ　わたしのほかにひとりゐてふたりの影に降りだした雨")]),
+        Poem(createdAt: daysAgo(8), body: [.combined("12"), .text("階までのぼるあひだに空の色すこしうすくて母に会ひたい")]),
+        Poem(createdAt: daysAgo(13), body: [.text("封筒の糊のかわきを待つあひだ机にひろき午後の日が差す")]),
+        Poem(createdAt: daysAgo(21), body: [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")]),
+        Poem(createdAt: daysAgo(27), body: [.text("春の夜の流しに伏せた茶碗からときどき水の落ちる音する")]),
+        Poem(createdAt: daysAgo(34), body: [.text("夕映えにしばらく染まる白線の上だけ踏んで帰りしころよ")]),
+        Poem(createdAt: daysAgo(40), body: [.text("遠くまで来たと思ふ改札にいつもの花屋の青い水桶")]),
+        Poem(createdAt: daysAgo(52), body: [.text("鉛筆を削れば木の香たちのぼる手紙のはじめに書く雪のこと")])
     ]
 
     private static let mio = Poet(name: "水原 澪", avatar: .sea)
