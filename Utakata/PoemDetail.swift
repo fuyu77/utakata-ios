@@ -1,37 +1,104 @@
 import SwiftUI
 
 struct PoemDetail: View {
-    @Binding var poem: Poem
+    @State var poem: Poem
+    let save: ([Poem.Part]) -> Void
+    let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
+    @State private var confirmingDeletion = false
+    @ScaledMetric(relativeTo: .title2) private var size = 23
+
+    private var text: NSAttributedString {
+        let result = NSMutableAttributedString()
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = size * 0.65
+        for part in poem.body {
+            let base = part.runs.map { run in
+                switch run {
+                case .text(let value), .combined(let value): value
+                }
+            }.joined()
+            var attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont(name: "HiraMinProN-W3", size: size) ?? .systemFont(ofSize: size),
+                .paragraphStyle: style,
+                .foregroundColor: UIColor.label
+            ]
+            if let reading = part.reading {
+                attributes[.init(kCTRubyAnnotationAttributeName as String)] =
+                    CTRubyAnnotationCreateWithAttributes(.auto, .auto, .before, reading as CFString, [:] as CFDictionary)
+            }
+            result.append(NSAttributedString(string: base, attributes: attributes))
+        }
+        return result
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            Paper(verses: [Verse(parts: poem.body)], liked: .constant([]),
-                  bottomInset: 0, onReading: { _ in })
-
             HStack {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
                 Spacer()
-                HStack(spacing: 8) {
-                    Text("作成").foregroundStyle(.secondary)
-                    Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
-                }
-                .font(.custom("HiraMinProN-W3", size: 14))
-                .accessibilityElement(children: .combine)
-                Spacer()
-                Button { editing = true } label: { BarIcon.pencil }
-                    .accessibilityLabel("短歌を編集")
             }
-            .padding(.horizontal, 2)
-            .frame(minHeight: BottomBar.height)
-            .glassEffect(.regular, in: Capsule())
             .padding(.horizontal, 12)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HorizontalPoem(text: text)
+                        .padding(.top, 32)
+                    HStack {
+                        Spacer()
+                        Button("短歌を編集") { editing = true }
+                            .buttonStyle(GlassActionButtonStyle())
+                    }
+                    Divider()
+                    HStack {
+                        Text("作成日時").foregroundStyle(.secondary)
+                        Spacer()
+                        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+                    }
+                    Divider()
+                    Button("この短歌を削除", role: .destructive) { confirmingDeletion = true }
+                        .foregroundStyle(.red)
+                        .frame(minHeight: 44)
+                        .padding(.top, 48)
+                        .alert("この短歌を削除しますか？", isPresented: $confirmingDeletion) {
+                            Button("削除", role: .destructive, action: delete)
+                            Button("キャンセル", role: .cancel) {}
+                        } message: {
+                            Text(text.string)
+                        }
+                }
+                .font(.custom("HiraMinProN-W3", size: 16))
+                .padding(.horizontal, 28)
+                .padding(.bottom, 32)
+            }
         }
         .tint(.primary)
         .fullScreenCover(isPresented: $editing) {
-            PoemEditor(poem: poem) { poem.body = $0 }
+            PoemEditor(poem: poem) { body in
+                poem.body = body
+                save(body)
+            }
         }
+    }
+}
+
+private struct HorizontalPoem: UIViewRepresentable {
+    let text: NSAttributedString
+
+    func makeUIView(context: Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        return label
+    }
+
+    func updateUIView(_ label: UILabel, context: Context) {
+        label.attributedText = text
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
     }
 }

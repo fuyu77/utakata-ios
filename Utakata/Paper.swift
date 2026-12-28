@@ -277,6 +277,19 @@ struct Paper: UIViewRepresentable {
             }
             return
         }
+        // 削除時も同じ紙面を保ち、端の一首を消した場合は隣の歌を表示する。
+        if let old, context.coordinator.loading == nil, old.count == verses.count + 1,
+           let index = old.indices.first(where: { $0 == verses.count || old[$0] != verses[$0] }),
+           let removed = old[index].poemID,
+           old.filter({ $0.poemID != removed }) == verses {
+            web.callAsyncJavaScript("""
+                const poem = document.querySelector('[data-poem="' + id + '"]');
+                const neighbor = poem.nextElementSibling ?? poem.previousElementSibling;
+                poem.remove();
+                neighbor?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+                """, arguments: ["id": removed.uuidString], in: nil, in: .page)
+            return
+        }
         context.coordinator.loading = verses
         web.loadHTMLString("""
         <!doctype html>
