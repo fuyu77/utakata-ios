@@ -5,7 +5,7 @@ struct PersonalPoems: View {
     @Binding var composing: Bool
     let onReading: (Bool) -> Void
 
-    @State private var editing: Poem?
+    @State private var selected: Binding<Poem>?
 
     var body: some View {
         Group {
@@ -18,19 +18,16 @@ struct PersonalPoems: View {
             } else {
                 Paper(verses: poems.map { Verse(parts: $0.body, poemID: $0.id) },
                       liked: .constant([]), bottomInset: 0, onReading: onReading,
-                      onEdit: { id in editing = poems.first { $0.id == id } })
+                      onOpenPoem: { id in selected = $poems.first { $0.id == id } })
             }
         }
         // 長い歌の末尾がメニューに重ならないよう、操作欄の上までを紙面にする。
         .padding(.bottom, BottomBar.height)
         .fullScreenCover(isPresented: $composing) {
-            PoemEditor { poems.insert(Poem(body: $0), at: 0) }
+            PoemEditor { poems.insert(Poem(createdAt: .now, body: $0), at: 0) }
         }
-        .fullScreenCover(item: $editing) { poem in
-            PoemEditor(poem: poem) { body in
-                guard let index = poems.firstIndex(where: { $0.id == poem.id }) else { return }
-                poems[index].body = body
-            }
+        .fullScreenCover(item: $selected) { poem in
+            PoemDetail(poem: poem)
         }
     }
 }

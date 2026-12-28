@@ -19,6 +19,7 @@ struct Poem: Identifiable {
     }
 
     let id = UUID()
+    let createdAt: Date
     var body: [Part]
     var alternatives: [[Part]] = []
 }

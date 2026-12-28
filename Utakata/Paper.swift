@@ -100,14 +100,14 @@ struct Paper: UIViewRepresentable {
     let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
-    var onEdit: ((Poem.ID) -> Void)?
+    var onOpenPoem: ((Poem.ID) -> Void)?
     var previewCursor: Int?
     var onTapPaper: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var liked = Set<Int>()
-        var onEdit: ((Poem.ID) -> Void)?
+        var onOpenPoem: ((Poem.ID) -> Void)?
         var loading: [Verse]?
         var onLike: ((Int) -> Void)?
 
@@ -193,7 +193,7 @@ struct Paper: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             if let value = message.body as? String, let id = UUID(uuidString: value) {
-                onEdit?(id)
+                onOpenPoem?(id)
                 return
             }
             if message.name == "showBar" {
@@ -242,7 +242,7 @@ struct Paper: UIViewRepresentable {
         let web = WKWebView()
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
-        web.configuration.userContentController.add(context.coordinator, name: "edit")
+        web.configuration.userContentController.add(context.coordinator, name: "openPoem")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -255,7 +255,7 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onTapPaper = onTapPaper
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
-        context.coordinator.onEdit = onEdit
+        context.coordinator.onOpenPoem = onOpenPoem
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -348,7 +348,7 @@ struct Paper: UIViewRepresentable {
             const handlers = window.webkit.messageHandlers;
             const poem = event.target.closest('[data-poem] > div')?.parentElement;
             const button = event.target.closest('.publication button');
-            if (poem) handlers.edit.postMessage(poem.dataset.poem);
+            if (poem) handlers.openPoem.postMessage(poem.dataset.poem);
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });
