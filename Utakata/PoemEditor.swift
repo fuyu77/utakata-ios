@@ -11,9 +11,9 @@ struct PoemEditor: View {
     @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
-    init(poem: Poem? = nil, save: @escaping ([Poem.Part]) -> Void) {
+    init(parts: [Poem.Part] = [], save: @escaping ([Poem.Part]) -> Void) {
         self.save = save
-        let input = PoemInput(parts: poem?.body ?? [])
+        let input = PoemInput(parts: parts)
         original = input.parts
         _input = State(initialValue: input)
     }

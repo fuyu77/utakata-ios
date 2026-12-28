@@ -26,7 +26,47 @@ struct Poem: Identifiable {
         }
     }
 
+    struct Draft: Identifiable {
+        let id = UUID()
+        var body: [Part]
+    }
+
     let id = UUID()
     var createdAt: Date
-    var body: [Part]
+    private(set) var drafts: [Draft]
+    private var currentIndex = 0
+
+    init(createdAt: Date, body: [Part]) {
+        self.createdAt = createdAt
+        drafts = [Draft(body: body)]
+    }
+
+    var current: Draft { drafts[currentIndex] }
+    var body: [Part] {
+        get { current.body }
+        set { drafts[currentIndex].body = newValue }
+    }
+
+    var canAddDraft: Bool { drafts.count < 6 }
+
+    mutating func addDraft(_ body: [Part]) {
+        guard canAddDraft else { return }
+        drafts.append(Draft(body: body))
+    }
+
+    mutating func editDraft(_ id: Draft.ID, body: [Part]) {
+        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return }
+        drafts[index].body = body
+    }
+
+    mutating func useDraft(_ id: Draft.ID) {
+        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return }
+        currentIndex = index
+    }
+
+    mutating func deleteDraft(_ id: Draft.ID) {
+        guard let index = drafts.firstIndex(where: { $0.id == id }), index != currentIndex else { return }
+        drafts.remove(at: index)
+        if index < currentIndex { currentIndex -= 1 }
+    }
 }

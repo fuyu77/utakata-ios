@@ -5,6 +5,7 @@ struct PoemDetail: View {
     let save: (Poem) -> Void
     let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var revising = false
     @State private var editing = false
     @State private var editingDate = false
     @State private var confirmingDeletion = false
@@ -21,6 +22,8 @@ struct PoemDetail: View {
                     .accessibilityHint("本文を編集")
 
                     dateRow
+                    Button("推敲") { revising = true }
+                        .buttonStyle(ActionStyle(.secondary))
                 }
                 .buttonStyle(ActionStyle())
                 .frame(maxWidth: 520)
@@ -51,8 +54,14 @@ struct PoemDetail: View {
                 save(poem)
             }
         }
+        .fullScreenCover(isPresented: $revising) {
+            PoemRevision(poem: poem) { updated in
+                poem = updated
+                save(updated)
+            }
+        }
         .fullScreenCover(isPresented: $editing) {
-            PoemEditor(poem: poem) { body in
+            PoemEditor(parts: poem.body) { body in
                 poem.body = body
                 save(poem)
             }

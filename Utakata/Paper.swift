@@ -44,7 +44,8 @@ struct Poet: Equatable {
 struct Verse: Equatable {
     let parts: [Poem.Part]
     var publication: Publication?
-    var poemID: Poem.ID?
+    var itemID: UUID?
+    var isCurrent = false
 
     struct Publication: Equatable {
         let id: Int
@@ -82,12 +83,21 @@ struct Verse: Equatable {
               \(poet.avatar.svg(escapedName: escape(poet.name)))
             </footer>
             """
+        } else if isCurrent {
+            footer = """
+            <footer aria-label="使用中">
+              <svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor"
+                   stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".68">
+                <path d="M3 11.5 1.5 4.5 6 7 9 2 12 7 16.5 4.5 15 11.5Z M3.5 14H14.5"/>
+              </svg>
+            </footer>
+            """
         } else {
             footer = ""
         }
-        if let poemID {
+        if let itemID {
             return """
-            <article data-poem="\(poemID)" role="button" tabindex="0"><div>\(body)</div></article>
+            <article data-item="\(itemID)" role="button" tabindex="0"><div>\(body)</div>\(footer)</article>
             """
         }
         return "<article><div>\(body)</div>\(footer)</article>"
@@ -100,14 +110,14 @@ struct Paper: UIViewRepresentable {
     let onReading: (Bool) -> Void
 
     var selectedPoemID: Poem.ID?
-    var onOpenPoem: ((Poem.ID) -> Void)?
+    var onOpenItem: ((UUID) -> Void)?
     var previewCursor: Int?
     var onPreviewInteraction: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
         var liked = Set<Int>()
-        var onOpenPoem: ((Poem.ID) -> Void)?
+        var onOpenItem: ((UUID) -> Void)?
         var loading: [Verse]?
         var onLike: ((Int) -> Void)?
 
@@ -194,7 +204,7 @@ struct Paper: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             if let value = message.body as? String, let id = UUID(uuidString: value) {
-                onOpenPoem?(id)
+                onOpenItem?(id)
                 return
             }
             if message.name == "showBar" {
@@ -243,7 +253,7 @@ struct Paper: UIViewRepresentable {
         let web = WKWebView()
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
-        web.configuration.userContentController.add(context.coordinator, name: "openPoem")
+        web.configuration.userContentController.add(context.coordinator, name: "openItem")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -256,7 +266,7 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onPreviewInteraction = onPreviewInteraction
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
-        context.coordinator.onOpenPoem = onOpenPoem
+        context.coordinator.onOpenItem = onOpenItem
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -274,8 +284,8 @@ struct Paper: UIViewRepresentable {
             if context.coordinator.loading == nil {
                 // 日時編集で移動した一首は、紙面の倍率を変えずに移動先で見せる。
                 if let selectedPoemID,
-                   let from = old.firstIndex(where: { $0.poemID == selectedPoemID }),
-                   let to = verses.firstIndex(where: { $0.poemID == selectedPoemID }),
+                   let from = old.firstIndex(where: { $0.itemID == selectedPoemID }),
+                   let to = verses.firstIndex(where: { $0.itemID == selectedPoemID }),
                    from != to {
                     web.callAsyncJavaScript("""
                         const articles = document.getElementsByTagName('article');
@@ -293,15 +303,26 @@ struct Paper: UIViewRepresentable {
             }
             return
         }
+        // 新しい案は紙面の左端に追加し、画面幅を超えても保存した案を見せる。
+        if let old, context.coordinator.loading == nil, verses.count == old.count + 1,
+           verses.dropLast().elementsEqual(old), let added = verses.last, added.itemID != nil {
+            web.callAsyncJavaScript("""
+                const last = document.querySelector('article:last-of-type');
+                last.insertAdjacentHTML('afterend', html);
+                fitCombined(last.nextElementSibling);
+                last.nextElementSibling.scrollIntoView({block: 'start', inline: 'nearest'});
+                """, arguments: ["html": added.html], in: nil, in: .page)
+            return
+        }
         // 削除時も同じ紙面を保ち、端の一首を消した場合は隣の歌を表示する。
         if let old, context.coordinator.loading == nil, old.count == verses.count + 1,
            let index = old.indices.first(where: { $0 == verses.count || old[$0] != verses[$0] }),
-           let removed = old[index].poemID,
-           old.filter({ $0.poemID != removed }) == verses {
+           let removed = old[index].itemID,
+           old.filter({ $0.itemID != removed }) == verses {
             web.callAsyncJavaScript("""
                 // 紙面の幅が変わるとWebKitが初期倍率に戻すことがある。
                 document.querySelector('meta[name=viewport]').content = 'width=device-width,initial-scale=' + scale;
-                const poem = document.querySelector('[data-poem="' + id + '"]');
+                const poem = document.querySelector('[data-item="' + id + '"]');
                 const neighbor = poem.nextElementSibling ?? poem.previousElementSibling;
                 poem.remove();
                 neighbor?.scrollIntoView({block: 'nearest', inline: 'nearest'});
@@ -330,7 +351,7 @@ struct Paper: UIViewRepresentable {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
-        article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
+        article[data-item] > div, article[data-item] > footer { cursor:pointer; -webkit-user-select:none }
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
         rt { font-size:0.5em }
@@ -378,9 +399,9 @@ struct Paper: UIViewRepresentable {
         \(previewCursor == nil ? "" : Self.previewScript)
         document.addEventListener('click', event => {
             const handlers = window.webkit.messageHandlers;
-            const poem = event.target.closest('[data-poem] > div')?.parentElement;
+            const item = event.target.closest('[data-item]');
             const button = event.target.closest('.publication button');
-            if (poem) handlers.openPoem.postMessage(poem.dataset.poem);
+            if (item && (item !== event.target || event.detail === 0)) handlers.openItem.postMessage(item.dataset.item);
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });

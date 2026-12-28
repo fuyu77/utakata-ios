@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     func confirmationModal(
-        _ title: String, isPresented: Binding<Bool>,
+        _ title: String, detail: String? = nil, isPresented: Binding<Bool>,
         confirm: String, role: ButtonRole, action: @escaping () -> Void,
         onCancel: @escaping () -> Void = {}
     ) -> some View {
@@ -10,46 +10,12 @@ extension View {
             isPresented.wrappedValue = false
             onCancel()
         }
-        return self
-            .allowsHitTesting(!isPresented.wrappedValue)
-            .accessibilityHidden(isPresented.wrappedValue)
-            .overlay {
-                if isPresented.wrappedValue {
-                    ZStack {
-                        Color.black.opacity(0.16)
-                            .ignoresSafeArea()
-                            .onTapGesture(perform: cancel)
-                            .accessibilityHidden(true)
-                        ConfirmationModal(title: title, confirm: confirm, role: role, cancel: cancel) {
-                            isPresented.wrappedValue = false
-                            action()
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    .ignoresSafeArea(.keyboard)
-                }
+        return actionModal(title, detail: detail, isPresented: isPresented.wrappedValue, cancel: cancel) {
+            let cancelButton = Button("キャンセル", role: .cancel, action: cancel)
+            let confirmButton = Button(confirm, role: role) {
+                isPresented.wrappedValue = false
+                action()
             }
-    }
-}
-
-private struct ConfirmationModal: View {
-    let title: String
-    let confirm: String
-    let role: ButtonRole
-    let cancel: () -> Void
-    let action: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(title)
-                .font(Typography.question)
-                .tracking(0.6)
-                .foregroundStyle(Ink.primary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 26)
-                .accessibilityAddTraits(.isHeader)
-            Divider()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) {
                     cancelButton
@@ -63,20 +29,58 @@ private struct ConfirmationModal: View {
                     confirmButton
                 }
             }
-            .buttonStyle(ActionStyle(.choice))
+        }
+    }
+
+    func actionModal(
+        _ title: String, detail: String?, isPresented: Bool,
+        cancel: @escaping () -> Void, @ViewBuilder actions: () -> some View
+    ) -> some View {
+        let modal = VStack(spacing: 0) {
+            Text(title)
+                .font(Typography.question)
+                .tracking(0.6)
+                .foregroundStyle(Ink.primary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.top, 26)
+                .padding(.bottom, detail == nil ? 26 : 14)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                let description = Text(detail)
+                    .font(Typography.note)
+                    .foregroundStyle(Ink.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                ViewThatFits(in: .vertical) {
+                    description.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { description }.frame(maxHeight: 100)
+                }
+                .padding(.bottom, 22)
+            }
+            Divider()
+            actions().buttonStyle(ActionStyle(.choice))
         }
         .frame(maxWidth: 302)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape, cancel)
-    }
 
-    private var cancelButton: some View {
-        Button("キャンセル", role: .cancel, action: cancel)
-    }
-
-    private var confirmButton: some View {
-        Button(confirm, role: role, action: action)
+        return self
+            .allowsHitTesting(!isPresented)
+            .accessibilityHidden(isPresented)
+            .overlay {
+                if isPresented {
+                    ZStack {
+                        Color.black.opacity(0.16)
+                            .ignoresSafeArea()
+                            .onTapGesture(perform: cancel)
+                            .accessibilityHidden(true)
+                        modal.padding(.horizontal, 20)
+                    }
+                    .ignoresSafeArea(.keyboard)
+                }
+            }
     }
 }
