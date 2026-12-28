@@ -49,6 +49,10 @@ struct PoemEditor: View {
                     .padding(.horizontal, 19)
                     .padding(.vertical, 17)
                     .allowsHitTesting(pending == nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .background {
+                        Color.clear.contentShape(Rectangle()).onTapGesture(perform: dismissKeyboard)
+                    }
                 Divider().padding(.vertical, 24)
                 paper.frame(width: 82)
             }

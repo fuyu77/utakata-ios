@@ -135,6 +135,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         }
         isBlank = storage.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         parts = parts(from: storage)
+        textView.invalidateIntrinsicContentSize()
         textViewDidChangeSelection(view)
     }
 
@@ -244,4 +245,12 @@ struct PoemTextView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextView { input.view }
     func updateUIView(_ uiView: UITextView, context: Context) {}
+
+    // 本文の下はキーボードを閉じる余白にし、長い歌は入力欄の中でスクロールする。
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        let textHeight = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let height = max(ControlLayout.target, ceil(textHeight))
+        return CGSize(width: width, height: min(height, proposal.height ?? height))
+    }
 }
