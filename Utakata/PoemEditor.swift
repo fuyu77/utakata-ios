@@ -7,7 +7,7 @@ struct PoemEditor: View {
     @State private var input: PoemInput
     @State private var ruby = ""
     @State private var confirmingDiscard = false
-    @State private var resumeTyping = false
+    @State private var resumeAfterDiscard = false
     @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
@@ -37,7 +37,7 @@ struct PoemEditor: View {
         editor
             .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
                                confirm: "破棄する", role: .destructive, action: { dismiss() }) {
-                if resumeTyping { input.view.becomeFirstResponder() }
+                if resumeAfterDiscard { input.view.becomeFirstResponder() }
             }
     }
 
@@ -71,7 +71,7 @@ struct PoemEditor: View {
 
     private func tapManuscriptSpace() {
         switch pending?.kind {
-        case nil:
+        case nil, .combine:
             if input.view.isFirstResponder {
                 input.view.resignFirstResponder()
             } else {
@@ -79,8 +79,6 @@ struct PoemEditor: View {
             }
         case .ruby:
             enteringRuby.toggle()
-        case .combine:
-            break
         }
     }
 
@@ -96,7 +94,7 @@ struct PoemEditor: View {
                 else if input.parts == original { dismiss() }
                 else {
                     selectionHint = nil
-                    resumeTyping = input.view.isFirstResponder
+                    resumeAfterDiscard = input.view.isFirstResponder
                     input.view.resignFirstResponder()
                     confirmingDiscard = true
                 }
@@ -113,7 +111,7 @@ struct PoemEditor: View {
                     TextField("よみ", text: $ruby)
                         .focused($enteringRuby)
                         .submitLabel(.done)
-                        .onSubmit { finishNotation(apply: true) }
+                        .onSubmit { finishNotation(apply: true, submittedFromKeyboard: true) }
                         .task { enteringRuby = true }
                 } else {
                     Text("縦中横").lineLimit(1)
@@ -166,7 +164,6 @@ struct PoemEditor: View {
                     selectionHint = "ルビを振る文字を選択してください"
                     return
                 }
-                resumeTyping = input.view.isFirstResponder
                 ruby = input.reading ?? ""
                 input.pending = .init(kind: .ruby, range: input.rubyTarget)
             }
@@ -175,9 +172,7 @@ struct PoemEditor: View {
                     selectionHint = "縦中横にする文字を選択してください"
                     return
                 }
-                resumeTyping = input.view.isFirstResponder
                 input.pending = .init(kind: .combine, range: input.target)
-                input.view.resignFirstResponder()
             }
             if input.hasNotation {
                 Button("解除") { input.apply(.clear, in: input.target) }
@@ -187,11 +182,11 @@ struct PoemEditor: View {
         .minimumScaleFactor(0.8)
     }
 
-    private func finishNotation(apply: Bool) {
+    private func finishNotation(apply: Bool, submittedFromKeyboard: Bool = false) {
         guard let pending else { return }
         if apply, let change { input.apply(change, in: pending.range) }
-        enteringRuby = false
+        // よみ欄を外す前に本文へ入力を引き継ぎ、キーボードを閉じずに書き続ける。
+        if enteringRuby || submittedFromKeyboard { input.view.becomeFirstResponder() }
         input.pending = nil
-        if resumeTyping { input.view.becomeFirstResponder() }
     }
 }
