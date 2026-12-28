@@ -36,20 +36,20 @@ struct BottomBar: View {
             }
         }
         .buttonStyle(ActionStyle())
-        .padding(.horizontal, ControlLayout.barInset)
+        .padding(.horizontal, compact ? ControlLayout.compactBarInset : ControlLayout.barInset)
         .frame(height: ControlLayout.barHeight)
         .overlay {
             Group {
                 switch center {
                 case let .tabs(tabs, selection, select):
                     BarTabs(tabs: tabs, selection: selection, select: select)
-                        .padding(.horizontal, ControlLayout.barHeight)
                 case .title(let title):
                     Text(title)
                         .font(Typography.action)
-                        .tracking(2).lineLimit(1).padding(.horizontal, 60)
+                        .tracking(2).lineLimit(1)
                 }
             }
+            .padding(.horizontal, ControlLayout.barInset + ControlLayout.barHeight)
             .opacity(compact ? 0 : 1)
             .allowsHitTesting(!compact)
             .accessibilityHidden(compact)

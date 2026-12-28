@@ -33,11 +33,12 @@ struct PoemDetail: View {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
                 Spacer()
-                Button(role: .destructive) { confirmingDeletion = true } label: { BarIcon.trash }
-                    .accessibilityLabel("この短歌を削除")
-                    .padding(.trailing, 20)
-                Button { editing = true } label: { BarIcon.pencil }
-                    .accessibilityLabel("短歌を編集")
+                HStack(spacing: ControlLayout.barActionSpacing) {
+                    Button(role: .destructive) { confirmingDeletion = true } label: { BarIcon.trash }
+                        .accessibilityLabel("この短歌を削除")
+                    Button { editing = true } label: { BarIcon.pencil }
+                        .accessibilityLabel("短歌を編集")
+                }
             }
             .actionBar()
         }
@@ -107,7 +108,6 @@ private struct CreationDateEditor: View {
                     dismiss()
                 }
                 .buttonStyle(ActionStyle(.emphasized))
-                .padding(.trailing, 5)
             }
             .actionBar()
             .padding(.bottom, 8)

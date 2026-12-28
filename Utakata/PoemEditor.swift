@@ -130,7 +130,6 @@ struct PoemEditor: View {
                 }
             }
             .buttonStyle(ActionStyle(.emphasized))
-            .padding(.trailing, 5)
             .disabled(pending == nil ? input.isBlank : change == nil)
             .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
         }
@@ -158,7 +157,7 @@ struct PoemEditor: View {
     }
 
     private var notationTools: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: ControlLayout.barActionSpacing) {
             Button("ルビ") {
                 guard input.target.length > 0 else {
                     selectionHint = "ルビを振る文字を選択してください"
