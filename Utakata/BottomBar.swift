@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct BottomBar: View {
-    static let height: CGFloat = 48
     let center: Center
     let compact: Bool
     let openMenu: () -> Void
@@ -10,13 +9,6 @@ struct BottomBar: View {
     enum Center {
         case title(String)
         case tabs([ScreenTab], selection: ScreenTab, select: (ScreenTab) -> Void)
-
-        var backgroundOpacity: Double {
-            switch self {
-            case .tabs: 0.7
-            case .title: 0
-            }
-        }
     }
 
     struct Pencil {
@@ -43,17 +35,18 @@ struct BottomBar: View {
                     .accessibilityHidden(compact)
             }
         }
-        .padding(.horizontal, 2)
-        .frame(height: Self.height)
+        .buttonStyle(ActionStyle())
+        .padding(.horizontal, ControlLayout.barInset)
+        .frame(height: ControlLayout.barHeight)
         .overlay {
             Group {
                 switch center {
                 case let .tabs(tabs, selection, select):
                     BarTabs(tabs: tabs, selection: selection, select: select)
-                        .padding(.horizontal, 48)
+                        .padding(.horizontal, ControlLayout.barHeight)
                 case .title(let title):
                     Text(title)
-                        .font(.custom("HiraMinProN-W3", size: 16))
+                        .font(Typography.action)
                         .tracking(2).lineLimit(1).padding(.horizontal, 60)
                 }
             }
@@ -68,15 +61,14 @@ struct BottomBar: View {
             // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
             barContent
                 .frame(width: bounds.size.width)
-                .background(.white.opacity(center.backgroundOpacity))
-                .frame(width: compact ? Self.height : bounds.size.width, alignment: .leading)
+                .frame(width: compact ? ControlLayout.barHeight : bounds.size.width, alignment: .leading)
                 .clipShape(Capsule())
                 .contentShape(Capsule())
-                .glassEffect(.regular, in: Capsule())
+                .barSurface()
                 .animation(barAnimation, value: compact)
         }
-        .frame(height: Self.height)
-        .padding(.horizontal, 12)
+        .frame(height: ControlLayout.barHeight)
+        .padding(.horizontal, ControlLayout.barMargin)
     }
 }
 
@@ -113,7 +105,5 @@ enum BarIcon: View {
         .stroke(style: StrokeStyle(lineWidth: self == .menu ? 1.3 : 1.05, lineJoin: .round))
         .frame(width: 24, height: 24)
         .scaleEffect(22.0 / 24)
-        .frame(width: 44, height: 44)
-        .contentShape(Rectangle())
     }
 }

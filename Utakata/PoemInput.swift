@@ -63,7 +63,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private let base: [NSAttributedString.Key: Any] = {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 7
-        return [.font: UIFont(name: "HiraMinProN-W3", size: 19) ?? UIFont.systemFont(ofSize: 19),
+        return [.font: Typography.manuscript,
                 .foregroundColor: UIColor.label, .paragraphStyle: paragraph]
     }()
 
@@ -71,6 +71,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         super.init()
         view.backgroundColor = .clear
         view.returnKeyType = .done
+        view.keyboardDismissMode = .interactive
         view.accessibilityLabel = "短歌の本文"
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         for part in parts {
@@ -98,7 +99,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
                   replacementText text: String) -> Bool {
-        // 縦中横の確認中はキーボードを保ち、選択中の本文への入力だけを止める。
         guard pending == nil else { return false }
         guard text == "\n" else { return true }
         textView.resignFirstResponder()
@@ -135,6 +135,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         }
         isBlank = storage.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         parts = parts(from: storage)
+        textView.invalidateIntrinsicContentSize()
         textViewDidChangeSelection(view)
     }
 
@@ -196,8 +197,8 @@ final class PoemInput: NSObject, UITextViewDelegate {
         storage.endEditing()
         switch change {
         case .ruby, .combine:
-            // 続けて入力した文字で親文字を置き換えないよう、本文の末尾に戻す。
-            view.selectedRange = NSRange(location: storage.length, length: 0)
+            // 続けて入力した文字で親文字を置き換えないよう、表記を付けた範囲の直後に移す。
+            view.selectedRange = NSRange(location: NSMaxRange(range), length: 0)
         case .clear:
             view.selectedRange = range
         }
@@ -244,4 +245,12 @@ struct PoemTextView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextView { input.view }
     func updateUIView(_ uiView: UITextView, context: Context) {}
+
+    // 本文とその下の余白を分け、長い歌は入力欄の中でスクロールする。
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        let textHeight = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let height = max(ControlLayout.target, ceil(textHeight))
+        return CGSize(width: width, height: min(height, proposal.height ?? height))
+    }
 }

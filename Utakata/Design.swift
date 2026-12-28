@@ -1,0 +1,92 @@
+import SwiftUI
+
+enum Typography {
+    static let mincho = "HiraMinProN-W3"
+    static let manuscript = UIFont(name: mincho, size: 19) ?? .systemFont(ofSize: 19)
+    static let verseSize = 18
+    static let question = Font.custom(mincho, size: 18)
+    static let action = Font.custom(mincho, size: 16)
+    static let actionSpacing: CGFloat = 1
+    static let tab = Font.custom(mincho, size: 15)
+    static let note = Font.custom(mincho, size: 14)
+}
+
+enum Ink {
+    static let primary = Color(uiColor: .label)
+    static let secondary = Color(uiColor: UIColor { traits in
+        UIColor(white: traits.userInterfaceStyle == .dark ? 0.7 : 0.37, alpha: 1)
+    })
+    static let warning = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 1, green: 0.56, blue: 0.52, alpha: 1)
+            : UIColor(red: 0.69, green: 0.17, blue: 0.15, alpha: 1)
+    })
+}
+
+enum ControlLayout {
+    static let target: CGFloat = 44
+    static let barHeight: CGFloat = 48
+    static let barMargin: CGFloat = 12
+    static let barInset = (barHeight - target) / 2
+    static let pressedOpacity = 0.45
+    static let disabledOpacity = 0.3
+}
+
+extension View {
+    func barSurface() -> some View {
+        glassEffect(.regular, in: Capsule())
+    }
+
+    func actionBar() -> some View {
+        self
+            .font(Typography.action)
+            .buttonStyle(ActionStyle())
+            .padding(.horizontal, ControlLayout.barInset)
+            .frame(height: ControlLayout.barHeight)
+            .barSurface()
+            .padding(.horizontal, ControlLayout.barMargin)
+    }
+
+    func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
+        opacity(enabled ? (pressed ? ControlLayout.pressedOpacity : 1) : ControlLayout.disabledOpacity)
+    }
+}
+
+struct ActionStyle: ButtonStyle {
+    enum Appearance { case plain, emphasized, choice }
+    private let appearance: Appearance
+    @Environment(\.isEnabled) private var enabled
+
+    init(_ appearance: Appearance = .plain) {
+        self.appearance = appearance
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let label = configuration.label
+            .font(Typography.action)
+            .tracking(Typography.actionSpacing)
+            .foregroundStyle(configuration.role == .destructive ? Ink.warning : Ink.primary)
+
+        Group {
+            switch appearance {
+            case .plain:
+                label
+            case .emphasized:
+                label
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 34)
+                    .fixedSize()
+                    .background { GlassCapsule(role: .action) }
+            case .choice:
+                label
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(minWidth: ControlLayout.target, minHeight: ControlLayout.target)
+        .contentShape(Rectangle())
+        .controlFeedback(pressed: configuration.isPressed, enabled: enabled)
+    }
+}

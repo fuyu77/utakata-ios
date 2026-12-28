@@ -5,9 +5,9 @@ struct PoemEditor: View {
     private let save: ([Poem.Part]) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input: PoemInput
-    @State private var reading = false
     @State private var ruby = ""
     @State private var confirmingDiscard = false
+    @State private var resumeTyping = false
     @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
@@ -36,61 +36,70 @@ struct PoemEditor: View {
     var body: some View {
         editor
             .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
-                               confirm: "破棄する", role: .destructive) {
-                dismiss()
-            } onCancel: {
-                if !reading { input.view.becomeFirstResponder() }
+                               confirm: "破棄する", role: .destructive, action: { dismiss() }) {
+                if resumeTyping { input.view.becomeFirstResponder() }
             }
     }
 
-    @ViewBuilder private var editor: some View {
-        if reading {
-            VStack(spacing: 0) {
-                paper
-                controls
-            }
-        } else {
+    private var editor: some View {
+        VStack(spacing: 0) {
             HStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    PoemTextView(input: input)
-                        .task { input.view.becomeFirstResponder() }
-                        .padding(.horizontal, 19)
-                        .padding(.vertical, 17)
-                        .allowsHitTesting(pending == nil)
-                    controls.padding(.bottom, 8)
-                }
+                PoemTextView(input: input)
+                    .task { input.view.becomeFirstResponder() }
+                    .padding(.horizontal, 19)
+                    .padding(.vertical, 17)
+                    .allowsHitTesting(pending == nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .background {
+                        Color.clear.contentShape(Rectangle()).onTapGesture(perform: tapManuscriptSpace)
+                    }
                 Divider().padding(.vertical, 24)
                 paper.frame(width: 82)
             }
-            .tint(.primary)
+            controls.padding(.bottom, 8)
         }
+        .tint(.primary)
     }
 
     private var paper: some View {
-        Paper(verses: [Verse(parts: preview)], liked: .constant([]), bottomInset: 0,
-              onReading: { _ in }, previewCursor: reading ? nil : input.cursor,
-              onTapPaper: toggleReading)
-            .accessibilityHint(reading ? "タップして編集" : "タップして一首を読む")
+        let cursor = pending.map { NSMaxRange($0.range) } ?? input.cursor
+        return Paper(verses: [Verse(parts: preview)], liked: .constant([]),
+                     onReading: { _ in }, previewCursor: cursor,
+                     onPreviewInteraction: dismissKeyboard)
+            .accessibilityHint("タップしてキーボードを閉じる")
     }
 
-    private func toggleReading() {
-        guard pending == nil, !input.isBlank || reading else { return }
-        if reading {
-            reading = false
-        } else {
-            input.view.resignFirstResponder()
-            reading = true
+    private func tapManuscriptSpace() {
+        switch pending?.kind {
+        case nil:
+            if input.view.isFirstResponder {
+                input.view.resignFirstResponder()
+            } else {
+                input.view.becomeFirstResponder()
+            }
+        case .ruby:
+            enteringRuby.toggle()
+        case .combine:
+            break
         }
+    }
+
+    private func dismissKeyboard() {
+        enteringRuby = false
+        input.view.resignFirstResponder()
     }
 
     private var controls: some View {
         HStack(spacing: 0) {
             Button {
                 if pending != nil { finishNotation(apply: false) }
-                else if input.parts != original {
+                else if input.parts == original { dismiss() }
+                else {
+                    selectionHint = nil
+                    resumeTyping = input.view.isFirstResponder
                     input.view.resignFirstResponder()
                     confirmingDiscard = true
-                } else { dismiss() }
+                }
             } label: { BarIcon.close }
             .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
             Spacer(minLength: 4)
@@ -109,9 +118,6 @@ struct PoemEditor: View {
                 } else {
                     Text("縦中横").lineLimit(1)
                 }
-            } else if reading {
-                Button(action: toggleReading) { BarIcon.pencil }
-                    .accessibilityLabel("編集")
             } else {
                 notationTools
             }
@@ -125,27 +131,22 @@ struct PoemEditor: View {
                     dismiss()
                 }
             }
-            .buttonStyle(GlassActionButtonStyle())
+            .buttonStyle(ActionStyle(.emphasized))
             .padding(.trailing, 5)
             .disabled(pending == nil ? input.isBlank : change == nil)
             .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
         }
-        .font(.custom("HiraMinProN-W3", size: 16))
-        .buttonStyle(EditorButtonStyle())
-        .padding(.horizontal, 2)
-        .frame(height: BottomBar.height)
-        .glassEffect(.regular, in: Capsule())
-        .padding(.horizontal, 12)
+        .actionBar()
         .overlay(alignment: .bottom) {
             if let selectionHint {
                 Text(selectionHint)
-                    .font(.custom("HiraMinProN-W3", size: 14))
+                    .font(Typography.note)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
-                    .padding(.bottom, BottomBar.height + 8)
+                    .padding(.bottom, ControlLayout.barHeight + 8)
                     .allowsHitTesting(false)
                     .task(id: selectionHint) {
                         AccessibilityNotification.Announcement(selectionHint).post()
@@ -156,7 +157,6 @@ struct PoemEditor: View {
         }
         .onChange(of: input.target) { selectionHint = nil }
         .onChange(of: input.parts) { selectionHint = nil }
-        .onChange(of: reading) { selectionHint = nil }
     }
 
     private var notationTools: some View {
@@ -166,6 +166,7 @@ struct PoemEditor: View {
                     selectionHint = "ルビを振る文字を選択してください"
                     return
                 }
+                resumeTyping = input.view.isFirstResponder
                 ruby = input.reading ?? ""
                 input.pending = .init(kind: .ruby, range: input.rubyTarget)
             }
@@ -174,13 +175,14 @@ struct PoemEditor: View {
                     selectionHint = "縦中横にする文字を選択してください"
                     return
                 }
+                resumeTyping = input.view.isFirstResponder
                 input.pending = .init(kind: .combine, range: input.target)
+                input.view.resignFirstResponder()
             }
             if input.hasNotation {
                 Button("解除") { input.apply(.clear, in: input.target) }
             }
         }
-        .tracking(1)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
@@ -188,18 +190,8 @@ struct PoemEditor: View {
     private func finishNotation(apply: Bool) {
         guard let pending else { return }
         if apply, let change { input.apply(change, in: pending.range) }
+        enteringRuby = false
         input.pending = nil
-        input.view.becomeFirstResponder()
-    }
-}
-
-private struct EditorButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .opacity(enabled ? (configuration.isPressed ? 0.45 : 1) : 0.3)
+        if resumeTyping { input.view.becomeFirstResponder() }
     }
 }

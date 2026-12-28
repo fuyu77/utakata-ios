@@ -97,13 +97,12 @@ struct Verse: Equatable {
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
     @Binding var liked: Set<Int>
-    let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
     var selectedPoemID: Poem.ID?
     var onOpenPoem: ((Poem.ID) -> Void)?
     var previewCursor: Int?
-    var onTapPaper: (() -> Void)?
+    var onPreviewInteraction: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
@@ -126,17 +125,18 @@ struct Paper: UIViewRepresentable {
 
         private var scrollLock: ScrollLock?
         var onReading: ((Bool) -> Void)?
-        var onTapPaper: (() -> Void)?
+        var onPreviewInteraction: (() -> Void)?
         var previewCursor: Int?
         private var dragOriginY: CGFloat?
 
-        func fitPreview(in web: WKWebView) {
+        func revealCursor(in web: WKWebView) {
             guard let previewCursor else { return }
-            web.callAsyncJavaScript("fitPreview(cursor)", arguments: ["cursor": previewCursor], in: nil, in: .page)
+            web.callAsyncJavaScript("revealCursor(cursor)", arguments: ["cursor": previewCursor], in: nil, in: .page)
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
+            onPreviewInteraction?()
             dragOriginY = scrollView.contentOffset.y
             guard !scrollView.isZooming, scrollView.zoomScale == 1,
                   scrollView.contentSize.width > scrollView.bounds.width,
@@ -198,7 +198,7 @@ struct Paper: UIViewRepresentable {
                 return
             }
             if message.name == "showBar" {
-                onTapPaper?()
+                onPreviewInteraction?()
                 onReading?(false)
                 return
             }
@@ -208,7 +208,7 @@ struct Paper: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             if let loading, let previous { render(previous, replacing: loading, in: webView) }
             loading = nil
-            fitPreview(in: webView)
+            revealCursor(in: webView)
             updateLikes(in: webView)
         }
 
@@ -253,7 +253,7 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
-        context.coordinator.onTapPaper = onTapPaper
+        context.coordinator.onPreviewInteraction = onPreviewInteraction
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
         context.coordinator.onOpenPoem = onOpenPoem
@@ -264,7 +264,7 @@ struct Paper: UIViewRepresentable {
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
         if context.coordinator.previous == verses {
-            if cursorChanged && context.coordinator.loading == nil { context.coordinator.fitPreview(in: web) }
+            if cursorChanged && context.coordinator.loading == nil { context.coordinator.revealCursor(in: web) }
             if likesChanged { context.coordinator.updateLikes(in: web) }
             return
         }
@@ -288,7 +288,7 @@ struct Paper: UIViewRepresentable {
                     return
                 }
                 context.coordinator.render(verses, replacing: old, in: web)
-                context.coordinator.fitPreview(in: web)
+                context.coordinator.revealCursor(in: web)
                 if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
             }
             return
@@ -318,13 +318,13 @@ struct Paper: UIViewRepresentable {
         :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
-          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(bottomInset)px);
-          font:18px "Hiragino Mincho ProN",serif; color:#191919;
+          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(ControlLayout.barHeight)px);
+          font:\(Typography.verseSize)px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(bottomInset)px);
+          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
         }
         article > div {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
@@ -348,11 +348,11 @@ struct Paper: UIViewRepresentable {
           -webkit-tap-highlight-color:transparent;
           -webkit-user-select:none; user-select:none;
           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-          width:46px; height:44px; padding:0; border:0; background:none;
+          width:46px; height:\(ControlLayout.target)px; padding:0; border:0; background:none;
           font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
-        .publication button:active svg { transform:scale(.88) }
+        .publication button:active { opacity:\(ControlLayout.pressedOpacity) }
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
@@ -389,24 +389,12 @@ struct Paper: UIViewRepresentable {
         """, baseURL: nil)
     }
 
-    // 一行を保ったまま実際の組み上がりで縮小し、13pxでも収まらない歌は編集位置を追う。
     private static let previewScript = """
     let position = 0;
-    function fitPreview(cursor) {
+    function revealCursor(cursor) {
         position = cursor;
         const line = document.querySelector('article > div');
-        // 縦書きのflex要素は縮小前の高さを保つことがあるため、文字列を直接測る。
-        const text = document.createRange();
-        text.selectNodeContents(line);
-        const available = window.innerHeight - 40;
-        line.style.fontSize = '18px';
-        const natural = text.getBoundingClientRect().height;
-        if (natural > available)
-            line.style.fontSize = Math.max(13, 18 * available / natural) + 'px';
-        fitCombined(line);
-        const height = Math.ceil(text.getBoundingClientRect().height);
-        line.style.height = height + 'px';
-        if (height <= available) return;
+        if (document.documentElement.scrollHeight <= window.innerHeight) return;
 
         const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
@@ -422,11 +410,11 @@ struct Paper: UIViewRepresentable {
             const rect = range.getBoundingClientRect();
             if (rect.top < 24 || rect.bottom > window.innerHeight - 16) {
                 const center = window.scrollY + rect.top - window.innerHeight / 2;
-                window.scrollTo(0, Math.max(0, Math.min(center, height - available)));
+                window.scrollTo(0, center);
             }
             break;
         }
     }
-    window.addEventListener('resize', () => fitPreview(position));
+    window.addEventListener('resize', () => revealCursor(position));
     """
 }

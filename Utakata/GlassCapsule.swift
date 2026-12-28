@@ -32,23 +32,3 @@ struct GlassCapsule: View {
         }
     }
 }
-
-struct GlassActionButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        ZStack {
-            GlassCapsule(role: .action)
-            configuration.label
-                .font(.custom("HiraMinProN-W3", size: 16))
-                .tracking(1)
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 34)
-        }
-        .fixedSize()
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(Rectangle())
-        .opacity(enabled ? (configuration.isPressed ? 0.45 : 1) : 0.3)
-    }
-}

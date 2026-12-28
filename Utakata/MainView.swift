@@ -52,8 +52,8 @@ struct MainView: View {
 
             if screen != .shared(.poem) && screen != .personal(.poem) {
                 Text([screen.context, tab?.label].compactMap { $0 }.joined(separator: "　／　"))
-                    .font(.custom("HiraMinProN-W3", size: 17))
-                    .foregroundStyle(.secondary)
+                    .font(.custom(Typography.mincho, size: 17))
+                    .foregroundStyle(Ink.secondary)
             }
         }
         .overlay(alignment: .bottom) {
@@ -95,7 +95,7 @@ private struct SharedPoems: View {
     var body: some View {
         ZStack {
             ForEach(visited, id: \.self) { tab in
-                Paper(verses: verses(for: tab), liked: $liked, bottomInset: BottomBar.height) { reading in
+                Paper(verses: verses(for: tab), liked: $liked) { reading in
                     if selection == tab { onReading(reading) }
                 }
                 .visible(selection == tab)
