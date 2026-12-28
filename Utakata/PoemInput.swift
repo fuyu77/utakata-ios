@@ -57,7 +57,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private(set) var reading: String?
     private(set) var hasNotation = false
     private(set) var cursor = 0
-    private(set) var isEditing = false
 
     private var storage: NSTextStorage { view.textStorage }
     private var fullRange: NSRange { NSRange(location: 0, length: storage.length) }
@@ -72,6 +71,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         super.init()
         view.backgroundColor = .clear
         view.returnKeyType = .done
+        view.keyboardDismissMode = .interactive
         view.accessibilityLabel = "短歌の本文"
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         for part in parts {
@@ -96,9 +96,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
         view.delegate = self
         textViewDidChange(view)
     }
-
-    func textViewDidBeginEditing(_ textView: UITextView) { isEditing = true }
-    func textViewDidEndEditing(_ textView: UITextView) { isEditing = false }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
                   replacementText text: String) -> Bool {

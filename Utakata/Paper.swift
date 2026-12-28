@@ -102,7 +102,7 @@ struct Paper: UIViewRepresentable {
 
     var onEdit: ((Poem.ID) -> Void)?
     var previewCursor: Int?
-    var onTapPaper: (() -> Void)?
+    var onPreviewInteraction: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
@@ -125,7 +125,7 @@ struct Paper: UIViewRepresentable {
 
         private var scrollLock: ScrollLock?
         var onReading: ((Bool) -> Void)?
-        var onTapPaper: (() -> Void)?
+        var onPreviewInteraction: (() -> Void)?
         var previewCursor: Int?
         private var dragOriginY: CGFloat?
 
@@ -136,6 +136,7 @@ struct Paper: UIViewRepresentable {
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
+            onPreviewInteraction?()
             dragOriginY = scrollView.contentOffset.y
             guard !scrollView.isZooming, scrollView.zoomScale == 1,
                   scrollView.contentSize.width > scrollView.bounds.width,
@@ -197,7 +198,7 @@ struct Paper: UIViewRepresentable {
                 return
             }
             if message.name == "showBar" {
-                onTapPaper?()
+                onPreviewInteraction?()
                 onReading?(false)
                 return
             }
@@ -252,7 +253,7 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
-        context.coordinator.onTapPaper = onTapPaper
+        context.coordinator.onPreviewInteraction = onPreviewInteraction
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
         context.coordinator.onEdit = onEdit
