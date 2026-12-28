@@ -30,6 +30,8 @@
 
 [一覧](Utakata/BottomBar.swift)と[作歌画面](Utakata/PoemEditor.swift)を行き来しても同じ位置で操作できるよう、バーの高さと余白を `ControlLayout` で揃える。小さなアイコンや文字を正確に狙わずに済むよう、メニューは行全体、タブや確認の選択肢は区画全体を押せるようにする。
 
+[短歌詳細](Utakata/PoemDetail.swift)のように複数の項目を個別に直せる画面では、各項目の右端に鉛筆を揃え、行全体を編集の入口にする。操作がどこまで及ぶかを見分けられるよう、一首全体の削除は編集する行から離す。
+
 ## 確認
 
 [confirmationModal](Utakata/ConfirmationModal.swift) を画面全体に適用する。操作の起点やキーボードの位置に左右されないよう、問いかけを中央に置き、背後の操作を止める。

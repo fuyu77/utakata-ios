@@ -11,6 +11,14 @@ struct Poem: Identifiable {
         let runs: [Run]
         let reading: String?
 
+        var text: String {
+            runs.map { run in
+                switch run {
+                case .text(let value), .combined(let value): value
+                }
+            }.joined()
+        }
+
         static func text(_ text: String) -> Self { Self(runs: [.text(text)], reading: nil) }
         static func combined(_ text: String) -> Self { Self(runs: [.combined(text)], reading: nil) }
         static func ruby(_ text: String, _ reading: String) -> Self {

@@ -11,42 +11,45 @@ struct PoemDetail: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GeometryReader { bounds in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Button { editing = true } label: {
-                            HorizontalPoem(parts: poem.body)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityHint("短歌を編集")
-                        .padding(.top, 72)
-                        .padding(.bottom, 60)
-
-                        Divider()
-                        dateRow.padding(.vertical, 12)
-                        Spacer(minLength: 72)
-
-                        Button("この短歌を削除", role: .destructive) { confirmingDeletion = true }
-                            .padding(.bottom, 80)
-                            .opacity(confirmingDeletion ? 0 : 1)
+            ScrollView {
+                VStack(spacing: 0) {
+                    editRow(padding: 36, action: { editing = true }) {
+                        HorizontalPoem(parts: poem.body)
                     }
-                    .buttonStyle(ActionStyle())
-                    .frame(maxWidth: 520, minHeight: bounds.size.height)
-                    .padding(.horizontal, 28)
+                    .accessibilityLabel(poem.body.map(\.text).joined())
+                    .accessibilityHint("本文を編集")
+
+                    Divider()
+
+                    editRow(padding: 16, action: { editingDate = true }) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("作成日時")
+                                .font(Typography.note)
+                                .foregroundStyle(Ink.secondary)
+                            Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+                                .tracking(0)
+                        }
+                    }
+                    .accessibilityHint("作成日時を編集")
                 }
+                .frame(maxWidth: 520)
+                .padding(.horizontal, 24)
+                .padding(.top, 24)
             }
+
             HStack(spacing: 0) {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
                 Spacer()
-                Button("短歌を編集") { editing = true }
-                    .buttonStyle(ActionStyle(.emphasized))
-                    .padding(.trailing, 5)
+                Button(role: .destructive) { confirmingDeletion = true } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 17, weight: .light))
+                }
+                .accessibilityLabel("この短歌を削除")
             }
             .actionBar()
-            .padding(.bottom, 8)
         }
+        .accessibilityAction(.escape) { dismiss() }
         .confirmationModal("この短歌を削除しますか？", isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .sheet(isPresented: $editingDate) {
@@ -63,38 +66,21 @@ struct PoemDetail: View {
         }
     }
 
-    private var dateRow: some View {
-        Button { editingDate = true } label: {
-            HStack(spacing: 12) {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        dateLabel
-                        Spacer()
-                        timestamp
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        dateLabel
-                        timestamp
-                    }
+    private func editRow(
+        padding: CGFloat, action: @escaping () -> Void, @ViewBuilder content: () -> some View
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                content()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                }
                 BarIcon.pencil
+                    .accessibilityHidden(true)
             }
             .frame(minHeight: ControlLayout.target)
+            .padding(.vertical, padding)
             .contentShape(Rectangle())
         }
-        .accessibilityHint("日付と時刻を変更")
-    }
-
-    private var dateLabel: some View {
-        Text("作成日時")
-            .font(Typography.note)
-            .foregroundStyle(Ink.secondary)
-    }
-
-    private var timestamp: some View {
-        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
-            .tracking(0)
+        .buttonStyle(ActionStyle())
     }
 }
 
@@ -143,11 +129,6 @@ private struct HorizontalPoem: UIViewRepresentable {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = size * 0.8
         for part in parts {
-            let base = part.runs.map { run in
-                switch run {
-                case .text(let value), .combined(let value): value
-                }
-            }.joined()
             var attributes: [NSAttributedString.Key: Any] = [
                 .font: UIFont(name: Typography.mincho, size: size) ?? .systemFont(ofSize: size),
                 .paragraphStyle: style,
@@ -157,7 +138,7 @@ private struct HorizontalPoem: UIViewRepresentable {
                 attributes[.init(kCTRubyAnnotationAttributeName as String)] =
                     CTRubyAnnotationCreateWithAttributes(.auto, .auto, .before, reading as CFString, [:] as CFDictionary)
             }
-            result.append(NSAttributedString(string: base, attributes: attributes))
+            result.append(NSAttributedString(string: part.text, attributes: attributes))
         }
         return result
     }
