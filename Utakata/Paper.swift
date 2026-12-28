@@ -283,11 +283,14 @@ struct Paper: UIViewRepresentable {
            let removed = old[index].poemID,
            old.filter({ $0.poemID != removed }) == verses {
             web.callAsyncJavaScript("""
+                // 紙面の幅が変わるとWebKitが初期倍率に戻すことがある。
+                document.querySelector('meta[name=viewport]').content = 'width=device-width,initial-scale=' + scale;
                 const poem = document.querySelector('[data-poem="' + id + '"]');
                 const neighbor = poem.nextElementSibling ?? poem.previousElementSibling;
                 poem.remove();
                 neighbor?.scrollIntoView({block: 'nearest', inline: 'nearest'});
-                """, arguments: ["id": removed.uuidString], in: nil, in: .page)
+                """, arguments: ["id": removed.uuidString, "scale": web.scrollView.zoomScale],
+                in: nil, in: .page)
             return
         }
         context.coordinator.loading = verses
