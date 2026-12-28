@@ -287,7 +287,7 @@ struct Paper: UIViewRepresentable {
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
           justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(bottomInset)px);
-          font:18px "Hiragino Mincho ProN",serif; color:#191919;
+          font:\(Typography.verseSize)px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         article {
@@ -316,11 +316,11 @@ struct Paper: UIViewRepresentable {
           -webkit-tap-highlight-color:transparent;
           -webkit-user-select:none; user-select:none;
           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-          width:46px; height:44px; padding:0; border:0; background:none;
+          width:46px; height:\(ControlLayout.target)px; padding:0; border:0; background:none;
           font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
-        .publication button:active svg { transform:scale(.88) }
+        .publication button:active { opacity:\(ControlLayout.pressedOpacity) }
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
@@ -367,10 +367,10 @@ struct Paper: UIViewRepresentable {
         const text = document.createRange();
         text.selectNodeContents(line);
         const available = window.innerHeight - 40;
-        line.style.fontSize = '18px';
+        line.style.fontSize = '\(Typography.verseSize)px';
         const natural = text.getBoundingClientRect().height;
         if (natural > available)
-            line.style.fontSize = Math.max(13, 18 * available / natural) + 'px';
+            line.style.fontSize = Math.max(13, \(Typography.verseSize) * available / natural) + 'px';
         fitCombined(line);
         const height = Math.ceil(text.getBoundingClientRect().height);
         line.style.height = height + 'px';

@@ -8,6 +8,7 @@ struct PoemEditor: View {
     @State private var reading = false
     @State private var ruby = ""
     @State private var confirmingDiscard = false
+    @State private var resumeTyping = false
     @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
@@ -34,6 +35,14 @@ struct PoemEditor: View {
     }
 
     var body: some View {
+        editor
+            .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
+                               confirm: "破棄する", role: .destructive, action: { dismiss() }) {
+                if resumeTyping { input.view.becomeFirstResponder() }
+            }
+    }
+
+    @ViewBuilder private var editor: some View {
         if reading {
             VStack(spacing: 0) {
                 paper
@@ -77,14 +86,15 @@ struct PoemEditor: View {
         HStack(spacing: 0) {
             Button {
                 if pending != nil { finishNotation(apply: false) }
-                else if input.parts != original { confirmingDiscard = true }
-                else { dismiss() }
+                else if input.parts == original { dismiss() }
+                else {
+                    selectionHint = nil
+                    resumeTyping = input.view.isFirstResponder
+                    input.view.resignFirstResponder()
+                    confirmingDiscard = true
+                }
             } label: { BarIcon.close }
             .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
-            .confirmationDialog("変更を破棄しますか？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-                Button("変更を破棄", role: .destructive) { dismiss() }
-                Button("編集を続ける", role: .cancel) {}
-            }
             Spacer(minLength: 4)
             if let pending {
                 Text((input.view.text as NSString).substring(with: pending.range))
@@ -117,27 +127,27 @@ struct PoemEditor: View {
                     dismiss()
                 }
             }
-            .buttonStyle(GlassActionButtonStyle())
+            .buttonStyle(ActionStyle(.emphasized))
             .padding(.trailing, 5)
             .disabled(pending == nil ? input.isBlank : change == nil)
             .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
         }
-        .font(.custom("HiraMinProN-W3", size: 16))
-        .buttonStyle(EditorButtonStyle())
-        .padding(.horizontal, 2)
-        .frame(height: BottomBar.height)
-        .glassEffect(.regular, in: Capsule())
-        .padding(.horizontal, 12)
+        .font(Typography.action)
+        .buttonStyle(ActionStyle())
+        .padding(.horizontal, ControlLayout.barInset)
+        .frame(height: ControlLayout.barHeight)
+        .barSurface()
+        .padding(.horizontal, ControlLayout.barMargin)
         .overlay(alignment: .bottom) {
             if let selectionHint {
                 Text(selectionHint)
-                    .font(.custom("HiraMinProN-W3", size: 14))
+                    .font(Typography.note)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
-                    .padding(.bottom, BottomBar.height + 8)
+                    .padding(.bottom, ControlLayout.barHeight + 8)
                     .allowsHitTesting(false)
                     .task(id: selectionHint) {
                         AccessibilityNotification.Announcement(selectionHint).post()
@@ -172,7 +182,6 @@ struct PoemEditor: View {
                 Button("解除") { input.apply(.clear, in: input.target) }
             }
         }
-        .tracking(1)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
@@ -182,16 +191,5 @@ struct PoemEditor: View {
         if apply, let change { input.apply(change, in: pending.range) }
         input.pending = nil
         input.view.becomeFirstResponder()
-    }
-}
-
-private struct EditorButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .opacity(enabled ? (configuration.isPressed ? 0.45 : 1) : 0.3)
     }
 }

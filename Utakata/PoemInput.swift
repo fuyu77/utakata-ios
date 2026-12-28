@@ -63,7 +63,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private let base: [NSAttributedString.Key: Any] = {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 7
-        return [.font: UIFont(name: "HiraMinProN-W3", size: 19) ?? UIFont.systemFont(ofSize: 19),
+        return [.font: Typography.manuscript,
                 .foregroundColor: UIColor.label, .paragraphStyle: paragraph]
     }()
 
