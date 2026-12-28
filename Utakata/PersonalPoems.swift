@@ -15,7 +15,7 @@ struct PersonalPoems: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Paper(verses: poems.map { Verse(parts: $0.body, poemID: $0.id) },
-                      liked: .constant([]), bottomInset: ControlLayout.barHeight, onReading: onReading,
+                      liked: .constant([]), onReading: onReading,
                       onEdit: { id in editing = poems.first { $0.id == id } })
             }
         }
