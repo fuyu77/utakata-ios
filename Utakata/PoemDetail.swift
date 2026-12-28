@@ -107,7 +107,6 @@ private struct CreationDateEditor: View {
                     dismiss()
                 }
                 .buttonStyle(ActionStyle(.emphasized))
-                .padding(.trailing, 5)
             }
             .actionBar()
             .padding(.bottom, 8)
