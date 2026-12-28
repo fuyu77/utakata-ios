@@ -57,6 +57,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private(set) var reading: String?
     private(set) var hasNotation = false
     private(set) var cursor = 0
+    private(set) var isEditing = false
 
     private var storage: NSTextStorage { view.textStorage }
     private var fullRange: NSRange { NSRange(location: 0, length: storage.length) }
@@ -96,9 +97,11 @@ final class PoemInput: NSObject, UITextViewDelegate {
         textViewDidChange(view)
     }
 
+    func textViewDidBeginEditing(_ textView: UITextView) { isEditing = true }
+    func textViewDidEndEditing(_ textView: UITextView) { isEditing = false }
+
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
                   replacementText text: String) -> Bool {
-        // 縦中横の確認中はキーボードを保ち、選択中の本文への入力だけを止める。
         guard pending == nil else { return false }
         guard text == "\n" else { return true }
         textView.resignFirstResponder()
@@ -196,8 +199,8 @@ final class PoemInput: NSObject, UITextViewDelegate {
         storage.endEditing()
         switch change {
         case .ruby, .combine:
-            // 続けて入力した文字で親文字を置き換えないよう、本文の末尾に戻す。
-            view.selectedRange = NSRange(location: storage.length, length: 0)
+            // 続けて入力した文字で親文字を置き換えないよう、表記を付けた範囲の直後に移す。
+            view.selectedRange = NSRange(location: NSMaxRange(range), length: 0)
         case .clear:
             view.selectedRange = range
         }

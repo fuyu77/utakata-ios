@@ -42,44 +42,56 @@ struct PoemEditor: View {
             }
     }
 
-    @ViewBuilder private var editor: some View {
-        if reading {
-            VStack(spacing: 0) {
-                paper
-                controls
-            }
-        } else {
+    private var editor: some View {
+        VStack(spacing: 0) {
             HStack(spacing: 0) {
-                VStack(spacing: 0) {
+                if !reading {
                     PoemTextView(input: input)
-                        .task { input.view.becomeFirstResponder() }
+                        .task {
+                            if pending == nil { input.view.becomeFirstResponder() }
+                        }
                         .padding(.horizontal, 19)
                         .padding(.vertical, 17)
                         .allowsHitTesting(pending == nil)
-                    controls.padding(.bottom, 8)
+                    Divider().padding(.vertical, 24)
                 }
-                Divider().padding(.vertical, 24)
-                paper.frame(width: 82)
+                paper.frame(width: reading ? nil : 82)
             }
-            .tint(.primary)
+            controls.padding(.bottom, reading ? 0 : 8)
+        }
+        .tint(.primary)
+    }
+
+    private var typing: Bool { enteringRuby || input.isEditing }
+
+    private var keyboardLabel: String { typing ? "キーボードを隠す" : "キーボードを表示" }
+
+    private func toggleKeyboard() {
+        if typing {
+            enteringRuby = false
+            input.view.resignFirstResponder()
+        } else if pending?.kind == .ruby {
+            enteringRuby = true
+        } else {
+            input.view.becomeFirstResponder()
         }
     }
 
     private var paper: some View {
-        Paper(verses: [Verse(parts: preview)], liked: .constant([]), bottomInset: 0,
-              onReading: { _ in }, previewCursor: reading ? nil : input.cursor,
-              onTapPaper: toggleReading)
+        let cursor = pending.map { NSMaxRange($0.range) } ?? input.cursor
+        return Paper(verses: [Verse(parts: preview)], liked: .constant([]), bottomInset: 0,
+                     onReading: { _ in }, previewCursor: reading ? 0 : cursor,
+                     onTapPaper: toggleReading)
             .accessibilityHint(reading ? "タップして編集" : "タップして一首を読む")
     }
 
     private func toggleReading() {
-        guard pending == nil, !input.isBlank || reading else { return }
-        if reading {
-            reading = false
-        } else {
+        guard !input.isBlank || reading else { return }
+        if !reading {
+            enteringRuby = false
             input.view.resignFirstResponder()
-            reading = true
         }
+        reading.toggle()
     }
 
     private var controls: some View {
@@ -96,7 +108,10 @@ struct PoemEditor: View {
             } label: { BarIcon.close }
             .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
             Spacer(minLength: 4)
-            if let pending {
+            if reading {
+                Button(action: toggleReading) { BarIcon.pencil }
+                    .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集に戻る" } ?? "編集")
+            } else if let pending {
                 Text((input.view.text as NSString).substring(with: pending.range))
                     .lineLimit(1)
                     .frame(maxWidth: 72)
@@ -111,13 +126,16 @@ struct PoemEditor: View {
                 } else {
                     Text("縦中横").lineLimit(1)
                 }
-            } else if reading {
-                Button(action: toggleReading) { BarIcon.pencil }
-                    .accessibilityLabel("編集")
             } else {
                 notationTools
             }
             Spacer(minLength: 4)
+            if !reading && pending?.kind != .combine {
+                Button(action: toggleKeyboard) {
+                    Image(systemName: typing ? "keyboard.chevron.compact.down" : "keyboard")
+                }
+                .accessibilityLabel(keyboardLabel)
+            }
             Button(pending == nil ? "保存" : "確定") {
                 if pending != nil {
                     finishNotation(apply: true)
@@ -168,6 +186,7 @@ struct PoemEditor: View {
                     selectionHint = "ルビを振る文字を選択してください"
                     return
                 }
+                resumeTyping = input.isEditing
                 ruby = input.reading ?? ""
                 input.pending = .init(kind: .ruby, range: input.rubyTarget)
             }
@@ -176,7 +195,9 @@ struct PoemEditor: View {
                     selectionHint = "縦中横にする文字を選択してください"
                     return
                 }
+                resumeTyping = input.isEditing
                 input.pending = .init(kind: .combine, range: input.target)
+                input.view.resignFirstResponder()
             }
             if input.hasNotation {
                 Button("解除") { input.apply(.clear, in: input.target) }
@@ -189,7 +210,12 @@ struct PoemEditor: View {
     private func finishNotation(apply: Bool) {
         guard let pending else { return }
         if apply, let change { input.apply(change, in: pending.range) }
+        enteringRuby = false
         input.pending = nil
-        input.view.becomeFirstResponder()
+        if reading {
+            reading = false
+        } else if resumeTyping {
+            input.view.becomeFirstResponder()
+        }
     }
 }
