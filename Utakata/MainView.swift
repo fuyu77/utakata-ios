@@ -95,7 +95,7 @@ private struct SharedPoems: View {
     var body: some View {
         ZStack {
             ForEach(visited, id: \.self) { tab in
-                Paper(verses: verses(for: tab), liked: $liked, bottomInset: ControlLayout.barHeight) { reading in
+                Paper(verses: verses(for: tab), liked: $liked) { reading in
                     if selection == tab { onReading(reading) }
                 }
                 .visible(selection == tab)
