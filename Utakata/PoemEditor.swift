@@ -36,7 +36,7 @@ struct PoemEditor: View {
     var body: some View {
         editor
             .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
-                               confirm: "変更を破棄", cancel: "編集を続ける") {
+                               confirm: "破棄する", role: .destructive) {
                 dismiss()
             } onCancel: {
                 if !reading { input.view.becomeFirstResponder() }
