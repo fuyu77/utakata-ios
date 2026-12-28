@@ -17,6 +17,11 @@ enum Ink {
     static let secondary = Color(uiColor: UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.7 : 0.37, alpha: 1)
     })
+    static let action = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.52, green: 0.81, blue: 0.82, alpha: 1)
+            : UIColor(red: 0.08, green: 0.38, blue: 0.42, alpha: 1)
+    })
     static let warning = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 1, green: 0.56, blue: 0.52, alpha: 1)
@@ -49,18 +54,24 @@ extension View {
     }
 
     func secondaryActionLabel() -> some View {
-        font(Typography.secondaryAction)
-            .lineLimit(1)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Ink.primary.opacity(0.55))
-                    .frame(height: 0.75)
-                    .offset(y: 3)
-            }
+        modifier(SecondaryActionLabel())
     }
 
     func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
         opacity(enabled ? (pressed ? ControlLayout.pressedOpacity : 1) : ControlLayout.disabledOpacity)
+    }
+}
+
+private struct SecondaryActionLabel: ViewModifier {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
+
+    func body(content: Content) -> some View {
+        content
+            .font(Typography.secondaryAction)
+            .lineLimit(1)
+            .foregroundStyle(Ink.action)
+            .underline(differentiateWithoutColor || showButtonShapes)
     }
 }
 
@@ -76,7 +87,6 @@ struct ActionStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
             .tracking(Typography.actionSpacing)
-            .foregroundStyle(configuration.role == .destructive ? Ink.warning : Ink.primary)
 
         Group {
             switch appearance {
@@ -99,6 +109,7 @@ struct ActionStyle: ButtonStyle {
             }
         }
         .font(Typography.action)
+        .foregroundStyle(configuration.role == .destructive ? Ink.warning : Ink.primary)
         .frame(minWidth: ControlLayout.target, minHeight: ControlLayout.target)
         .contentShape(Rectangle())
         .controlFeedback(pressed: configuration.isPressed, enabled: enabled)
