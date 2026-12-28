@@ -160,7 +160,7 @@ struct PoemEditor: View {
     }
 
     private var notationTools: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 8) {
             Button("ルビ") {
                 guard input.target.length > 0 else {
                     selectionHint = "ルビを振る文字を選択してください"
@@ -183,7 +183,7 @@ struct PoemEditor: View {
                 Button("解除") { input.apply(.clear, in: input.target) }
             }
         }
-        .lineLimit(1)
+        .buttonStyle(ActionStyle(.secondary))
         .minimumScaleFactor(0.8)
     }
 

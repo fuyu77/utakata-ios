@@ -6,6 +6,7 @@ enum Typography {
     static let verseSize = 18
     static let question = Font.custom(mincho, size: 18)
     static let action = Font.custom(mincho, size: 16)
+    static let secondaryAction = Font.custom(mincho, size: 15)
     static let actionSpacing: CGFloat = 1
     static let tab = Font.custom(mincho, size: 15)
     static let note = Font.custom(mincho, size: 14)
@@ -47,13 +48,21 @@ extension View {
             .padding(.horizontal, ControlLayout.barMargin)
     }
 
+    func secondaryActionLabel() -> some View {
+        font(Typography.secondaryAction)
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .frame(minHeight: 28)
+            .background { GlassCapsule(role: .secondaryAction) }
+    }
+
     func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
         opacity(enabled ? (pressed ? ControlLayout.pressedOpacity : 1) : ControlLayout.disabledOpacity)
     }
 }
 
 struct ActionStyle: ButtonStyle {
-    enum Appearance { case plain, emphasized, choice }
+    enum Appearance { case plain, secondary, emphasized, choice }
     private let appearance: Appearance
     @Environment(\.isEnabled) private var enabled
 
@@ -63,7 +72,6 @@ struct ActionStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
-            .font(Typography.action)
             .tracking(Typography.actionSpacing)
             .foregroundStyle(configuration.role == .destructive ? Ink.warning : Ink.primary)
 
@@ -71,6 +79,8 @@ struct ActionStyle: ButtonStyle {
             switch appearance {
             case .plain:
                 label
+            case .secondary:
+                label.secondaryActionLabel()
             case .emphasized:
                 label
                     .padding(.horizontal, 12)
@@ -85,6 +95,7 @@ struct ActionStyle: ButtonStyle {
                     .frame(maxWidth: .infinity)
             }
         }
+        .font(Typography.action)
         .frame(minWidth: ControlLayout.target, minHeight: ControlLayout.target)
         .contentShape(Rectangle())
         .controlFeedback(pressed: configuration.isPressed, enabled: enabled)

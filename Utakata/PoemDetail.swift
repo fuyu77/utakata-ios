@@ -35,7 +35,7 @@ struct PoemDetail: View {
                 Spacer()
                 Button(role: .destructive) { confirmingDeletion = true } label: { BarIcon.trash }
                     .accessibilityLabel("この短歌を削除")
-                Spacer()
+                    .padding(.trailing, 20)
                 Button { editing = true } label: { BarIcon.pencil }
                     .accessibilityLabel("短歌を編集")
             }
@@ -66,6 +66,7 @@ struct PoemDetail: View {
                     .tracking(0)
                     .foregroundStyle(Ink.secondary)
                 Text("変更")
+                    .secondaryActionLabel()
                     .fixedSize()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
