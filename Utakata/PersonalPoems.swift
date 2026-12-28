@@ -7,6 +7,10 @@ struct PersonalPoems: View {
 
     @State private var selected: Poem?
 
+    private var newestFirst: [Poem] {
+        poems.sorted { $0.createdAt > $1.createdAt }
+    }
+
     var body: some View {
         Group {
             if poems.isEmpty {
@@ -16,20 +20,21 @@ struct PersonalPoems: View {
                     .frame(minHeight: 44)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Paper(verses: poems.map { Verse(parts: $0.body, poemID: $0.id) },
+                Paper(verses: newestFirst.map { Verse(parts: $0.body, poemID: $0.id) },
                       liked: .constant([]), bottomInset: 0, onReading: onReading,
+                      selectedPoemID: selected?.id,
                       onOpenPoem: { id in selected = poems.first { $0.id == id } })
             }
         }
         // 長い歌の末尾がメニューに重ならないよう、操作欄の上までを紙面にする。
         .padding(.bottom, BottomBar.height)
         .fullScreenCover(isPresented: $composing) {
-            PoemEditor { poems.insert(Poem(createdAt: .now, body: $0), at: 0) }
+            PoemEditor { poems.append(Poem(createdAt: .now, body: $0)) }
         }
         .fullScreenCover(item: $selected) { poem in
-            PoemDetail(poem: poem) { body in
+            PoemDetail(poem: poem) { updated in
                 guard let index = poems.firstIndex(where: { $0.id == poem.id }) else { return }
-                poems[index].body = body
+                poems[index] = updated
             } delete: {
                 selected = nil
                 poems.removeAll { $0.id == poem.id }

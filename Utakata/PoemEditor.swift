@@ -34,6 +34,16 @@ struct PoemEditor: View {
     }
 
     var body: some View {
+        editor
+            .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
+                               confirm: "変更を破棄", cancel: "編集を続ける") {
+                dismiss()
+            } onCancel: {
+                if !reading { input.view.becomeFirstResponder() }
+            }
+    }
+
+    @ViewBuilder private var editor: some View {
         if reading {
             VStack(spacing: 0) {
                 paper
@@ -77,14 +87,12 @@ struct PoemEditor: View {
         HStack(spacing: 0) {
             Button {
                 if pending != nil { finishNotation(apply: false) }
-                else if input.parts != original { confirmingDiscard = true }
-                else { dismiss() }
+                else if input.parts != original {
+                    input.view.resignFirstResponder()
+                    confirmingDiscard = true
+                } else { dismiss() }
             } label: { BarIcon.close }
             .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
-            .confirmationDialog("変更を破棄しますか？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-                Button("変更を破棄", role: .destructive) { dismiss() }
-                Button("編集を続ける", role: .cancel) {}
-            }
             Spacer(minLength: 4)
             if let pending {
                 Text((input.view.text as NSString).substring(with: pending.range))

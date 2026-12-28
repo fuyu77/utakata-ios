@@ -7,14 +7,7 @@ enum SamplePoems {
 
     static let personal = [
         Poem(createdAt: daysAgo(1), body: [.text("朝刊を抜けば扉の向かうから冬の"), .ruby("街", "まち"), .text("ゆく自転車の音")]),
-        Poem(
-            createdAt: daysAgo(3),
-            body: [.text("洗ひたるコップの底に海のある朝をふたりで遅れて起きる")],
-            alternatives: [
-                [.text("洗ひたるグラスの底にまだ海があるから水をそそがずにゐる")],
-                [.text("コップの底に小さき海を残したる朝をふたりで遅れて起きる")]
-            ]
-        ),
+        Poem(createdAt: daysAgo(3), body: [.text("洗ひたるコップの底に海のある朝をふたりで遅れて起きる")]),
         Poem(createdAt: daysAgo(5), body: [.text("バスを待つ　わたしのほかにひとりゐてふたりの影に降りだした雨")]),
         Poem(createdAt: daysAgo(8), body: [.combined("12"), .text("階までのぼるあひだに空の色すこしうすくて母に会ひたい")]),
         Poem(createdAt: daysAgo(13), body: [.text("封筒の糊のかわきを待つあひだ机にひろき午後の日が差す")]),

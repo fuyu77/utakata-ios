@@ -100,6 +100,7 @@ struct Paper: UIViewRepresentable {
     let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
+    var selectedPoemID: Poem.ID?
     var onOpenPoem: ((Poem.ID) -> Void)?
     var previewCursor: Int?
     var onTapPaper: (() -> Void)?
@@ -271,6 +272,21 @@ struct Paper: UIViewRepresentable {
         context.coordinator.previous = verses
         if let old, old.count == verses.count {
             if context.coordinator.loading == nil {
+                // 日時編集で移動した一首は、紙面の倍率を変えずに移動先で見せる。
+                if let selectedPoemID,
+                   let from = old.firstIndex(where: { $0.poemID == selectedPoemID }),
+                   let to = verses.firstIndex(where: { $0.poemID == selectedPoemID }),
+                   from != to {
+                    web.callAsyncJavaScript("""
+                        const articles = document.getElementsByTagName('article');
+                        const poem = articles[from];
+                        const target = articles[to];
+                        if (from < to) target.after(poem);
+                        else target.before(poem);
+                        poem.scrollIntoView({block: 'start', inline: 'center'});
+                        """, arguments: ["from": from, "to": to], in: nil, in: .page)
+                    return
+                }
                 context.coordinator.render(verses, replacing: old, in: web)
                 context.coordinator.fitPreview(in: web)
                 if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }

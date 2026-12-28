@@ -2,10 +2,11 @@ import SwiftUI
 
 struct PoemDetail: View {
     @State var poem: Poem
-    let save: ([Poem.Part]) -> Void
+    let save: (Poem) -> Void
     let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
+    @State private var editingDate = false
     @State private var confirmingDeletion = false
     @ScaledMetric(relativeTo: .title2) private var size = 23
 
@@ -52,22 +53,29 @@ struct PoemDetail: View {
                             .buttonStyle(GlassActionButtonStyle())
                     }
                     Divider()
-                    HStack {
-                        Text("作成日時").foregroundStyle(.secondary)
-                        Spacer()
-                        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+                    Button { editingDate = true } label: {
+                        ViewThatFits(in: .horizontal) {
+                            HStack {
+                                Text("作成日時").foregroundStyle(.secondary)
+                                Spacer()
+                                timestamp
+                            }
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("作成日時").foregroundStyle(.secondary)
+                                timestamp
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("日付と時刻を変更")
                     Divider()
                     Button("この短歌を削除", role: .destructive) { confirmingDeletion = true }
                         .foregroundStyle(.red)
                         .frame(minHeight: 44)
                         .padding(.top, 48)
-                        .alert("この短歌を削除しますか？", isPresented: $confirmingDeletion) {
-                            Button("削除", role: .destructive, action: delete)
-                            Button("キャンセル", role: .cancel) {}
-                        } message: {
-                            Text(text.string)
-                        }
+                        .opacity(confirmingDeletion ? 0 : 1)
                 }
                 .font(.custom("HiraMinProN-W3", size: 16))
                 .padding(.horizontal, 28)
@@ -75,12 +83,59 @@ struct PoemDetail: View {
             }
         }
         .tint(.primary)
+        .confirmationModal("この短歌を削除しますか？", isPresented: $confirmingDeletion,
+                           confirm: "削除", action: delete)
+        .sheet(isPresented: $editingDate) {
+            CreationDateEditor(date: poem.createdAt) { date in
+                poem.createdAt = date
+                save(poem)
+            }
+        }
         .fullScreenCover(isPresented: $editing) {
             PoemEditor(poem: poem) { body in
                 poem.body = body
-                save(body)
+                save(poem)
             }
         }
+    }
+
+    private var timestamp: some View {
+        HStack(spacing: 10) {
+            Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+            Image(systemName: "pencil")
+                .font(.system(size: 15, weight: .light))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct CreationDateEditor: View {
+    @State var date: Date
+    let save: (Date) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Button("キャンセル") { dismiss() }
+                    .frame(minHeight: 44)
+                Spacer()
+                Button("保存") {
+                    save(date)
+                    dismiss()
+                }
+                .buttonStyle(GlassActionButtonStyle())
+            }
+            ScrollView {
+                DatePicker("作成日時", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    .datePickerStyle(.graphical)
+            }
+        }
+        .padding(20)
+        .font(.custom("HiraMinProN-W3", size: 16))
+        .tint(.primary)
+        .presentationDetents([.height(540), .large])
     }
 }
 
