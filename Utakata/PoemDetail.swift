@@ -12,40 +12,32 @@ struct PoemDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: 0) {
-                    editRow(padding: 36, action: { editing = true }) {
+                VStack(alignment: .leading, spacing: 20) {
+                    Button { editing = true } label: {
                         HorizontalPoem(parts: poem.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .accessibilityLabel(poem.body.map(\.text).joined())
                     .accessibilityHint("本文を編集")
 
-                    Divider()
-
-                    editRow(padding: 16, action: { editingDate = true }) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("作成日時")
-                                .font(Typography.note)
-                                .foregroundStyle(Ink.secondary)
-                            Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
-                                .tracking(0)
-                        }
-                    }
-                    .accessibilityHint("作成日時を編集")
+                    dateRow
                 }
+                .buttonStyle(ActionStyle())
                 .frame(maxWidth: 520)
                 .padding(.horizontal, 24)
-                .padding(.top, 24)
+                .padding(.top, 60)
+                .padding(.bottom, 24)
             }
 
             HStack(spacing: 0) {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
                 Spacer()
-                Button(role: .destructive) { confirmingDeletion = true } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 17, weight: .light))
-                }
-                .accessibilityLabel("この短歌を削除")
+                Button(role: .destructive) { confirmingDeletion = true } label: { BarIcon.trash }
+                    .accessibilityLabel("この短歌を削除")
+                Spacer()
+                Button { editing = true } label: { BarIcon.pencil }
+                    .accessibilityLabel("短歌を編集")
             }
             .actionBar()
         }
@@ -66,21 +58,24 @@ struct PoemDetail: View {
         }
     }
 
-    private func editRow(
-        padding: CGFloat, action: @escaping () -> Void, @ViewBuilder content: () -> some View
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                content()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                BarIcon.pencil
-                    .accessibilityHidden(true)
+    private var dateRow: some View {
+        Button { editingDate = true } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                timestamp
+                    .font(Typography.note)
+                    .tracking(0)
+                    .foregroundStyle(Ink.secondary)
+                Text("変更")
+                    .fixedSize()
             }
-            .frame(minHeight: ControlLayout.target)
-            .padding(.vertical, padding)
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(ActionStyle())
+        .accessibilityLabel("作成日時を変更")
+        .accessibilityValue(timestamp)
+    }
+
+    private var timestamp: Text {
+        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
     }
 }
 

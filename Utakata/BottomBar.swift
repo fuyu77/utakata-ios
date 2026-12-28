@@ -73,7 +73,7 @@ struct BottomBar: View {
 }
 
 enum BarIcon: View {
-    case menu, close, pencil
+    case menu, close, pencil, trash
 
     var body: some View {
         // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
@@ -89,6 +89,21 @@ enum BarIcon: View {
                 path.addLine(to: CGPoint(x: 19, y: 19))
                 path.move(to: CGPoint(x: 5, y: 19))
                 path.addLine(to: CGPoint(x: 19, y: 5))
+            case .trash:
+                path.move(to: CGPoint(x: 3, y: 6))
+                path.addLine(to: CGPoint(x: 21, y: 6))
+                path.move(to: CGPoint(x: 9, y: 6))
+                path.addLine(to: CGPoint(x: 9, y: 3))
+                path.addLine(to: CGPoint(x: 15, y: 3))
+                path.addLine(to: CGPoint(x: 15, y: 6))
+                path.move(to: CGPoint(x: 5, y: 6))
+                path.addLine(to: CGPoint(x: 6, y: 21))
+                path.addLine(to: CGPoint(x: 18, y: 21))
+                path.addLine(to: CGPoint(x: 19, y: 6))
+                for x: CGFloat in [10, 14] {
+                    path.move(to: CGPoint(x: x, y: 9))
+                    path.addLine(to: CGPoint(x: x, y: 18))
+                }
             case .pencil:
                 let left = CGPoint(x: 5.1, y: 16.1)
                 let right = CGPoint(x: 7.9, y: 18.9)
