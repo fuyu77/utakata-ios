@@ -50,7 +50,6 @@ struct Verse: Equatable {
     struct Draft: Equatable {
         let index: Int
         let inList: Bool
-        let isSelected: Bool
     }
 
     struct Publication: Equatable {
@@ -94,9 +93,13 @@ struct Verse: Equatable {
         }
         if let draft {
             return """
-            <article data-draft="\(draft.index)" role="button" tabindex="0" aria-pressed="\(draft.isSelected)">
-              <span class="status">案\(draft.index + 1)\(draft.inList ? "、使用中" : "")</span>
-              <div>\(body)</div>
+            <article data-draft="\(draft.index)">
+              <div role="button" tabindex="0"><span class="status">案\(draft.index + 1)を直す、</span>\(body)</div>
+              <button type="button" aria-label="案\(draft.index + 1)の操作\(draft.inList ? "、使用中" : "")" class="\(draft.inList ? "current" : "")">
+                <svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16">
+                  <circle cx="4" cy="8" r="1.3"/><circle cx="10" cy="8" r="1.3"/><circle cx="16" cy="8" r="1.3"/>
+                </svg>
+              </button>
             </article>
             """
         }
@@ -110,18 +113,14 @@ struct Verse: Equatable {
 }
 
 struct Paper: UIViewRepresentable {
-    // 紙面の各列と案を選ぶボタンの中心を揃える。
-    static let draftWidth: CGFloat = 63
-    // 番号の左右に追加・削除ボタンの幅を確保する。
-    static let draftInset: CGFloat = 44
-
     let verses: [Verse]
     @Binding var liked: Set<Int>
     let bottomInset: CGFloat
     let onReading: (Bool) -> Void
 
     var onOpen: ((Poem.ID) -> Void)?
-    var onSelectDraft: ((Int) -> Void)?
+    var onEditDraft: ((Int) -> Void)?
+    var onDraftActions: ((Int) -> Void)?
     var previewCursor: Int?
     var onTapPaper: (() -> Void)?
 
@@ -129,7 +128,8 @@ struct Paper: UIViewRepresentable {
         var previous: [Verse]?
         var liked = Set<Int>()
         var onOpen: ((Poem.ID) -> Void)?
-        var onSelectDraft: ((Int) -> Void)?
+        var onEditDraft: ((Int) -> Void)?
+        var onDraftActions: ((Int) -> Void)?
         var loading: [Verse]?
         var onLike: ((Int) -> Void)?
 
@@ -224,8 +224,12 @@ struct Paper: UIViewRepresentable {
                 return
             }
             if let index = message.body as? Int {
-                if message.name == "selectDraft" { onSelectDraft?(index) }
-                else { onLike?(index) }
+                switch message.name {
+                case "editDraft": onEditDraft?(index)
+                case "draftActions": onDraftActions?(index)
+                case "like": onLike?(index)
+                default: break
+                }
             }
         }
 
@@ -265,11 +269,12 @@ struct Paper: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
-        if onSelectDraft != nil { web.overrideUserInterfaceStyle = .light }
+        if onEditDraft != nil { web.overrideUserInterfaceStyle = .light }
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
         web.configuration.userContentController.add(context.coordinator, name: "openPoem")
-        web.configuration.userContentController.add(context.coordinator, name: "selectDraft")
+        web.configuration.userContentController.add(context.coordinator, name: "editDraft")
+        web.configuration.userContentController.add(context.coordinator, name: "draftActions")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -283,7 +288,8 @@ struct Paper: UIViewRepresentable {
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
         context.coordinator.onOpen = onOpen
-        context.coordinator.onSelectDraft = onSelectDraft
+        context.coordinator.onEditDraft = onEditDraft
+        context.coordinator.onDraftActions = onDraftActions
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
             if !liked.insert(id).inserted { liked.remove(id) }
@@ -329,14 +335,21 @@ struct Paper: UIViewRepresentable {
         article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
         /* 案が増えても字の大きさを保ち、列の間隔だけを詰める。 */
         body:has([data-draft]) {
-          width:100%; padding:27px \(Self.draftInset)px 0; align-items:stretch;
-          min-height:100svh; -webkit-user-select:none;
+          width:100%; padding:27px 12px 16px; -webkit-user-select:none;
         }
-        article[data-draft] {
-          flex:0 1 \(Self.draftWidth)px; padding-bottom:16px;
-          cursor:pointer; -webkit-tap-highlight-color:transparent;
+        article[data-draft] { flex-shrink:1; min-height:0; -webkit-tap-highlight-color:transparent }
+        [data-draft] > div {
+          line-height:min(63px, (100vw - 24px) / \(Poem.draftLimit)); cursor:pointer;
         }
-        [data-draft] > div { line-height:min(\(Self.draftWidth)px, (100vw - \(2 * Self.draftInset)px) / \(Poem.draftLimit)) }
+        [data-draft] button {
+          display:grid; place-items:center; position:relative; margin-top:5px;
+          width:44px; height:44px; border:0; padding:0; background:none; color:#555;
+        }
+        [data-draft] button:active { opacity:0.4 }
+        [data-draft] button svg { fill:currentColor; stroke:none }
+        [data-draft]:not(:only-child) .current::after {
+          content:""; position:absolute; bottom:8px; width:20px; height:1px; background:currentColor;
+        }
         [data-draft] .status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
@@ -388,8 +401,11 @@ struct Paper: UIViewRepresentable {
             const poem = event.target.closest('[data-poem] > div')?.parentElement;
             const button = event.target.closest('.publication button');
             const draft = event.target.closest('[data-draft]');
-            if (draft) handlers.selectDraft.postMessage(Number(draft.dataset.draft));
-            else if (poem) handlers.openPoem.postMessage(poem.dataset.poem);
+            if (draft) {
+                const index = Number(draft.dataset.draft);
+                if (event.target.closest('button')) handlers.draftActions.postMessage(index);
+                else if (event.target.closest('[data-draft] > div')) handlers.editDraft.postMessage(index);
+            } else if (poem) handlers.openPoem.postMessage(poem.dataset.poem);
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });

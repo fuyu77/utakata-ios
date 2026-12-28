@@ -31,6 +31,17 @@ struct Poem: Identifiable {
     var body: [Part] { drafts[bodyIndex] }
     var canAddDraft: Bool { drafts.count < Self.draftLimit }
 
+    func draftText(at index: Int) -> String {
+        drafts[index].map { part in
+            let text = part.runs.map { run in
+                switch run {
+                case .text(let value), .combined(let value): value
+                }
+            }.joined()
+            return text + (part.reading.map { "（\($0)）" } ?? "")
+        }.joined()
+    }
+
     mutating func updateDraft(at index: Int, with parts: [Part]) {
         drafts[index] = parts
     }

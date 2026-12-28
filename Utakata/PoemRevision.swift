@@ -1,123 +1,67 @@
 import SwiftUI
 
 struct PoemRevision: View {
-    private enum Edit: Identifiable {
-        case update, copy
-        var id: Self { self }
+    private struct Draft: Identifiable {
+        let id: Int
+        let text: String
     }
 
     @Binding var poem: Poem
-    @State private var selection: Int
-    @State private var edit: Edit?
-    @State private var confirmingDeletion = false
+    @State private var edit: Draft?
+    @State private var actions: Draft?
+    @State private var deletion: Draft?
     @Environment(\.dismiss) private var dismiss
 
-    init(poem: Binding<Poem>) {
-        _poem = poem
-        _selection = State(initialValue: poem.wrappedValue.bodyIndex)
+    private func draft(at index: Int) -> Draft? {
+        guard poem.drafts.indices.contains(index) else { return nil }
+        return Draft(id: index, text: poem.draftText(at: index))
     }
 
     private var verses: [Verse] {
         poem.drafts.enumerated().map { index, parts in
-            Verse(parts: parts, draft: .init(index: index, inList: index == poem.bodyIndex,
-                                             isSelected: index == selection))
+            Verse(parts: parts, draft: .init(index: index, inList: index == poem.bodyIndex))
         }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             Paper(verses: verses, liked: .constant([]), bottomInset: 0, onReading: { _ in },
-                  onSelectDraft: { index in
-                      if poem.drafts.indices.contains(index) { selection = index }
+                  onEditDraft: { index in
+                      edit = draft(at: index)
+                  }, onDraftActions: { index in
+                      actions = draft(at: index)
                   })
-            draftPicker
-            controls
+            Button { dismiss() } label: { BarIcon.close }
+                .accessibilityLabel("閉じる")
+                .editingBar()
         }
         .background(Color.white.ignoresSafeArea())
         .tint(.primary)
         .environment(\.colorScheme, .light)
-        .fullScreenCover(item: $edit) { action in
-            PoemEditor(parts: poem.drafts[selection]) { parts in
-                switch action {
-                case .update:
-                    poem.updateDraft(at: selection, with: parts)
-                case .copy:
-                    poem.addDraft(parts)
-                    selection = poem.drafts.count - 1
-                }
+        .fullScreenCover(item: $edit) { draft in
+            PoemEditor(parts: poem.drafts[draft.id], addDraft: poem.canAddDraft ? { poem.addDraft($0) } : nil) {
+                poem.updateDraft(at: draft.id, with: $0)
             }
         }
-    }
-
-    private var draftPicker: some View {
-        HStack(spacing: 0) {
-            Button { edit = .copy } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .light))
-                    .frame(width: Paper.draftInset, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("案を追加")
-            .accessibilityHint("この案をもとに新しい案を作ります")
-            .disabled(!poem.canAddDraft)
-            .opacity(poem.canAddDraft ? 1 : 0)
-
-            ForEach(poem.drafts.indices.reversed(), id: \.self) { index in
-                let selected = index == selection
-                let inList = index == poem.bodyIndex
-                Button { selection = index } label: {
-                    Text("\(index + 1)")
-                        .font(.custom("HiraMinProN-W3", size: 15))
-                        .fontWeight(inList ? .bold : .regular)
-                        .foregroundStyle(inList ? Color.primary : .secondary)
-                        .frame(width: 30, height: 26)
-                        .overlay(alignment: .bottom) {
-                            if selected {
-                                Rectangle().frame(height: 1)
-                            }
-                        }
-                        .frame(maxWidth: Paper.draftWidth, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("案\(index + 1)")
-                .accessibilityValue(inList ? "使用中" : "")
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-
-            Button { confirmingDeletion = true } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 16, weight: .light))
-                    .frame(width: Paper.draftInset, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("案を削除")
-            .disabled(selection == poem.bodyIndex)
-            .opacity(selection == poem.bodyIndex ? 0 : 1)
-        }
-        .buttonStyle(.plain)
-        .confirmationDialog("この案を削除しますか？", isPresented: $confirmingDeletion, titleVisibility: .visible) {
-            Button("削除", role: .destructive) {
-                poem.removeDraft(at: selection)
-                selection = poem.bodyIndex
+        .confirmationDialog("案の操作", isPresented: .init(
+            get: { actions != nil }, set: { if !$0 { actions = nil } }
+        ), titleVisibility: .hidden, presenting: actions) { draft in
+            Button("この案を直す") { edit = draft }
+            if draft.id != poem.bodyIndex {
+                Button("この案を使う") { poem.useDraft(at: draft.id) }
+                Button("削除", role: .destructive) { deletion = draft }
             }
             Button("キャンセル", role: .cancel) {}
+        } message: { draft in
+            Text(draft.text)
         }
-    }
-
-    private var controls: some View {
-        HStack(spacing: 0) {
-            Button { dismiss() } label: { BarIcon.close }
-                .accessibilityLabel("閉じる")
-            Spacer(minLength: 0)
-            Button("この案を直す") { edit = .update }
-            Divider().frame(height: 16).padding(.horizontal, 20)
-            Button("この案を使う") { poem.useDraft(at: selection) }
-                .disabled(selection == poem.bodyIndex)
-            Spacer(minLength: 0)
-            Color.clear.frame(width: 44, height: 44)
+        .alert("この案を削除しますか？", isPresented: .init(
+            get: { deletion != nil }, set: { if !$0 { deletion = nil } }
+        ), presenting: deletion) { draft in
+            Button("削除", role: .destructive) { poem.removeDraft(at: draft.id) }
+            Button("キャンセル", role: .cancel) {}
+        } message: { draft in
+            Text(draft.text)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .editingBar()
     }
 }

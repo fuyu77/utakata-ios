@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PoemEditor: View {
     private let original: [Poem.Part]
+    private let addDraft: (([Poem.Part]) -> Void)?
     private let save: ([Poem.Part]) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input: PoemInput
@@ -11,12 +12,16 @@ struct PoemEditor: View {
     @State private var selectionHint: String?
     @FocusState private var enteringRuby: Bool
 
-    init(parts: [Poem.Part] = [], save: @escaping ([Poem.Part]) -> Void) {
+    init(parts: [Poem.Part] = [], addDraft: (([Poem.Part]) -> Void)? = nil,
+         save: @escaping ([Poem.Part]) -> Void) {
+        self.addDraft = addDraft
         self.save = save
         let input = PoemInput(parts: parts)
         original = input.parts
         _input = State(initialValue: input)
     }
+
+    private var saveLabel: String { original.isEmpty ? "保存" : "上書き" }
 
     private var pending: PoemInput.PendingNotation? { input.pending }
 
@@ -47,6 +52,9 @@ struct PoemEditor: View {
                         .padding(.horizontal, 19)
                         .padding(.vertical, 17)
                         .allowsHitTesting(pending == nil)
+                    if !original.isEmpty, pending == nil, input.target.length > 0 {
+                        notationTools.editingBar().padding(.bottom, 8)
+                    }
                     controls.padding(.bottom, 8)
                 }
                 Divider().padding(.vertical, 24)
@@ -104,23 +112,27 @@ struct PoemEditor: View {
             } else if reading {
                 Button(action: toggleReading) { BarIcon.pencil }
                     .accessibilityLabel("編集")
-            } else {
+            } else if original.isEmpty {
                 notationTools
             }
+            if pending == nil, let addDraft {
+                Button("新しい案として保存") { commit(addDraft) }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .disabled(input.isBlank || input.parts == original)
+            }
             Spacer(minLength: 4)
-            Button(pending == nil ? "保存" : "確定") {
+            Button(pending == nil ? saveLabel : "確定") {
                 if pending != nil {
                     finishNotation(apply: true)
                 } else {
-                    input.view.unmarkText()
-                    save(input.parts)
-                    dismiss()
+                    commit(save)
                 }
             }
             .buttonStyle(GlassActionButtonStyle())
             .padding(.trailing, 5)
-            .disabled(pending == nil ? input.isBlank : change == nil)
-            .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
+            .disabled(pending == nil ? input.isBlank || input.parts == original : change == nil)
+            .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? saveLabel)
         }
         .editingBar()
         .overlay(alignment: .bottom) {
@@ -144,6 +156,12 @@ struct PoemEditor: View {
         .onChange(of: input.target) { selectionHint = nil }
         .onChange(of: input.parts) { selectionHint = nil }
         .onChange(of: reading) { selectionHint = nil }
+    }
+
+    private func commit(_ action: ([Poem.Part]) -> Void) {
+        input.view.unmarkText()
+        action(input.parts)
+        dismiss()
     }
 
     private var notationTools: some View {
