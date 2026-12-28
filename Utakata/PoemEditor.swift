@@ -171,7 +171,7 @@ struct PoemEditor: View {
                     selectionHint = "縦中横にする文字を選択してください"
                     return
                 }
-                input.pending = .init(kind: .combine, range: input.target)
+                input.pending = .init(kind: .combine, range: input.combineTarget)
             }
             if input.hasNotation {
                 Button("解除") { input.apply(.clear, in: input.target) }
@@ -183,9 +183,10 @@ struct PoemEditor: View {
 
     private func finishNotation(apply: Bool, submittedFromKeyboard: Bool = false) {
         guard let pending else { return }
-        if apply, let change { input.apply(change, in: pending.range) }
+        let notation = change
         // よみ欄を外す前に本文へ入力を引き継ぎ、キーボードを閉じずに書き続ける。
         if enteringRuby || submittedFromKeyboard { input.view.becomeFirstResponder() }
         input.pending = nil
+        if apply, let change = notation { input.apply(change, in: pending.range) }
     }
 }

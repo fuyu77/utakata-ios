@@ -54,6 +54,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private(set) var parts: [Poem.Part] = []
     private(set) var isBlank = true
     private(set) var target = NSRange()
+    private(set) var combineTarget = NSRange()
     private(set) var reading: String?
     private(set) var hasNotation = false
     private(set) var cursor = 0
@@ -140,38 +141,55 @@ final class PoemInput: NSObject, UITextViewDelegate {
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
-        target = view.selectedRange
-        cursor = NSMaxRange(target)
+        let selection = view.selectedRange
+        cursor = NSMaxRange(selection)
+        target = NSRange()
+        combineTarget = NSRange()
         reading = nil
         hasNotation = false
-        guard view.markedTextRange == nil else {
-            target = NSRange()
-            return
-        }
-
-        guard storage.length > 0, NSMaxRange(target) <= storage.length else {
+        guard view.markedTextRange == nil else { return }
+        guard storage.length > 0, NSMaxRange(selection) <= storage.length else {
             view.typingAttributes = base
             return
         }
-        let index = min(target.location, storage.length - 1)
+
+        let index = min(selection.location, storage.length - 1)
         var typing = base
-        for key in [NSAttributedString.Key.ruby, .combined] {
+        func notation(_ key: NSAttributedString.Key) -> NSRange? {
             var run = NSRange()
-            if let value = storage.attribute(key, at: index, longestEffectiveRange: &run, in: fullRange) {
-                if target.length == 0 { target = run }
-                if key == .ruby && target == run { reading = (value as? Ruby)?.reading }
-                // 境界ではなく内側に入力したときだけ、その表記を引き継ぐ。
-                if cursor > run.location && cursor < NSMaxRange(run) { typing[key] = value }
+            guard let value = storage.attribute(key, at: index, longestEffectiveRange: &run, in: fullRange)
+            else { return nil }
+            // 境界ではなく内側に入力したときだけ、その表記を引き継ぐ。
+            if selection.location > run.location && selection.location < NSMaxRange(run) {
+                typing[key] = value
             }
-            storage.enumerateAttribute(key, in: target) { value, _, stop in
-                if value != nil {
+            return run
+        }
+
+        let ruby = notation(.ruby)
+        let combined = notation(.combined)
+        if selection.length == 0 {
+            // 読みは親文字全体、縦中横はその中の一組を再編集する。
+            target = ruby ?? combined ?? selection
+            combineTarget = combined ?? target
+            hasNotation = target.length > 0
+            if let combined {
+                // 先頭でも直前の文字ではなく縦中横の枠を見せる。
+                cursor = NSMaxRange(combined)
+            }
+            view.typingAttributes = typing.merging(underline(for: typing)) { _, new in new }
+        } else {
+            target = selection
+            combineTarget = selection
+            storage.enumerateAttributes(in: selection) { attributes, _, stop in
+                if attributes[.ruby] != nil || attributes[.combined] != nil {
                     hasNotation = true
                     stop.pointee = true
                 }
             }
         }
-        if view.selectedRange.length == 0 {
-            view.typingAttributes = typing.merging(underline(for: typing)) { _, new in new }
+        if ruby == rubyTarget {
+            reading = (storage.attribute(.ruby, at: index, effectiveRange: nil) as? Ruby)?.reading
         }
     }
 
@@ -197,8 +215,8 @@ final class PoemInput: NSObject, UITextViewDelegate {
         storage.endEditing()
         switch change {
         case .ruby, .combine:
-            // 続けて入力した文字で親文字を置き換えないよう、表記を付けた範囲の直後に移す。
-            view.selectedRange = NSRange(location: NSMaxRange(range), length: 0)
+            view.selectedRange = NSRange(location: storage.length, length: 0)
+            view.scrollRangeToVisible(view.selectedRange)
         case .clear:
             view.selectedRange = range
         }

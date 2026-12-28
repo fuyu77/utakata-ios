@@ -62,7 +62,7 @@ struct Verse: Equatable {
             let base = part.runs.map { run in
                 switch run {
                 case .text(let text): escape(text)
-                case .combined(let text): "<span class='combined'>\(escape(text))</span>"
+                case .combined(let text): "<span class='combined'><span>\(escape(text))</span></span>"
                 }
             }.joined()
             guard let reading = part.reading else { return base }
@@ -334,13 +334,12 @@ struct Paper: UIViewRepresentable {
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
         rt { font-size:0.5em }
-        .combined { text-combine-upright:all; -webkit-text-combine:horizontal }
-        .compressed {
+        .combined {
           display:inline-block; writing-mode:horizontal-tb;
           width:1em; height:1em; line-height:1; font-variant-east-asian:normal;
           text-align:center; overflow:clip;
         }
-        .compressed > span { display:inline-block; transform-origin:left center }
+        .combined > span { display:inline-block; transform-origin:left center }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
         .author { border-radius:7px }
@@ -359,19 +358,11 @@ struct Paper: UIViewRepresentable {
         <body class="\(previewCursor != nil ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
-        // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
+        // 一文字でも横組みにし、一字の幅を超える分だけ縮める。
         function fitCombined(root) {
-            for (const item of root.querySelectorAll('.combined, .compressed')) {
-                const em = parseFloat(getComputedStyle(item).fontSize);
-                if (item.classList.contains('combined')) {
-                    if (item.getBoundingClientRect().height <= em + 0.5) continue;
-                    const text = document.createElement('span');
-                    text.textContent = item.textContent;
-                    item.replaceChildren(text);
-                    item.className = 'compressed';
-                }
-                const text = item.firstElementChild;
-                text.style.transform = 'scaleX(' + Math.min(1, em / text.offsetWidth) + ')';
+            for (const text of root.querySelectorAll('.combined > span')) {
+                const width = text.parentElement.clientWidth;
+                text.style.transform = 'scaleX(' + Math.min(1, width / text.offsetWidth) + ')';
             }
         }
         fitCombined(document);
@@ -404,10 +395,17 @@ struct Paper: UIViewRepresentable {
                 cursor -= node.length;
                 continue;
             }
-            const range = document.createRange();
-            range.setStart(node, Math.max(0, cursor - 1));
-            range.setEnd(node, Math.max(1, cursor));
-            const rect = range.getBoundingClientRect();
+            // 縦中横の途中でも、圧縮前の文字位置ではなく一字分の枠を追う。
+            const combined = node.parentElement.closest('.combined');
+            let rect;
+            if (combined) {
+                rect = combined.getBoundingClientRect();
+            } else {
+                const range = document.createRange();
+                range.setStart(node, Math.max(0, cursor - 1));
+                range.setEnd(node, Math.max(1, cursor));
+                rect = range.getBoundingClientRect();
+            }
             if (rect.top < 24 || rect.bottom > window.innerHeight - 16) {
                 const center = window.scrollY + rect.top - window.innerHeight / 2;
                 window.scrollTo(0, center);
