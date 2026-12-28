@@ -51,7 +51,7 @@ struct PoemEditor: View {
                     .allowsHitTesting(pending == nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .background {
-                        Color.clear.contentShape(Rectangle()).onTapGesture(perform: dismissKeyboard)
+                        Color.clear.contentShape(Rectangle()).onTapGesture(perform: tapManuscriptSpace)
                     }
                 Divider().padding(.vertical, 24)
                 paper.frame(width: 82)
@@ -67,6 +67,21 @@ struct PoemEditor: View {
                      onReading: { _ in }, previewCursor: cursor,
                      onPreviewInteraction: dismissKeyboard)
             .accessibilityHint("タップしてキーボードを閉じる")
+    }
+
+    private func tapManuscriptSpace() {
+        switch pending?.kind {
+        case nil:
+            if input.view.isFirstResponder {
+                input.view.resignFirstResponder()
+            } else {
+                input.view.becomeFirstResponder()
+            }
+        case .ruby:
+            enteringRuby.toggle()
+        case .combine:
+            break
+        }
     }
 
     private func dismissKeyboard() {

@@ -246,7 +246,7 @@ struct PoemTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView { input.view }
     func updateUIView(_ uiView: UITextView, context: Context) {}
 
-    // 本文の下はキーボードを閉じる余白にし、長い歌は入力欄の中でスクロールする。
+    // 本文とその下の余白を分け、長い歌は入力欄の中でスクロールする。
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         guard let width = proposal.width else { return nil }
         let textHeight = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
