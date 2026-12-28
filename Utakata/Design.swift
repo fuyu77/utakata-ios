@@ -101,7 +101,6 @@ struct ActionStyle: ButtonStyle {
                     .frame(minHeight: 34)
                     .fixedSize()
                     .background { GlassCapsule(role: .action) }
-                    .padding(.horizontal, 5)
             case .choice:
                 label
                     .multilineTextAlignment(.center)
