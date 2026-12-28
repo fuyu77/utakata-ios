@@ -11,9 +11,7 @@ struct PersonalPoems: View {
         Group {
             if poems.isEmpty {
                 Button("短歌を作る") { composing = true }
-                    .font(.custom("HiraMinProN-W3", size: 18))
-                    .tracking(2)
-                    .frame(minHeight: 44)
+                    .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Paper(verses: poems.map { Verse(parts: $0.body, poemID: $0.id) },
@@ -22,7 +20,7 @@ struct PersonalPoems: View {
             }
         }
         // 長い歌の末尾がメニューに重ならないよう、操作欄の上までを紙面にする。
-        .padding(.bottom, BottomBar.height)
+        .padding(.bottom, ControlLayout.barHeight)
         .fullScreenCover(isPresented: $composing) {
             PoemEditor { poems.insert(Poem(body: $0), at: 0) }
         }

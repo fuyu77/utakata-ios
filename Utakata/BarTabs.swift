@@ -34,23 +34,23 @@ struct BarTabs: View {
                     select(tab)
                 } label: {
                     Text(tab.label)
-                        .font(.custom("HiraMinProN-W3", size: 15))
+                        .font(Typography.tab)
                         .tracking(1.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .foregroundStyle(selected ? Color.primary : Color(white: 0.37))
+                        .foregroundStyle(selected ? Ink.primary : Ink.secondary)
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             labelWidths[tab] = width
                         }
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: ControlLayout.target, minHeight: ControlLayout.target)
                         .anchorPreference(key: SelectedTabBounds.self, value: .bounds) {
                             selected ? $0 : nil
                         }
                         .offset(x: labelOffset(for: tab))
-                        .frame(minWidth: 44, maxWidth: .infinity)
+                        .frame(minWidth: ControlLayout.target, maxWidth: .infinity)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TabPressStyle())
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -79,5 +79,13 @@ private struct SelectedTabBounds: PreferenceKey {
 
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         value = nextValue() ?? value
+    }
+}
+
+private struct TabPressStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.controlFeedback(pressed: configuration.isPressed, enabled: enabled)
     }
 }

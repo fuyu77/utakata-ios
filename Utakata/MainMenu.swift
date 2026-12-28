@@ -36,8 +36,8 @@ struct MainMenu: View {
         .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
             Button { dismiss() } label: { BarIcon.close }
                 .accessibilityLabel("閉じる")
-                .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity, minHeight: BottomBar.height, alignment: .leading)
+                .padding(.horizontal, ControlLayout.barMargin + ControlLayout.barInset)
+                .frame(maxWidth: .infinity, minHeight: ControlLayout.barHeight, alignment: .leading)
                 .background(.white)
         }
         .allowsHitTesting(selection == nil)
@@ -56,8 +56,8 @@ struct MainMenu: View {
             screen = selection
             dismiss()
         }
-        .foregroundStyle(Color(white: 0.10))
-        .buttonStyle(.plain)
+        .foregroundStyle(Ink.primary)
+        .buttonStyle(ActionStyle())
         .preferredColorScheme(.light)
         .accessibilityAction(.escape) { dismiss() }
     }
@@ -69,9 +69,9 @@ struct MainMenu: View {
                     Group {
                         if let heading = item.heading, item == items.first {
                             Text(heading)
-                                .font(.custom("HiraMinProN-W3", fixedSize: headingSize))
+                                .font(.custom(Typography.mincho, fixedSize: headingSize))
                                 .tracking(headingSize * 0.2)
-                                .foregroundStyle(Color(white: 0.32))
+                                .foregroundStyle(Ink.secondary)
                                 .accessibilityAddTraits(.isHeader)
                         } else {
                             Color.clear.frame(height: 1)
@@ -83,11 +83,11 @@ struct MainMenu: View {
                         selection = item
                     } label: {
                         Text(item.label)
-                            .font(.custom("HiraMinProN-W3", fixedSize: itemSize))
+                            .font(.custom(Typography.mincho, fixedSize: itemSize))
                             .tracking(item.label.count == 2 ? tracking : tracking / 2)
                     }
                     .buttonStyle(MenuPressStyle(
-                        inset: gutter, rowHeight: max(48, itemSize * 2.5),
+                        inset: gutter, rowHeight: max(ControlLayout.barHeight, itemSize * 2.5),
                         selected: selection == item,
                         onPress: { down in
                             if selection == nil { pressedAt = down ? .now : nil }
@@ -102,6 +102,7 @@ struct MainMenu: View {
 }
 
 private struct MenuPressStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
     let inset: CGFloat
     let rowHeight: CGFloat
     let selected: Bool
@@ -109,12 +110,7 @@ private struct MenuPressStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(minHeight: rowHeight - 4)
-            .background {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.black.opacity(configuration.isPressed || selected ? 0.06 : 0))
-                    .padding(.horizontal, -16)
-            }
+            .controlFeedback(pressed: configuration.isPressed || selected, enabled: enabled)
             .padding(.leading, inset)
             .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
             .contentShape(Rectangle())
