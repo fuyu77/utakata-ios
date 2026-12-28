@@ -29,6 +29,7 @@ enum ControlLayout {
     static let barHeight: CGFloat = 48
     static let barMargin: CGFloat = 12
     static let barInset: CGFloat = 8
+    static let barActionSpacing: CGFloat = 12
     static let compactBarInset = (barHeight - target) / 2
     static let pressedOpacity = 0.45
     static let disabledOpacity = 0.3
