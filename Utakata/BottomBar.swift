@@ -44,9 +44,7 @@ struct BottomBar: View {
                 case let .tabs(tabs, selection, select):
                     BarTabs(tabs: tabs, selection: selection, select: select)
                 case .title(let title):
-                    Text(title)
-                        .font(Typography.action)
-                        .tracking(2).lineLimit(1)
+                    BarTitle(title: title)
                 }
             }
             .padding(.horizontal, ControlLayout.barInset + ControlLayout.barHeight)
