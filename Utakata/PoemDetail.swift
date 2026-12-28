@@ -40,7 +40,7 @@ struct PoemDetail: View {
                         .accessibilityLabel("短歌を編集")
                 }
             }
-            .actionBar()
+            .actionBar(title: WorkType.poem.rawValue)
         }
         .accessibilityAction(.escape) { dismiss() }
         .confirmationModal("この短歌を削除しますか？", isPresented: $confirmingDeletion,

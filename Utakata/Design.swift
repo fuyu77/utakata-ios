@@ -35,17 +35,32 @@ enum ControlLayout {
     static let disabledOpacity = 0.3
 }
 
+struct BarTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(Typography.action)
+            .tracking(2)
+            .lineLimit(1)
+            .allowsHitTesting(false)
+    }
+}
+
 extension View {
     func barSurface() -> some View {
         glassEffect(.regular, in: Capsule())
     }
 
-    func actionBar() -> some View {
+    func actionBar(title: String? = nil) -> some View {
         self
             .font(Typography.action)
             .buttonStyle(ActionStyle())
             .padding(.horizontal, ControlLayout.barInset)
             .frame(height: ControlLayout.barHeight)
+            .overlay {
+                if let title { BarTitle(title: title) }
+            }
             .barSurface()
             .padding(.horizontal, ControlLayout.barMargin)
     }
