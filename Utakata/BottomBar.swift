@@ -9,13 +9,6 @@ struct BottomBar: View {
     enum Center {
         case title(String)
         case tabs([ScreenTab], selection: ScreenTab, select: (ScreenTab) -> Void)
-
-        var backgroundOpacity: Double {
-            switch self {
-            case .tabs: 0.7
-            case .title: 0
-            }
-        }
     }
 
     struct Pencil {
@@ -68,7 +61,6 @@ struct BottomBar: View {
             // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
             barContent
                 .frame(width: bounds.size.width)
-                .background(.white.opacity(center.backgroundOpacity))
                 .frame(width: compact ? ControlLayout.barHeight : bounds.size.width, alignment: .leading)
                 .clipShape(Capsule())
                 .contentShape(Capsule())

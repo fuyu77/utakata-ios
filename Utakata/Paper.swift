@@ -102,7 +102,7 @@ struct Paper: UIViewRepresentable {
 
     var onEdit: ((Poem.ID) -> Void)?
     var previewCursor: Int?
-    var onTapPaper: (() -> Void)?
+    var onPreviewInteraction: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var previous: [Verse]?
@@ -125,17 +125,18 @@ struct Paper: UIViewRepresentable {
 
         private var scrollLock: ScrollLock?
         var onReading: ((Bool) -> Void)?
-        var onTapPaper: (() -> Void)?
+        var onPreviewInteraction: (() -> Void)?
         var previewCursor: Int?
         private var dragOriginY: CGFloat?
 
-        func fitPreview(in web: WKWebView) {
+        func revealCursor(in web: WKWebView) {
             guard let previewCursor else { return }
-            web.callAsyncJavaScript("fitPreview(cursor)", arguments: ["cursor": previewCursor], in: nil, in: .page)
+            web.callAsyncJavaScript("revealCursor(cursor)", arguments: ["cursor": previewCursor], in: nil, in: .page)
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             scrollLock = nil
+            onPreviewInteraction?()
             dragOriginY = scrollView.contentOffset.y
             guard !scrollView.isZooming, scrollView.zoomScale == 1,
                   scrollView.contentSize.width > scrollView.bounds.width,
@@ -197,7 +198,7 @@ struct Paper: UIViewRepresentable {
                 return
             }
             if message.name == "showBar" {
-                onTapPaper?()
+                onPreviewInteraction?()
                 onReading?(false)
                 return
             }
@@ -207,7 +208,7 @@ struct Paper: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             if let loading, let previous { render(previous, replacing: loading, in: webView) }
             loading = nil
-            fitPreview(in: webView)
+            revealCursor(in: webView)
             updateLikes(in: webView)
         }
 
@@ -252,7 +253,7 @@ struct Paper: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
-        context.coordinator.onTapPaper = onTapPaper
+        context.coordinator.onPreviewInteraction = onPreviewInteraction
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
         context.coordinator.onEdit = onEdit
@@ -263,7 +264,7 @@ struct Paper: UIViewRepresentable {
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
         if context.coordinator.previous == verses {
-            if cursorChanged && context.coordinator.loading == nil { context.coordinator.fitPreview(in: web) }
+            if cursorChanged && context.coordinator.loading == nil { context.coordinator.revealCursor(in: web) }
             if likesChanged { context.coordinator.updateLikes(in: web) }
             return
         }
@@ -272,7 +273,7 @@ struct Paper: UIViewRepresentable {
         if let old, old.count == verses.count {
             if context.coordinator.loading == nil {
                 context.coordinator.render(verses, replacing: old, in: web)
-                context.coordinator.fitPreview(in: web)
+                context.coordinator.revealCursor(in: web)
                 if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
             }
             return
@@ -357,24 +358,12 @@ struct Paper: UIViewRepresentable {
         """, baseURL: nil)
     }
 
-    // 一行を保ったまま実際の組み上がりで縮小し、13pxでも収まらない歌は編集位置を追う。
     private static let previewScript = """
     let position = 0;
-    function fitPreview(cursor) {
+    function revealCursor(cursor) {
         position = cursor;
         const line = document.querySelector('article > div');
-        // 縦書きのflex要素は縮小前の高さを保つことがあるため、文字列を直接測る。
-        const text = document.createRange();
-        text.selectNodeContents(line);
-        const available = window.innerHeight - 40;
-        line.style.fontSize = '\(Typography.verseSize)px';
-        const natural = text.getBoundingClientRect().height;
-        if (natural > available)
-            line.style.fontSize = Math.max(13, \(Typography.verseSize) * available / natural) + 'px';
-        fitCombined(line);
-        const height = Math.ceil(text.getBoundingClientRect().height);
-        line.style.height = height + 'px';
-        if (height <= available) return;
+        if (document.documentElement.scrollHeight <= window.innerHeight) return;
 
         const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
@@ -390,11 +379,11 @@ struct Paper: UIViewRepresentable {
             const rect = range.getBoundingClientRect();
             if (rect.top < 24 || rect.bottom > window.innerHeight - 16) {
                 const center = window.scrollY + rect.top - window.innerHeight / 2;
-                window.scrollTo(0, Math.max(0, Math.min(center, height - available)));
+                window.scrollTo(0, center);
             }
             break;
         }
     }
-    window.addEventListener('resize', () => fitPreview(position));
+    window.addEventListener('resize', () => revealCursor(position));
     """
 }
