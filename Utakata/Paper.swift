@@ -95,7 +95,7 @@ struct Verse: Equatable {
         if let draft {
             return """
             <article data-draft="\(draft.index)" role="button" tabindex="0" aria-pressed="\(draft.isSelected)">
-              <span class="status">推敲案\(draft.index + 1)\(draft.inList ? "、一覧に表示中" : "")</span>
+              <span class="status">案\(draft.index + 1)\(draft.inList ? "、使用中" : "")</span>
               <div>\(body)</div>
             </article>
             """
@@ -110,9 +110,10 @@ struct Verse: Equatable {
 }
 
 struct Paper: UIViewRepresentable {
-    // 紙面の各列と推敲案を選ぶボタンの中心を揃える。
+    // 紙面の各列と案を選ぶボタンの中心を揃える。
     static let draftWidth: CGFloat = 63
-    static let draftInset: CGFloat = 12
+    // 番号の左右に追加・削除ボタンの幅を確保する。
+    static let draftInset: CGFloat = 44
 
     let verses: [Verse]
     @Binding var liked: Set<Int>
