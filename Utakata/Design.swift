@@ -97,7 +97,7 @@ struct ActionStyle: ButtonStyle {
                 label.secondaryActionLabel()
             case .emphasized:
                 label
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 12)
                     .frame(minHeight: 34)
                     .fixedSize()
                     .background { GlassCapsule(role: .action) }
