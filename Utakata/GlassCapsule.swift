@@ -1,21 +1,18 @@
 import SwiftUI
 
 struct GlassCapsule: View {
-    enum Role { case selection, secondaryAction, action }
+    enum Role { case selection, action }
 
     let role: Role
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let edge = role != .selection && colorScheme == .dark
+        let action = role == .action
+        let edge = action && colorScheme == .dark
             ? Color(red: 0.68, green: 0.88, blue: 0.89)
             : Color(red: 0.09, green: 0.23, blue: 0.25)
-        let (width, intensity): (CGFloat, Double) = switch role {
-        case .selection: (0.5, 1)
-        case .secondaryAction: (0.65, 1.2)
-        case .action: (0.75, 1.5)
-        }
-        let rim = [0.46, 0.31, 0.21, 0.255, 0.35].map { edge.opacity($0 * intensity) }
+        let rim = [0.46, 0.31, 0.21, 0.255, 0.35].map { edge.opacity($0 * (action ? 1.5 : 1)) }
+        let width: CGFloat = action ? 0.75 : 0.5
 
         // 左上からの光を想定し、外周と面取り部分で明暗を反転する。
         ZStack {

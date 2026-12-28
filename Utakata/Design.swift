@@ -51,9 +51,12 @@ extension View {
     func secondaryActionLabel() -> some View {
         font(Typography.secondaryAction)
             .lineLimit(1)
-            .padding(.horizontal, 9)
-            .frame(minHeight: 28)
-            .background { GlassCapsule(role: .secondaryAction) }
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Ink.primary.opacity(0.55))
+                    .frame(height: 0.75)
+                    .offset(y: 3)
+            }
     }
 
     func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
