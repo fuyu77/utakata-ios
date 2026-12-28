@@ -17,11 +17,6 @@ enum Ink {
     static let secondary = Color(uiColor: UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.7 : 0.37, alpha: 1)
     })
-    static let action = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.52, green: 0.81, blue: 0.82, alpha: 1)
-            : UIColor(red: 0.08, green: 0.38, blue: 0.42, alpha: 1)
-    })
     static let warning = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 1, green: 0.56, blue: 0.52, alpha: 1)
@@ -70,8 +65,13 @@ private struct SecondaryActionLabel: ViewModifier {
         content
             .font(Typography.secondaryAction)
             .lineLimit(1)
-            .foregroundStyle(Ink.action)
-            .underline(differentiateWithoutColor || showButtonShapes)
+            .overlay(alignment: .bottom) {
+                let prominent = differentiateWithoutColor || showButtonShapes
+                Rectangle()
+                    .fill(Ink.primary.opacity(prominent ? 0.75 : 0.25))
+                    .frame(height: prominent ? 1 : 0.5)
+                    .offset(y: 2)
+            }
     }
 }
 
