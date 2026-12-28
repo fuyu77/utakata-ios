@@ -96,6 +96,7 @@ struct Verse: Equatable {
             return """
             <article data-draft="\(draft.index)" role="button" tabindex="0" aria-pressed="\(draft.isSelected)">
               <span class="status">推敲案\(draft.index + 1)\(draft.inList ? "、一覧に表示中" : "")</span>
+              \(draft.inList ? #"<span class="in-list" aria-hidden="true">一覧</span>"# : "")
               <div>\(body)</div>
             </article>
             """
@@ -110,10 +111,6 @@ struct Verse: Equatable {
 }
 
 struct Paper: UIViewRepresentable {
-    // 紙面の各列と推敲案を選ぶボタンの中心を揃える。
-    static let draftWidth: CGFloat = 63
-    static let draftInset: CGFloat = 12
-
     let verses: [Verse]
     @Binding var liked: Set<Int>
     let bottomInset: CGFloat
@@ -328,14 +325,20 @@ struct Paper: UIViewRepresentable {
         article[data-poem] > div { cursor:pointer; -webkit-user-select:none }
         /* 案が増えても字の大きさを保ち、列の間隔だけを詰める。 */
         body:has([data-draft]) {
-          width:100%; padding:27px \(Self.draftInset)px 0; align-items:stretch;
+          width:100%; padding:27px 12px 0; align-items:stretch;
           min-height:100svh; -webkit-user-select:none;
         }
         article[data-draft] {
-          flex:0 1 \(Self.draftWidth)px; padding-bottom:16px;
+          position:relative; flex:0 1 63px; padding-bottom:16px;
           cursor:pointer; -webkit-tap-highlight-color:transparent;
         }
-        [data-draft] > div { line-height:min(\(Self.draftWidth)px, (100vw - \(2 * Self.draftInset)px) / \(Poem.draftLimit)) }
+        [data-draft][aria-pressed="false"] > div { color:#737373 }
+        [data-draft] .in-list {
+          position:absolute; bottom:100%; margin-bottom:6px;
+          font-size:11px; color:#666;
+        }
+        [data-draft]:only-child .in-list { display:none }
+        [data-draft] > div { line-height:min(63px, (100vw - 24px) / \(Poem.draftLimit)) }
         [data-draft] .status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
