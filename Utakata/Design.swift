@@ -26,8 +26,6 @@ enum Ink {
 
 enum ControlLayout {
     static let target: CGFloat = 44
-    static let iconSize: CGFloat = 22
-    static let iconInset = (target - iconSize) / 2
     static let barHeight: CGFloat = 48
     static let barMargin: CGFloat = 12
     static let barInset: CGFloat = 8
@@ -99,11 +97,11 @@ struct ActionStyle: ButtonStyle {
                 label.secondaryActionLabel()
             case .emphasized:
                 label
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 8)
                     .frame(minHeight: 34)
                     .fixedSize()
                     .background { GlassCapsule(role: .action) }
-                    .padding(.horizontal, ControlLayout.iconInset)
+                    .padding(.horizontal, 5)
             case .choice:
                 label
                     .multilineTextAlignment(.center)
