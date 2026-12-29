@@ -21,13 +21,13 @@ struct PoemDetail: View {
                     .accessibilityLabel(poem.body.map(\.text).joined())
                     .accessibilityHint("本文を編集")
 
-                    VStack(spacing: 0) {
-                        Divider()
-                        menuRow("推敲") { revising = true }
-                        Divider()
-                        menuRow("作成日時", value: timestamp) { editingDate = true }
-                            .accessibilityHint("作成日時を編集")
-                        Divider()
+                    creationDate
+
+                    Button { revising = true } label: {
+                        Label("推敲", systemImage: "square.stack")
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, minHeight: ControlLayout.barHeight)
+                            .barSurface()
                     }
                 }
                 .buttonStyle(ActionStyle())
@@ -73,37 +73,31 @@ struct PoemDetail: View {
         }
     }
 
-    private func menuRow(_ title: String, value: Text? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                let label = Text(title)
-                let detail = value?.font(Typography.note).tracking(0).foregroundStyle(Ink.secondary)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        label
-                        Spacer(minLength: 0)
-                        detail
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        label
-                        detail
-                    }
+    private var creationDate: some View {
+        let timestamp = Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+        let title = Text("作成日時").font(Typography.note).foregroundStyle(Ink.secondary)
+        let value = timestamp
+            .font(Typography.secondaryAction)
+            .tracking(0)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+
+        return Button { editingDate = true } label: {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    title
+                    value
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "chevron.forward")
-                    .font(.footnote)
-                    .foregroundStyle(Ink.secondary)
-                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 8) {
+                    title
+                    value
+                }
             }
-            .padding(.vertical, 16)
         }
-        .accessibilityLabel(Text(title))
-        .accessibilityValue(value ?? Text(""))
-    }
-
-    private var timestamp: Text {
-        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+        .accessibilityLabel("作成日時")
+        .accessibilityValue(timestamp)
+        .accessibilityHint("作成日時を編集")
     }
 }
 
