@@ -27,10 +27,8 @@ struct PoemRevision: View {
         }
     }
 
-    // 本文が同じ案も、紙面上の位置で区別できるようにする。
     private var description: String {
-        guard let selected, let index = poem.drafts.firstIndex(where: { $0.id == selected.id }) else { return "" }
-        return "右から\(index + 1)案目　" + selected.body.map(\.text).joined()
+        selected?.body.map(\.text).joined() ?? ""
     }
 
     var body: some View {
