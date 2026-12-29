@@ -161,7 +161,6 @@ struct WorkTitleField: View {
                 .font(.custom(Typography.mincho, size: 23))
                 .foregroundStyle(Ink.primary)
                 .lineSpacing(6)
-                .frame(minHeight: ControlLayout.target)
             Divider()
         }
     }
