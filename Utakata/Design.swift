@@ -65,6 +65,10 @@ extension View {
             .padding(.horizontal, ControlLayout.barMargin)
     }
 
+    func secondaryActionLabel() -> some View {
+        modifier(SecondaryActionLabel())
+    }
+
     func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
         opacity(enabled ? (pressed ? ControlLayout.pressedOpacity : 1) : ControlLayout.disabledOpacity)
     }
@@ -77,7 +81,6 @@ private struct SecondaryActionLabel: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(Typography.secondaryAction)
-            .lineLimit(1)
             .overlay(alignment: .bottom) {
                 let prominent = differentiateWithoutColor || showButtonShapes
                 Rectangle()
@@ -106,7 +109,7 @@ struct ActionStyle: ButtonStyle {
             case .plain:
                 label
             case .secondary:
-                label.modifier(SecondaryActionLabel())
+                label.lineLimit(1).secondaryActionLabel()
             case .emphasized:
                 label
                     .padding(.horizontal, 12)

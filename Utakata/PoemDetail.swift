@@ -24,10 +24,10 @@ struct PoemDetail: View {
                     creationDate
 
                     Button { revising = true } label: {
-                        Label("推敲", systemImage: "square.stack")
-                            .padding(.vertical, 12)
+                        Text("推敲")
+                            .font(Typography.question)
+                            .tracking(2)
                             .frame(maxWidth: .infinity, minHeight: ControlLayout.barHeight)
-                            .barSurface()
                     }
                 }
                 .buttonStyle(ActionStyle())
@@ -76,12 +76,7 @@ struct PoemDetail: View {
     private var creationDate: some View {
         let timestamp = Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
         let title = Text("作成日時").font(Typography.note).foregroundStyle(Ink.secondary)
-        let value = timestamp
-            .font(Typography.secondaryAction)
-            .tracking(0)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+        let value = timestamp.tracking(0).secondaryActionLabel()
 
         return Button { editingDate = true } label: {
             ViewThatFits(in: .horizontal) {
