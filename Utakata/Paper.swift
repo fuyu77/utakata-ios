@@ -84,14 +84,21 @@ struct Verse: Equatable {
             </footer>
             """
         } else if isCurrent {
+            let flower = "M0 -7 3 -4 1.4 -1.5 4 -3 6 0 4 2 1.4 1 1.4 4H-1.4V1L-4 2 -6 0 -4 -3 -1.4 -1.5 -3 -4Z"
             footer = """
             <footer aria-label="使用中">
-              <svg width="18" height="16" viewBox="0 0 36 32" fill="currentColor" opacity=".68">
-                <path d="M18 2C20 4 21 5.5 19 9C24 5 26 14 19.5 12
-                         C21 20 28 19 31 13C26 12 31 7 35.5 9C35 14 30 18 29 24
-                         Q18 21 7 24C6 18 1 14 .5 9C5 7 10 12 5 13
-                         C8 19 15 20 16.5 12C10 14 12 5 17 9C15 5.5 16 4 18 2Z"/>
-                <path d="M7 26Q18 23 29 26V29Q18 26 7 29Z"/>
+              <svg width="18" height="16" viewBox="0 0 48 42" fill="currentColor" opacity=".68">
+                <path d="\(flower)" transform="translate(4 16) rotate(-32) scale(.64)"/>
+                <path d="\(flower)" transform="translate(13 11) rotate(-14) scale(.72)"/>
+                <path d="\(flower)" transform="translate(24 8) scale(.84)"/>
+                <path d="\(flower)" transform="translate(35 11) rotate(14) scale(.72)"/>
+                <path d="\(flower)" transform="translate(44 16) rotate(32) scale(.64)"/>
+                <g fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 16L10 26M44 16L38 26M5 17Q12 19 13 12Q17 20 24 10Q31 20 35 12Q36 19 43 17
+                           M13 12Q14 21 24 24Q34 21 35 12"/>
+                  <path d="M10 26Q24 22 38 26V34C38 39 10 39 10 34Z M10 33Q24 29 38 33"/>
+                  <path d="M14 25.5V32M19 24.5V31M24 24V31M29 24.5V31M34 25.5V32" stroke-width="1.8"/>
+                </g>
               </svg>
             </footer>
             """
