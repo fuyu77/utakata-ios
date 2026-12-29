@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     func confirmationModal(
-        _ title: String, detail: String? = nil, isPresented: Binding<Bool>,
+        _ title: String, isPresented: Binding<Bool>,
         confirm: String, role: ButtonRole, action: @escaping () -> Void,
         onCancel: @escaping () -> Void = {}
     ) -> some View {
@@ -10,7 +10,7 @@ extension View {
             isPresented.wrappedValue = false
             onCancel()
         }
-        return actionModal(title, detail: detail, isPresented: isPresented.wrappedValue, cancel: cancel) {
+        return actionModal(title, isPresented: isPresented.wrappedValue, cancel: cancel) {
             let cancelButton = Button("キャンセル", role: .cancel, action: cancel)
             let confirmButton = Button(confirm, role: role) {
                 isPresented.wrappedValue = false
@@ -33,35 +33,18 @@ extension View {
     }
 
     func actionModal(
-        _ title: String, detail: String?, isPresented: Bool,
+        _ title: String, isPresented: Bool,
         cancel: @escaping () -> Void, @ViewBuilder actions: () -> some View
     ) -> some View {
         let modal = VStack(spacing: 0) {
-            let heading = Text(title)
+            Text(title)
                 .font(Typography.question)
                 .tracking(0.6)
                 .foregroundStyle(Ink.primary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
+                .padding(.vertical, 26)
                 .accessibilityAddTraits(.isHeader)
-            ViewThatFits(in: .vertical) {
-                heading.fixedSize(horizontal: false, vertical: true)
-                ScrollView { heading }.frame(maxHeight: 100)
-            }
-            .padding(.top, 26)
-            .padding(.bottom, detail == nil ? 26 : 14)
-            if let detail {
-                let description = Text(detail)
-                    .font(Typography.note)
-                    .foregroundStyle(Ink.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20)
-                ViewThatFits(in: .vertical) {
-                    description.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { description }.frame(maxHeight: 100)
-                }
-                .padding(.bottom, 22)
-            }
             Divider()
             actions().buttonStyle(ActionStyle(.choice))
         }

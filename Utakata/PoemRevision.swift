@@ -48,7 +48,7 @@ struct PoemRevision: View {
             .actionBar(title: "推敲")
         }
         .accessibilityAction(.escape) { dismiss() }
-        .actionModal(selectedDraftText, detail: nil, isPresented: showingMenu, cancel: { showingMenu = false }) {
+        .actionModal(selectedDraftText, isPresented: showingMenu, cancel: { showingMenu = false }) {
             if let selected {
                 VStack(spacing: 0) {
                     Button("編集する") {
@@ -71,7 +71,7 @@ struct PoemRevision: View {
                 }
             }
         }
-        .confirmationModal("この案を削除しますか？", detail: selectedDraftText, isPresented: $confirmingDeletion,
+        .confirmationModal(selectedDraftText, isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive) {
             guard let selected else { return }
             poem.deleteDraft(selected.id)
