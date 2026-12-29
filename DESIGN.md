@@ -6,7 +6,7 @@
 
 明朝体を基本に、紙面には [Paper](Utakata/Paper.swift) を使い、一首を縦組みで見せる。作歌中の本文は [PoemTextView](Utakata/PoemInput.swift) で、文字の選択や修正がしやすいよう、少し大きな横組みにする。
 
-タブ（[BarTabs](Utakata/BarTabs.swift)）は限られた幅で選択肢を見渡せるよう小さめにする。メニュー（[MainMenu](Utakata/MainMenu.swift)）は項目自体が主役なので大きめにし、字数に応じて字間を調整する。
+タブには [BarTabs](Utakata/BarTabs.swift) を使い、限られた幅で選択肢を見渡せるよう文字を小さめにする。メニューには [MainMenu](Utakata/MainMenu.swift) を使い、項目自体が主役となるよう文字を大きめにし、字数に応じて字間を調整する。
 
 推敲中も通常表示と同じ組版を保つ。
 
