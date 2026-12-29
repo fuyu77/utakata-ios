@@ -119,7 +119,7 @@ private struct SequenceEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                WorkTitleField(label: "タイトル", title: $title)
+                LabeledTextField(label: "タイトル", text: $title)
                     .focused($focused)
                     .frame(maxWidth: 520)
                     .padding(.horizontal, 24)
@@ -146,9 +146,9 @@ private struct SequenceEditor: View {
     }
 }
 
-struct WorkTitleField: View {
+struct LabeledTextField: View {
     let label: String
-    @Binding var title: String
+    @Binding var text: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -156,7 +156,7 @@ struct WorkTitleField: View {
                 .font(Typography.note)
                 .foregroundStyle(Ink.secondary)
                 .accessibilityHidden(true)
-            TextField(label, text: $title, prompt: Text(""), axis: .vertical)
+            TextField(label, text: $text, prompt: Text(""), axis: .vertical)
                 .font(.custom(Typography.mincho, size: 23))
                 .foregroundStyle(Ink.primary)
                 .padding(.bottom, 2)
