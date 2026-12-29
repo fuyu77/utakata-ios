@@ -13,7 +13,7 @@ struct PoemDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 40) {
                     Button { editing = true } label: {
                         HorizontalPoem(parts: poem.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -21,9 +21,14 @@ struct PoemDetail: View {
                     .accessibilityLabel(poem.body.map(\.text).joined())
                     .accessibilityHint("本文を編集")
 
-                    dateRow
-                    Button("推敲") { revising = true }
-                        .buttonStyle(ActionStyle(.secondary))
+                    VStack(spacing: 0) {
+                        Divider()
+                        menuRow("推敲") { revising = true }
+                        Divider()
+                        menuRow("作成日時", value: timestamp) { editingDate = true }
+                            .accessibilityHint("作成日時を編集")
+                        Divider()
+                    }
                 }
                 .buttonStyle(ActionStyle())
                 .frame(maxWidth: 520)
@@ -68,21 +73,33 @@ struct PoemDetail: View {
         }
     }
 
-    private var dateRow: some View {
-        Button { editingDate = true } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                timestamp
-                    .font(Typography.note)
-                    .tracking(0)
+    private func menuRow(_ title: String, value: Text? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                let label = Text(title)
+                let detail = value?.font(Typography.note).tracking(0).foregroundStyle(Ink.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        label
+                        Spacer(minLength: 0)
+                        detail
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        label
+                        detail
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.forward")
+                    .font(.footnote)
                     .foregroundStyle(Ink.secondary)
-                Text("変更")
-                    .secondaryActionLabel()
-                    .fixedSize()
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 16)
         }
-        .accessibilityLabel("作成日時を変更")
-        .accessibilityValue(timestamp)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(value ?? Text(""))
     }
 
     private var timestamp: Text {

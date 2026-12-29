@@ -65,10 +65,6 @@ extension View {
             .padding(.horizontal, ControlLayout.barMargin)
     }
 
-    func secondaryActionLabel() -> some View {
-        modifier(SecondaryActionLabel())
-    }
-
     func controlFeedback(pressed: Bool, enabled: Bool) -> some View {
         opacity(enabled ? (pressed ? ControlLayout.pressedOpacity : 1) : ControlLayout.disabledOpacity)
     }
@@ -110,7 +106,7 @@ struct ActionStyle: ButtonStyle {
             case .plain:
                 label
             case .secondary:
-                label.secondaryActionLabel()
+                label.modifier(SecondaryActionLabel())
             case .emphasized:
                 label
                     .padding(.horizontal, 12)
