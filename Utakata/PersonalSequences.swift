@@ -157,7 +157,7 @@ struct WorkTitleField: View {
                 .font(Typography.note)
                 .foregroundStyle(Ink.secondary)
                 .accessibilityHidden(true)
-            TextField(label, text: $title, prompt: Text(""), axis: .vertical)
+            TextField(label, text: $title, prompt: Text(""))
                 .font(.custom(Typography.mincho, size: 23))
                 .foregroundStyle(Ink.primary)
             Divider()
