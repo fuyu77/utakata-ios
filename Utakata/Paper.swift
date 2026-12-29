@@ -359,13 +359,12 @@ struct Paper: UIViewRepresentable {
         <body class="\(previewCursor != nil ? "preview" : "")">
         \(verses.map(\.html).joined())
         <script>
-        // WebKitの縦中横を優先する。横倒しの半角一文字は一字分より短くなるため、
-        // 高さが一字分から外れた場合だけ横組みで補う。
+        // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
         function fitCombined(root) {
             for (const item of root.querySelectorAll('.combined, .compressed')) {
                 const em = parseFloat(getComputedStyle(item).fontSize);
                 if (item.classList.contains('combined')) {
-                    if (Math.abs(item.getBoundingClientRect().height - em) <= 0.5) continue;
+                    if (item.getBoundingClientRect().height <= em + 0.5) continue;
                     const text = document.createElement('span');
                     text.textContent = item.textContent;
                     item.replaceChildren(text);
