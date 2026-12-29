@@ -87,7 +87,7 @@ struct Verse: Equatable {
             let flower = "M0 -7 3 -4 1.4 -1.5 4 -3 6 0 4 2 1.4 1 1.4 4H-1.4V1L-4 2 -6 0 -4 -3 -1.4 -1.5 -3 -4Z"
             footer = """
             <footer aria-label="採用中の案">
-              <svg width="24" height="21" viewBox="0 0 48 42" fill="currentColor" opacity=".88">
+              <svg width="22" height="19" viewBox="0 0 48 42" fill="currentColor" opacity=".88">
                 <path d="\(flower)" transform="translate(4 16) rotate(-32) scale(.64)"/>
                 <path d="\(flower)" transform="translate(13 11) rotate(-14) scale(.72)"/>
                 <path d="\(flower)" transform="translate(24 8) scale(.84)"/>
