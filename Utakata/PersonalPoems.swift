@@ -18,10 +18,10 @@ struct PersonalPoems: View {
                     .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Paper(verses: newestFirst.map { Verse(parts: $0.body, poemID: $0.id) },
+                Paper(verses: newestFirst.map { Verse(parts: $0.body, itemID: $0.id) },
                       liked: .constant([]), onReading: onReading,
                       selectedPoemID: selected?.id,
-                      onOpenPoem: { id in selected = poems.first { $0.id == id } })
+                      onOpenItem: { id in selected = poems.first { $0.id == id } })
             }
         }
         .fullScreenCover(isPresented: $composing) {
