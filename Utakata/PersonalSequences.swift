@@ -6,22 +6,24 @@ private struct PoemSequence: Identifiable {
 }
 
 struct PersonalSequences: View {
-    @Binding var creating: Bool
+    @Binding var isPresented: Bool
     @State private var sequences: [PoemSequence] = []
-    @State private var created: PoemSequence?
     @State private var selected: PoemSequence?
 
     var body: some View {
         Group {
             if sequences.isEmpty {
-                Button("連作を作る") { creating = true }
+                Button("連作を作る") { isPresented = true }
                     .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(sequences) { sequence in
-                            Button { selected = sequence } label: {
+                            Button {
+                                selected = sequence
+                                isPresented = true
+                            } label: {
                                 Text(sequence.title)
                                     .font(.custom(Typography.mincho, size: 19))
                                     .multilineTextAlignment(.leading)
@@ -40,23 +42,21 @@ struct PersonalSequences: View {
                 }
             }
         }
-        .fullScreenCover(isPresented: $creating, onDismiss: {
-            selected = created
-            created = nil
-        }) {
-            SequenceEditor { title in
-                let sequence = PoemSequence(title: title)
-                sequences.insert(sequence, at: 0)
-                created = sequence
-            }
-        }
-        .fullScreenCover(item: $selected) { sequence in
-            SequenceDetail(sequence: sequence) { updated in
-                guard let index = sequences.firstIndex(where: { $0.id == updated.id }) else { return }
-                sequences[index] = updated
-            } delete: {
-                selected = nil
-                sequences.removeAll { $0.id == sequence.id }
+        .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) {
+            if let sequence = selected {
+                SequenceDetail(sequence: sequence) { updated in
+                    guard let index = sequences.firstIndex(where: { $0.id == updated.id }) else { return }
+                    sequences[index] = updated
+                } delete: {
+                    isPresented = false
+                    sequences.removeAll { $0.id == sequence.id }
+                }
+            } else {
+                SequenceEditor { title in
+                    let sequence = PoemSequence(title: title)
+                    sequences.insert(sequence, at: 0)
+                    selected = sequence
+                }
             }
         }
     }
@@ -76,12 +76,14 @@ private struct SequenceDetail: View {
             WorkDetailBar(type: .sequence, delete: { confirmingDeletion = true }, edit: { editing = true })
         }
         .accessibilityAction(.escape) { dismiss() }
-        .confirmationModal("この連作を削除しますか？\n短歌は削除されません。", isPresented: $confirmingDeletion,
+        .confirmationModal("この連作を削除しますか？", message: "短歌は削除されません。",
+                           isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .fullScreenCover(isPresented: $editing) {
             SequenceEditor(original: sequence.title) { title in
                 sequence.title = title
                 save(sequence)
+                editing = false
             }
         }
     }
@@ -127,12 +129,9 @@ private struct SequenceEditor: View {
                 Button(action: close) { BarIcon.close }
                     .accessibilityLabel("閉じる")
                 Spacer()
-                Button("保存") {
-                    save(trimmed)
-                    dismiss()
-                }
-                .buttonStyle(ActionStyle(.emphasized))
-                .disabled(trimmed.isEmpty)
+                Button("保存") { save(trimmed) }
+                    .buttonStyle(ActionStyle(.emphasized))
+                    .disabled(trimmed.isEmpty)
             }
             .actionBar(title: WorkType.sequence.rawValue)
             .padding(.bottom, 8)
@@ -152,15 +151,16 @@ struct WorkTitleField: View {
     @Binding var title: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(label)
                 .font(Typography.note)
                 .foregroundStyle(Ink.secondary)
                 .accessibilityHidden(true)
-            TextField(label, text: $title, prompt: Text(""))
+            TextField(label, text: $title, prompt: Text(""), axis: .vertical)
                 .font(.custom(Typography.mincho, size: 23))
                 .foregroundStyle(Ink.primary)
-            Divider()
+                .padding(.bottom, 2)
+                .overlay(alignment: .bottom) { Divider() }
         }
     }
 }

@@ -5,7 +5,7 @@ struct MainView: View {
     @State private var selections: [Screen: ScreenTab] = [:]
     @State private var showingMenu = false
     @State private var composing = false
-    @State private var creatingSequence = false
+    @State private var showingSequence = false
     @State private var minimized = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -33,7 +33,7 @@ struct MainView: View {
         case .personal(.poem):
             .init(label: "短歌を作る") { composing = true }
         case .personal(.sequence):
-            .init(label: "連作を作る") { creatingSequence = true }
+            .init(label: "連作を作る") { showingSequence = true }
         case .shared:
             .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:
@@ -53,7 +53,7 @@ struct MainView: View {
             }
             .visible(screen == .personal(.poem))
 
-            PersonalSequences(creating: $creatingSequence)
+            PersonalSequences(isPresented: $showingSequence)
                 .visible(screen == .personal(.sequence))
 
             switch screen {
