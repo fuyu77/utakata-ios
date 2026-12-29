@@ -70,6 +70,28 @@ struct BottomBar: View {
     }
 }
 
+struct WorkDetailBar: View {
+    let type: WorkType
+    let delete: () -> Void
+    let edit: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button { dismiss() } label: { BarIcon.close }
+                .accessibilityLabel("閉じる")
+            Spacer()
+            HStack(spacing: ControlLayout.barActionSpacing) {
+                Button(role: .destructive, action: delete) { BarIcon.trash }
+                    .accessibilityLabel("この\(type.rawValue)を削除")
+                Button(action: edit) { BarIcon.pencil }
+                    .accessibilityLabel("\(type.rawValue)を編集")
+            }
+        }
+        .actionBar(title: type.rawValue)
+    }
+}
+
 enum BarIcon: View {
     case menu, close, pencil, trash
 

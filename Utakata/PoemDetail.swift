@@ -33,18 +33,7 @@ struct PoemDetail: View {
                 .padding(.bottom, 24)
             }
 
-            HStack(spacing: 0) {
-                Button { dismiss() } label: { BarIcon.close }
-                    .accessibilityLabel("閉じる")
-                Spacer()
-                HStack(spacing: ControlLayout.barActionSpacing) {
-                    Button(role: .destructive) { confirmingDeletion = true } label: { BarIcon.trash }
-                        .accessibilityLabel("この短歌を削除")
-                    Button { editing = true } label: { BarIcon.pencil }
-                        .accessibilityLabel("短歌を編集")
-                }
-            }
-            .actionBar(title: WorkType.poem.rawValue)
+            WorkDetailBar(type: .poem, delete: { confirmingDeletion = true }, edit: { editing = true })
         }
         .accessibilityAction(.escape) { dismiss() }
         .confirmationModal("この短歌を削除しますか？", isPresented: $confirmingDeletion,
