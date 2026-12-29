@@ -13,7 +13,7 @@ struct PoemDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 40) {
                     Button { editing = true } label: {
                         HorizontalPoem(parts: poem.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -21,9 +21,10 @@ struct PoemDetail: View {
                     .accessibilityLabel(poem.body.map(\.text).joined())
                     .accessibilityHint("本文を編集")
 
-                    dateRow
-                    Button("推敲") { revising = true }
-                        .buttonStyle(ActionStyle(.secondary))
+                    creationDate
+
+                    Button("推敲する") { revising = true }
+                        .buttonStyle(ActionStyle(.emphasized))
                 }
                 .buttonStyle(ActionStyle())
                 .frame(maxWidth: 520)
@@ -68,25 +69,26 @@ struct PoemDetail: View {
         }
     }
 
-    private var dateRow: some View {
-        Button { editingDate = true } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                timestamp
-                    .font(Typography.note)
-                    .tracking(0)
-                    .foregroundStyle(Ink.secondary)
-                Text("変更")
-                    .secondaryActionLabel()
-                    .fixedSize()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityLabel("作成日時を変更")
-        .accessibilityValue(timestamp)
-    }
+    private var creationDate: some View {
+        let timestamp = Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+        let title = Text("作成日時").font(Typography.note).foregroundStyle(Ink.secondary)
+        let value = timestamp.tracking(0).secondaryActionLabel()
 
-    private var timestamp: Text {
-        Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
+        return Button { editingDate = true } label: {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    title
+                    value
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    title
+                    value
+                }
+            }
+        }
+        .accessibilityLabel("作成日時")
+        .accessibilityValue(timestamp)
+        .accessibilityHint("作成日時を編集")
     }
 }
 

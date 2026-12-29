@@ -81,7 +81,6 @@ private struct SecondaryActionLabel: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(Typography.secondaryAction)
-            .lineLimit(1)
             .overlay(alignment: .bottom) {
                 let prominent = differentiateWithoutColor || showButtonShapes
                 Rectangle()
@@ -110,7 +109,7 @@ struct ActionStyle: ButtonStyle {
             case .plain:
                 label
             case .secondary:
-                label.secondaryActionLabel()
+                label.lineLimit(1).secondaryActionLabel()
             case .emphasized:
                 label
                     .padding(.horizontal, 12)
