@@ -5,6 +5,7 @@ struct MainView: View {
     @State private var selections: [Screen: ScreenTab] = [:]
     @State private var showingMenu = false
     @State private var composing = false
+    @State private var showingSequence = false
     @State private var minimized = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -31,6 +32,8 @@ struct MainView: View {
         switch screen {
         case .personal(.poem):
             .init(label: "短歌を作る") { composing = true }
+        case .personal(.sequence):
+            .init(label: "連作を作る") { showingSequence = true }
         case .shared:
             .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:
@@ -50,7 +53,13 @@ struct MainView: View {
             }
             .visible(screen == .personal(.poem))
 
-            if screen != .shared(.poem) && screen != .personal(.poem) {
+            PersonalSequences(isPresented: $showingSequence)
+                .visible(screen == .personal(.sequence))
+
+            switch screen {
+            case .shared(.poem), .personal(.poem), .personal(.sequence):
+                EmptyView()
+            default:
                 Text([screen.context, tab?.label].compactMap { $0 }.joined(separator: "　／　"))
                     .font(.custom(Typography.mincho, size: 17))
                     .foregroundStyle(Ink.secondary)

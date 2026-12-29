@@ -41,6 +41,12 @@ struct Poet: Equatable {
     }
 }
 
+private func escapeHTML(_ value: String) -> String {
+    value.replacingOccurrences(of: "&", with: "&amp;")
+        .replacingOccurrences(of: "<", with: "&lt;")
+        .replacingOccurrences(of: ">", with: "&gt;")
+}
+
 struct Verse: Equatable {
     let parts: [Poem.Part]
     var publication: Publication?
@@ -54,20 +60,15 @@ struct Verse: Equatable {
     }
 
     var html: String {
-        func escape(_ value: String) -> String {
-            value.replacingOccurrences(of: "&", with: "&amp;")
-                .replacingOccurrences(of: "<", with: "&lt;")
-                .replacingOccurrences(of: ">", with: "&gt;")
-        }
         let body = parts.map { part in
             let base = part.runs.map { run in
                 switch run {
-                case .text(let text): escape(text)
-                case .combined(let text): "<span class='combined'>\(escape(text))</span>"
+                case .text(let text): escapeHTML(text)
+                case .combined(let text): "<span class='combined'>\(escapeHTML(text))</span>"
                 }
             }.joined()
             guard let reading = part.reading else { return base }
-            return "<ruby>\(base)<rt>\(escape(reading))</rt></ruby>"
+            return "<ruby>\(base)<rt>\(escapeHTML(reading))</rt></ruby>"
         }.joined()
         let footer: String
         if let publication {
@@ -80,7 +81,7 @@ struct Verse: Equatable {
                 </svg>
                 <span>\(publication.likes)</span>
               </button>
-              \(poet.avatar.svg(escapedName: escape(poet.name)))
+              \(poet.avatar.svg(escapedName: escapeHTML(poet.name)))
             </footer>
             """
         } else if isCurrent {
@@ -118,12 +119,14 @@ struct Paper: UIViewRepresentable {
     @Binding var liked: Set<Int>
     let onReading: (Bool) -> Void
 
+    var title: String?
     var selectedPoemID: Poem.ID?
     var onOpenItem: ((UUID) -> Void)?
     var previewCursor: Int?
     var onPreviewInteraction: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
+        var title: String?
         var previous: [Verse]?
         var liked = Set<Int>()
         var onOpenItem: ((UUID) -> Void)?
@@ -282,6 +285,10 @@ struct Paper: UIViewRepresentable {
         }
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
+        if context.coordinator.title != title {
+            context.coordinator.title = title
+            context.coordinator.previous = nil
+        }
         if context.coordinator.previous == verses {
             if cursorChanged && context.coordinator.loading == nil { context.coordinator.revealCursor(in: web) }
             if likesChanged { context.coordinator.updateLikes(in: web) }
@@ -352,6 +359,11 @@ struct Paper: UIViewRepresentable {
           font:\(Typography.verseSize)px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
+        body:has(h1) { justify-content:flex-start }
+        h1 {
+          direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0;
+          font-size:23px; font-weight:normal; letter-spacing:.08em; line-height:63px;
+        }
         article {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
@@ -387,6 +399,7 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(previewCursor != nil ? "preview" : "")">
+        \(title.map { "<h1>\(escapeHTML($0))</h1>" } ?? "")
         \(verses.map(\.html).joined())
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
