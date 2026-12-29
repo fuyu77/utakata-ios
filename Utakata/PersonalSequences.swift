@@ -160,7 +160,6 @@ struct WorkTitleField: View {
             TextField(label, text: $title, prompt: Text(""), axis: .vertical)
                 .font(.custom(Typography.mincho, size: 23))
                 .foregroundStyle(Ink.primary)
-                .lineSpacing(6)
             Divider()
         }
     }
