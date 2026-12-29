@@ -425,10 +425,17 @@ struct Paper: UIViewRepresentable {
                 cursor -= node.length;
                 continue;
             }
-            const range = document.createRange();
-            range.setStart(node, Math.max(0, cursor - 1));
-            range.setEnd(node, Math.max(1, cursor));
-            const rect = range.getBoundingClientRect();
+            // 縦中横の途中でも、圧縮前の文字位置ではなく一字分の枠を追う。
+            const combined = node.parentElement.closest('.combined, .compressed');
+            let rect;
+            if (combined) {
+                rect = combined.getBoundingClientRect();
+            } else {
+                const range = document.createRange();
+                range.setStart(node, Math.max(0, cursor - 1));
+                range.setEnd(node, Math.max(1, cursor));
+                rect = range.getBoundingClientRect();
+            }
             if (rect.top < 24 || rect.bottom > window.innerHeight - 16) {
                 const center = window.scrollY + rect.top - window.innerHeight / 2;
                 window.scrollTo(0, center);
