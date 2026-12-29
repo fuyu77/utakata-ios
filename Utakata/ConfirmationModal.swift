@@ -37,15 +37,19 @@ extension View {
         cancel: @escaping () -> Void, @ViewBuilder actions: () -> some View
     ) -> some View {
         let modal = VStack(spacing: 0) {
-            Text(title)
+            let heading = Text(title)
                 .font(Typography.question)
                 .tracking(0.6)
                 .foregroundStyle(Ink.primary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
-                .padding(.top, 26)
-                .padding(.bottom, detail == nil ? 26 : 14)
                 .accessibilityAddTraits(.isHeader)
+            ViewThatFits(in: .vertical) {
+                heading.fixedSize(horizontal: false, vertical: true)
+                ScrollView { heading }.frame(maxHeight: 100)
+            }
+            .padding(.top, 26)
+            .padding(.bottom, detail == nil ? 26 : 14)
             if let detail {
                 let description = Text(detail)
                     .font(Typography.note)

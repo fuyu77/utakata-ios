@@ -48,8 +48,7 @@ struct PoemRevision: View {
             .actionBar(title: "推敲")
         }
         .accessibilityAction(.escape) { dismiss() }
-        .actionModal(selected?.id == poem.current.id ? "使用中の案" : "案の操作",
-                     detail: description, isPresented: showingMenu, cancel: { showingMenu = false }) {
+        .actionModal(description, detail: nil, isPresented: showingMenu, cancel: { showingMenu = false }) {
             if let selected {
                 VStack(spacing: 0) {
                     Button("編集する") {
