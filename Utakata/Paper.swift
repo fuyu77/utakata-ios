@@ -86,9 +86,12 @@ struct Verse: Equatable {
         } else if isCurrent {
             footer = """
             <footer aria-label="使用中">
-              <svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor"
-                   stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".68">
-                <path d="M3 11.5 1.5 4.5 6 7 9 2 12 7 16.5 4.5 15 11.5Z M3.5 14H14.5"/>
+              <svg width="18" height="16" viewBox="0 0 36 32" fill="currentColor" opacity=".68">
+                <path d="M18 2C20 4 21 5.5 19 9C24 5 26 14 19.5 12
+                         C21 20 28 19 31 13C26 12 31 7 35.5 9C35 14 30 18 29 24
+                         Q18 21 7 24C6 18 1 14 .5 9C5 7 10 12 5 13
+                         C8 19 15 20 16.5 12C10 14 12 5 17 9C15 5.5 16 4 18 2Z"/>
+                <path d="M7 26Q18 23 29 26V29Q18 26 7 29Z"/>
               </svg>
             </footer>
             """
