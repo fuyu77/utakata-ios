@@ -56,7 +56,7 @@ struct PoemRevision: View {
                         editor = .edit(selected)
                     }
                     Divider()
-                    Button("この案にする") {
+                    Button("この案を採用する") {
                         showingMenu = false
                         poem.useDraft(selected.id)
                         save(poem)
