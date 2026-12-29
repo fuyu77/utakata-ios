@@ -23,12 +23,8 @@ struct PoemDetail: View {
 
                     creationDate
 
-                    Button { revising = true } label: {
-                        Text("推敲")
-                            .font(Typography.question)
-                            .tracking(2)
-                            .frame(maxWidth: .infinity, minHeight: ControlLayout.barHeight)
-                    }
+                    Button("推敲する") { revising = true }
+                        .buttonStyle(ActionStyle(.emphasized))
                 }
                 .buttonStyle(ActionStyle())
                 .frame(maxWidth: 520)
