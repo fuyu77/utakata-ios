@@ -76,7 +76,7 @@ private struct SequenceDetail: View {
             WorkDetailBar(type: .sequence, delete: { confirmingDeletion = true }, edit: { editing = true })
         }
         .accessibilityAction(.escape) { dismiss() }
-        .confirmationModal("この連作を削除しますか？\n収録した短歌は残ります。", isPresented: $confirmingDeletion,
+        .confirmationModal("この連作を削除しますか？\n短歌は削除されません。", isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .fullScreenCover(isPresented: $editing) {
             SequenceEditor(original: sequence.title) { title in

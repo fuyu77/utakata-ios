@@ -42,6 +42,7 @@ extension View {
                 .tracking(0.6)
                 .foregroundStyle(Ink.primary)
                 .multilineTextAlignment(.center)
+                .lineSpacing(6)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 26)
                 .accessibilityAddTraits(.isHeader)
