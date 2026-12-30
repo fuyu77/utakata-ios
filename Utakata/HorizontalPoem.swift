@@ -14,9 +14,9 @@ struct HorizontalPoem: UIViewRepresentable {
                 .paragraphStyle: style,
                 .foregroundColor: UIColor.label
             ]
-            if let reading = part.reading {
+            if let rubyText = part.rubyText {
                 attributes[.init(kCTRubyAnnotationAttributeName as String)] =
-                    CTRubyAnnotationCreateWithAttributes(.auto, .auto, .before, reading as CFString, [:] as CFDictionary)
+                    CTRubyAnnotationCreateWithAttributes(.auto, .auto, .before, rubyText as CFString, [:] as CFDictionary)
             }
             result.append(NSAttributedString(string: part.text, attributes: attributes))
         }
