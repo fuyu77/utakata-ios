@@ -29,7 +29,7 @@ struct MainView: View {
         return .light
     }
 
-    private var pencil: MainBar.Pencil? {
+    private var createAction: MainBar.CreateAction? {
         switch screen {
         case .personal(.poem):
             .init(label: "短歌を作る") { composing = true }
@@ -37,8 +37,6 @@ struct MainView: View {
             .init(label: "連作を作る") { showingSequence = true }
         case .personal(.collection):
             .init(label: "歌集を作る") { showingBook = true }
-        case .shared:
-            .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:
             nil
         }
@@ -70,7 +68,7 @@ struct MainView: View {
                     minimized = false
                     showingMenu = true
                 },
-                pencil: pencil
+                createAction: createAction
             )
         }
         .onChange(of: screen) { minimized = false }
