@@ -44,7 +44,9 @@ struct PersonalSequences: View {
                     works.sequences.removeAll { $0.id == selected }
                 }
             } else {
-                SequenceEditor { sequence in
+                SequenceEditor { draft in
+                    var sequence = draft
+                    sequence.createdAt = .now
                     works.sequences.insert(sequence, at: 0)
                     selected = sequence.id
                 }

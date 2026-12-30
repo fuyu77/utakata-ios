@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SequenceEditor: View {
     let save: (PoemSequence) -> Void
+    private let isNew: Bool
     @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
     @State private var original: PoemSequence
@@ -20,10 +21,12 @@ struct SequenceEditor: View {
 
     init(original: PoemSequence? = nil, save: @escaping (PoemSequence) -> Void) {
         let sequence = original ?? PoemSequence(title: "")
+        let isNew = original == nil
         self.save = save
+        self.isNew = isNew
         _original = State(initialValue: sequence)
         _draft = State(initialValue: sequence)
-        _focusTitleOnAppear = State(initialValue: original == nil)
+        _focusTitleOnAppear = State(initialValue: isNew)
     }
 
     private var trimmed: PoemSequence {
@@ -53,12 +56,14 @@ struct SequenceEditor: View {
                     LabeledTextField(label: "タイトル", text: $draft.title, focused: $focused)
                         .padding(.horizontal, 12)
 
-                    DateTimeField(label: "作成日時", date: draft.createdAt) {
-                        focused = false
-                        editingDate = true
+                    if !isNew {
+                        DateTimeField(label: "作成日時", date: draft.createdAt) {
+                            focused = false
+                            editingDate = true
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12)
 
                     HStack(spacing: ControlLayout.barActionSpacing) {
                         Button("短歌を選ぶ") {
