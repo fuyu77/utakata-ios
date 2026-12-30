@@ -394,7 +394,7 @@ struct Paper: UIViewRepresentable {
         :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
-          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(ControlLayout.barHeight)px);
+          justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(ControlLayout.barHeight)px) 45px;
           font:\(Typography.textSize)px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
@@ -411,7 +411,6 @@ struct Paper: UIViewRepresentable {
         }
         h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
-        section:last-of-type { min-width:calc(100vw - 54px) }
         section h1 { flex:none }
         .prose {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
@@ -506,6 +505,10 @@ struct Paper: UIViewRepresentable {
     function currentSection() {
         if (opened) return opened.closest('section');
         if (window.scrollX >= 0) return;
+        const page = document.scrollingElement;
+        if (window.scrollX <= page.clientWidth - page.scrollWidth + 1) {
+            return document.querySelector('section:last-of-type');
+        }
         const line = window.innerWidth * .72;
         let current;
         for (const section of document.querySelectorAll('section')) {
