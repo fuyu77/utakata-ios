@@ -406,13 +406,12 @@ struct Paper: UIViewRepresentable {
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
         h1.book {
-          font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em; line-height:1.65;
-          margin:clamp(30px, 12svh, 112px) calc(50vw - 40px) 0 0;
+          font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em;
           white-space:pre-wrap; overflow-wrap:anywhere;
         }
         h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
-        section { display:flex; align-items:flex-start; flex:none; margin-right:66px }
-        h1.book + section { margin-right:calc(50vw - 96px) }
+        section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
+        h1.book + section { margin-right:126px }
         section:last-of-type { min-width:calc(100vw - 54px) }
         section h1 { flex:none }
         .prose {
@@ -507,6 +506,7 @@ struct Paper: UIViewRepresentable {
 
     function currentSection() {
         if (opened) return opened.closest('section');
+        if (window.scrollX >= 0) return;
         const line = window.innerWidth * .72;
         let current;
         for (const section of document.querySelectorAll('section')) {
