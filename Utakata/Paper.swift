@@ -271,16 +271,20 @@ struct Paper: UIViewRepresentable {
                                     in: nil, in: .page)
         }
 
-        // 紙面を読み込み直すと横送りや拡大位置が失われるため、変更した一首だけを更新する。
-        func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView) {
-            for (index, verse) in verses.enumerated() where verse != old[index] {
-                web.callAsyncJavaScript("""
-                    const articles = document.getElementsByTagName('article');
-                    articles[index].outerHTML = html;
-                    fitCombined(articles[index]);
-                    """,
-                    arguments: ["index": index, "html": verse.html], in: nil, in: .page)
+        // 紙面を読み込み直さず、変更された箇所を新しい順序と内容に揃える。
+        func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView, scrollTo index: Int? = nil) {
+            let changes = verses.enumerated().compactMap { index, verse -> [String: Any]? in
+                guard verse != old[index] else { return nil }
+                return ["index": index, "html": verse.html]
             }
+            web.callAsyncJavaScript("""
+                const articles = document.getElementsByTagName('article');
+                for (const change of changes) {
+                    articles[change.index].outerHTML = change.html;
+                    fitCombined(articles[change.index]);
+                }
+                if (index >= 0) articles[index].scrollIntoView({block: 'start', inline: 'center'});
+                """, arguments: ["changes": changes, "index": index ?? -1], in: nil, in: .page)
         }
 
         func updateLikes(in web: WKWebView) {
@@ -349,22 +353,17 @@ struct Paper: UIViewRepresentable {
         context.coordinator.previous = verses
         if let old, old.count == verses.count {
             if context.coordinator.loading == nil {
-                // 日時編集で移動した一首は、紙面の倍率を変えずに移動先で見せる。
+                // 一覧から開いた短歌の位置が変わっても、復帰時に同じ一首を読めるようにする。
+                let scrollTo: Int?
                 if let selectedPoemID,
                    let from = old.firstIndex(where: { $0.itemID == selectedPoemID }),
                    let to = verses.firstIndex(where: { $0.itemID == selectedPoemID }),
                    from != to {
-                    web.callAsyncJavaScript("""
-                        const articles = document.getElementsByTagName('article');
-                        const poem = articles[from];
-                        const target = articles[to];
-                        if (from < to) target.after(poem);
-                        else target.before(poem);
-                        poem.scrollIntoView({block: 'start', inline: 'center'});
-                        """, arguments: ["from": from, "to": to], in: nil, in: .page)
-                    return
+                    scrollTo = to
+                } else {
+                    scrollTo = nil
                 }
-                context.coordinator.render(verses, replacing: old, in: web)
+                context.coordinator.render(verses, replacing: old, in: web, scrollTo: scrollTo)
                 context.coordinator.revealCursor(in: web)
                 if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
             }
