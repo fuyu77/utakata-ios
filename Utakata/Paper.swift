@@ -121,7 +121,15 @@ struct Paper: UIViewRepresentable {
 
     struct Title {
         let text: String
-        let edit: () -> Void
+        var edit: (() -> Void)? = nil
+
+        var html: String {
+            let text = escapeHTML(text)
+            if edit != nil {
+                return "<h1><button aria-description='編集する'>\(text)</button></h1>"
+            }
+            return "<h1>\(text)</h1>"
+        }
     }
 
     var title: Title?
@@ -225,7 +233,7 @@ struct Paper: UIViewRepresentable {
                 return
             }
             if message.name == "editTitle" {
-                title?.edit()
+                title?.edit?()
                 return
             }
             if message.name == "showBar" {
@@ -295,7 +303,7 @@ struct Paper: UIViewRepresentable {
         }
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
-        let titleChanged = context.coordinator.title?.text != title?.text
+        let titleChanged = context.coordinator.title?.html != title?.html
         context.coordinator.title = title
         if titleChanged {
             context.coordinator.previous = nil
@@ -413,7 +421,7 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(previewCursor != nil ? "preview" : "")">
-        \(title.map { "<h1><button aria-description='連作を編集'>\(escapeHTML($0.text))</button></h1>" } ?? "")
+        \(title?.html ?? "")
         \(verses.map(\.html).joined())
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
