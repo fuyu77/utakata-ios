@@ -31,7 +31,6 @@ private struct BookDetail: View {
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var navigation = BookNavigation()
     @State private var contentsLocation: BookContents.Location?
     @State private var selectedSequence: PoemSequence?
@@ -56,10 +55,9 @@ private struct BookDetail: View {
                       bookHTML: works.paperHTML(for: book), navigation: navigation,
                       onOpenSequence: { selectedSequence = works.sequence($0) },
                       onOpenItem: { id in selectedPoem = works.poem(id) })
-                WorkDetailBar(type: .collection, compact: minimized && !voiceOver,
+                WorkDetailBar(type: .collection, compact: $minimized,
                               delete: { confirmingDeletion = true }, edit: edit, contents: contents)
             }
-            .onChange(of: voiceOver) { minimized = false }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この歌集を削除しますか？",
                                message: book.deletionMessage,
