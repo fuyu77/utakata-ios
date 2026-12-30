@@ -25,8 +25,11 @@ final class PersonalWorks {
         return sequence.poemIDs.compactMap { byID[$0] }
     }
 
-    func create(_ body: [Poem.Part]) {
-        poems.append(Poem(createdAt: .now, body: body))
+    @discardableResult
+    func create(_ body: [Poem.Part]) -> Poem.ID {
+        let poem = Poem(createdAt: .now, body: body)
+        poems.append(poem)
+        return poem.id
     }
 
     func update(_ poem: Poem) {
