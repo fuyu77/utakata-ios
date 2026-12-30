@@ -1,46 +1,51 @@
 import SwiftUI
 
 struct PersonalPoems: View {
-    @State var poems: [Poem]
+    @Environment(PersonalWorks.self) private var works
     @Binding var composing: Bool
     let onReading: (Bool) -> Void
 
-    @State private var selected: Poem?
-
-    private var newestFirst: [Poem] {
-        poems.sorted { $0.createdAt > $1.createdAt }
-    }
-
     var body: some View {
+        let poems = works.newestFirst
         Group {
             if poems.isEmpty {
                 Button("短歌を作る") { composing = true }
                     .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onAppear { onReading(false) }
             } else {
-                Paper(verses: newestFirst.map { Verse(parts: $0.body, itemID: $0.id) },
-                      liked: .constant([]), onReading: onReading,
-                      selectedPoemID: selected?.id,
-                      onOpenItem: { id in selected = poems.first { $0.id == id } })
+                PersonalPaper(poems: poems, onReading: onReading)
             }
         }
         .fullScreenCover(isPresented: $composing) {
-            PoemEditor { poems.append(Poem(createdAt: .now, body: $0)) }
+            PoemEditor { works.create($0) }
         }
-        .fullScreenCover(item: $selected) { poem in
-            PoemDetail(poem: poem) { updated in
-                guard let index = poems.firstIndex(where: { $0.id == poem.id }) else { return }
-                poems[index] = updated
-            } delete: {
-                selected = nil
-                poems.removeAll { $0.id == poem.id }
-                if poems.isEmpty { onReading(false) }
+    }
+}
+
+struct PersonalPaper: View {
+    let poems: [Poem]
+    var title: Paper.Title?
+    var onReading: (Bool) -> Void = { _ in }
+    @Environment(PersonalWorks.self) private var works
+    @State private var selected: Poem?
+
+    var body: some View {
+        Paper(verses: poems.map { Verse(parts: $0.body, itemID: $0.id) },
+              liked: .constant([]), onReading: onReading, title: title,
+              selectedPoemID: selected?.id,
+              onOpenItem: { id in selected = poems.first { $0.id == id } })
+            .fullScreenCover(item: $selected) { poem in
+                PoemDetail(poem: poem, inSequence: works.containsInSequence(poem.id), save: works.update) {
+                    selected = nil
+                    works.delete(poem)
+                }
             }
-        }
     }
 }
 
 #Preview("短歌がないとき") {
     @Previewable @State var composing = false
-    PersonalPoems(poems: [], composing: $composing) { _ in }
+    PersonalPoems(composing: $composing) { _ in }
+        .environment(PersonalWorks(poems: []))
 }

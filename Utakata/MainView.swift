@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MainView: View {
+    @State private var works = PersonalWorks(poems: SamplePoems.personal)
     @State private var screen = Screen.shared(.poem)
     @State private var selections: [Screen: ScreenTab] = [:]
     @State private var showingMenu = false
@@ -48,7 +49,7 @@ struct MainView: View {
             }
             .visible(screen == .shared(.poem))
 
-            PersonalPoems(poems: SamplePoems.personal, composing: $composing) { reading in
+            PersonalPoems(composing: $composing) { reading in
                 if screen == .personal(.poem) { minimized = reading }
             }
             .visible(screen == .personal(.poem))
@@ -80,6 +81,7 @@ struct MainView: View {
         .onChange(of: tab) { minimized = false }
         .onChange(of: voiceOver) { minimized = false }
         .tint(.primary)
+        .environment(works)
         .preferredColorScheme(colorScheme)
         .fullScreenCover(isPresented: $showingMenu) {
             MainMenu(screen: $screen)

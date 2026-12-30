@@ -119,14 +119,27 @@ struct Paper: UIViewRepresentable {
     @Binding var liked: Set<Int>
     let onReading: (Bool) -> Void
 
-    var title: String?
+    struct Title {
+        let text: String
+        var edit: (() -> Void)? = nil
+
+        var html: String {
+            let escaped = escapeHTML(text)
+            if edit != nil {
+                return "<h1><button aria-description='編集する'>\(escaped)</button></h1>"
+            }
+            return "<h1>\(escaped)</h1>"
+        }
+    }
+
+    var title: Title?
     var selectedPoemID: Poem.ID?
     var onOpenItem: ((UUID) -> Void)?
     var previewCursor: Int?
     var onPreviewInteraction: (() -> Void)?
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
-        var title: String?
+        var title: Title?
         var previous: [Verse]?
         var liked = Set<Int>()
         var onOpenItem: ((UUID) -> Void)?
@@ -219,6 +232,10 @@ struct Paper: UIViewRepresentable {
                 onOpenItem?(id)
                 return
             }
+            if message.name == "editTitle" {
+                title?.edit?()
+                return
+            }
             if message.name == "showBar" {
                 onPreviewInteraction?()
                 onReading?(false)
@@ -266,6 +283,7 @@ struct Paper: UIViewRepresentable {
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
         web.configuration.userContentController.add(context.coordinator, name: "openItem")
+        web.configuration.userContentController.add(context.coordinator, name: "editTitle")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -285,8 +303,9 @@ struct Paper: UIViewRepresentable {
         }
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
-        if context.coordinator.title != title {
-            context.coordinator.title = title
+        let titleChanged = context.coordinator.title?.html != title?.html
+        context.coordinator.title = title
+        if titleChanged {
             context.coordinator.previous = nil
         }
         if context.coordinator.previous == verses {
@@ -320,7 +339,7 @@ struct Paper: UIViewRepresentable {
             return
         }
         // 新しい案は紙面の左端に追加し、画面幅を超えても保存した案を見せる。
-        if let old, context.coordinator.loading == nil, verses.count == old.count + 1,
+        if let old, !old.isEmpty, context.coordinator.loading == nil, verses.count == old.count + 1,
            verses.dropLast().elementsEqual(old), let added = verses.last, added.itemID != nil {
             web.callAsyncJavaScript("""
                 const last = document.querySelector('article:last-of-type');
@@ -362,8 +381,11 @@ struct Paper: UIViewRepresentable {
         body:has(h1) { justify-content:flex-start }
         h1 {
           direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0;
-          font-size:\(Typography.textSize)px; font-weight:normal; letter-spacing:.08em; line-height:63px;
+          font-size:\(Typography.sequenceTitleSize)px; font-weight:normal; letter-spacing:.08em; line-height:63px;
         }
+        h1 button { all:unset; cursor:pointer; -webkit-user-select:none }
+        h1 button:active { opacity:\(ControlLayout.pressedOpacity) }
+        h1 button:focus-visible { outline:1px solid currentColor }
         article {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
@@ -399,7 +421,7 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(previewCursor != nil ? "preview" : "")">
-        \(title.map { "<h1>\(escapeHTML($0))</h1>" } ?? "")
+        \(title?.html ?? "")
         \(verses.map(\.html).joined())
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
@@ -424,6 +446,7 @@ struct Paper: UIViewRepresentable {
             const item = event.target.closest('[data-item]');
             const button = event.target.closest('.publication button');
             if (item && (item !== event.target || event.detail === 0)) handlers.openItem.postMessage(item.dataset.item);
+            else if (event.target.closest('h1 button')) handlers.editTitle.postMessage(null);
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });
