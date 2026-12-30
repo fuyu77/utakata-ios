@@ -49,8 +49,7 @@ struct SequenceEditor: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 24) {
-                    LabeledTextField(label: "タイトル", text: $draft.title)
-                        .focused($focused)
+                    LabeledTextField(label: "タイトル", text: $draft.title, focused: $focused)
                         .padding(.horizontal, 12)
 
                     HStack(spacing: ControlLayout.barActionSpacing) {
