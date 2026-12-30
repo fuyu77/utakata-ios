@@ -124,11 +124,11 @@ struct Paper: UIViewRepresentable {
         var edit: (() -> Void)? = nil
 
         var html: String {
-            let text = escapeHTML(text)
+            let escaped = escapeHTML(text)
             if edit != nil {
-                return "<h1><button aria-description='編集する'>\(text)</button></h1>"
+                return "<h1><button aria-description='編集する'>\(escaped)</button></h1>"
             }
-            return "<h1>\(text)</h1>"
+            return "<h1>\(escaped)</h1>"
         }
     }
 
