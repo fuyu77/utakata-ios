@@ -136,6 +136,7 @@ struct Paper: UIViewRepresentable {
     }
 
     var title: Title?
+    var start: PoemLocation?
     var bookHTML: String?
     var navigation: BookNavigation?
     var onOpenSequence: ((UUID) -> Void)?
@@ -485,6 +486,7 @@ struct Paper: UIViewRepresentable {
         }
         fitCombined(document);
         \(title == nil ? "" : Self.detailScript)
+        \(start?.initialScrollScript ?? "")
         \(previewCursor == nil ? "" : Self.previewScript)
         // iOSのWebKitでタッチによる :active を有効にする。
         document.addEventListener('touchstart', () => {}, {passive:true});
@@ -507,10 +509,18 @@ struct Paper: UIViewRepresentable {
     private static let detailScript = """
     // 連作内の一首と、歌集内のその連作を組にして追う。
     let opened;
+    let openedX;
+    function remember(poem) {
+        opened = poem;
+        openedX = window.scrollX;
+    }
     document.addEventListener('click', event => {
-        opened = event.target.closest('article, section h1');
+        remember(event.target.closest('article, section h1'));
     });
-    window.addEventListener('scroll', () => { opened = null; });
+    // 初期位置への移動では、端で中央に寄せきれない一首もそのまま追う。
+    window.addEventListener('scroll', () => {
+        if (opened && window.scrollX !== openedX) opened = null;
+    });
 
     function currentSection() {
         if (opened) return opened.closest('section');
@@ -566,10 +576,11 @@ struct Paper: UIViewRepresentable {
         }
         if (poem?.dataset.item) {
             const id = poem.dataset.item;
-            const find = value => entry.querySelector('[data-item="' + value + '"]');
-            const target = find(id) ?? neighbors(order, id).map(find).find(Boolean);
+            const remaining = new Map(Array.from(entry.querySelectorAll('article'), node => [node.dataset.item, node]));
+            const target = remaining.get(id) ?? remaining.get(neighbors(order, id).find(key => remaining.has(key)));
             if (!target) return goToSection(entry.id);
             window.scrollTo(window.scrollX + target.getBoundingClientRect().right - offset, y);
+            remember(target);
             return;
         }
         // 長文の途中では見出しからの距離を保ち、短縮された場合だけ末尾に寄せる。
@@ -614,4 +625,19 @@ struct Paper: UIViewRepresentable {
     }
     window.addEventListener('resize', () => revealCursor(position));
     """
+}
+
+private extension PoemLocation {
+    // 初回の組版中にだけ位置を合わせ、両端の余白は既存のスクロール範囲に収める。
+    var initialScrollScript: String {
+        let root = sequenceID.map { "document.getElementById('\($0)')" } ?? "document"
+        return """
+        const initial = \(root)?.querySelector('[data-item="\(poemID)"]');
+        if (initial) {
+            const rect = initial.getBoundingClientRect();
+            window.scrollTo(window.scrollX + rect.left + rect.width / 2 - window.innerWidth / 2, 0);
+            remember(initial);
+        }
+        """
+    }
 }
