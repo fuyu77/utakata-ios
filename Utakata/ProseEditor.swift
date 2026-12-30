@@ -37,11 +37,7 @@ struct ProseEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 20) {
-                ScrollView {
-                    LabeledTextField(label: "タイトル（任意）", text: $draft.title, focused: $titleFocused)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(maxHeight: 110)
+                LabeledTextField(label: "タイトル（任意）", text: $draft.title, focused: $titleFocused)
 
                 TextEditor(text: $draft.text)
                     .font(.custom(Typography.mincho, size: Typography.textSize))
