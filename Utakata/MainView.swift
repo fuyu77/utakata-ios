@@ -61,9 +61,7 @@ struct MainView: View {
             case .shared(.poem), .personal(.poem), .personal(.sequence):
                 EmptyView()
             default:
-                Text([screen.context, tab?.label].compactMap { $0 }.joined(separator: "　／　"))
-                    .font(.custom(Typography.mincho, size: 17))
-                    .foregroundStyle(Ink.secondary)
+                Text("")
             }
         }
         .overlay(alignment: .bottom) {
