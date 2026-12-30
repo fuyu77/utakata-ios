@@ -108,7 +108,7 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
             focused = resumeTitle
         }
         .sheet(isPresented: $editingDate) {
-            DateTimeEditor(label: "作成日時", date: draft.createdAt) { date in
+            DateTimeEditor(label: "作成日時", date: draft.createdAt, action: "完了") { date in
                 draft.createdAt = date
             }
         }

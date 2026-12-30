@@ -3,7 +3,8 @@ import SwiftUI
 struct DateTimeEditor: View {
     let label: String
     @State var date: Date
-    let save: (Date) -> Void
+    let action: String
+    let apply: (Date) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -23,8 +24,8 @@ struct DateTimeEditor: View {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("キャンセル")
                 Spacer()
-                Button("保存") {
-                    save(date)
+                Button(action) {
+                    apply(date)
                     dismiss()
                 }
                 .buttonStyle(ActionStyle(.emphasized))

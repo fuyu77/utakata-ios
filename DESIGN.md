@@ -38,6 +38,8 @@
 
 日時は日付と時刻を一つのシートで確認・編集できるようにする（[DateTimeEditor](Utakata/DateTimeEditor.swift)）。
 
+作品の作成・編集を確定する操作は「保存」、編集中の作品に要素を加える操作は「追加」、部分的な編集を終えて元の編集画面に戻る操作は「完了」とする。
+
 ## 確認・削除
 
 確認や操作の選択は画面全体に適用するモーダルで行う。操作の起点やキーボードの位置に左右されないよう、対象や確認内容を中央に置き、背後の操作を止める（[confirmationModal()・actionModal()](Utakata/ConfirmationModal.swift)）。
