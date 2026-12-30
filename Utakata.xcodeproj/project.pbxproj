@@ -13,6 +13,7 @@
 		10000000000000000000000A /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000B /* MainMenu.swift */; };
 		10000000000000000000000C /* PersonalPoems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000000D /* PersonalPoems.swift */; };
 		1000000000000000000000A4 /* PersonalSequences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000000A4 /* PersonalSequences.swift */; };
+		1000000000000000000000A7 /* SequencePoems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000000A7 /* SequencePoems.swift */; };
 		1000000000000000000000A5 /* PersonalWorks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000000A5 /* PersonalWorks.swift */; };
 		1000000000000000000000A6 /* SequenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000000A6 /* SequenceEditor.swift */; };
 		10000000000000000000001A /* PoemEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000001B /* PoemEditor.swift */; };
@@ -38,6 +39,7 @@
 		20000000000000000000000B /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
 		20000000000000000000000D /* PersonalPoems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalPoems.swift; sourceTree = "<group>"; };
 		2000000000000000000000A4 /* PersonalSequences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalSequences.swift; sourceTree = "<group>"; };
+		2000000000000000000000A7 /* SequencePoems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequencePoems.swift; sourceTree = "<group>"; };
 		2000000000000000000000A5 /* PersonalWorks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalWorks.swift; sourceTree = "<group>"; };
 		2000000000000000000000A6 /* SequenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceEditor.swift; sourceTree = "<group>"; };
 		20000000000000000000001B /* PoemEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoemEditor.swift; sourceTree = "<group>"; };
@@ -83,6 +85,7 @@
 				20000000000000000000000B /* MainMenu.swift */,
 				20000000000000000000000D /* PersonalPoems.swift */,
 				2000000000000000000000A4 /* PersonalSequences.swift */,
+				2000000000000000000000A7 /* SequencePoems.swift */,
 				2000000000000000000000A5 /* PersonalWorks.swift */,
 				2000000000000000000000A6 /* SequenceEditor.swift */,
 				20000000000000000000001B /* PoemEditor.swift */,
@@ -189,6 +192,7 @@
 				10000000000000000000000A /* MainMenu.swift in Sources */,
 				10000000000000000000000C /* PersonalPoems.swift in Sources */,
 				1000000000000000000000A4 /* PersonalSequences.swift in Sources */,
+				1000000000000000000000A7 /* SequencePoems.swift in Sources */,
 				1000000000000000000000A5 /* PersonalWorks.swift in Sources */,
 				1000000000000000000000A6 /* SequenceEditor.swift in Sources */,
 				10000000000000000000001A /* PoemEditor.swift in Sources */,
