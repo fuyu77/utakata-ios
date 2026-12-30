@@ -42,10 +42,10 @@ private struct BookDetail: View {
     private func deletionMessage(_ book: Book) -> String? {
         var messages: [String] = []
         if book.entries.contains(where: { if case .prose = $0 { true } else { false } }) {
-            messages.append("歌集内の文章も削除されます。")
+            messages.append("文章も削除されます。")
         }
         if book.entries.contains(where: { if case .sequence = $0 { true } else { false } }) {
-            messages.append("収録された連作と短歌は削除されません。")
+            messages.append("連作と短歌は削除されません。")
         }
         return messages.isEmpty ? nil : messages.joined(separator: "\n")
     }
