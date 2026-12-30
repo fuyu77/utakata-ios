@@ -56,13 +56,6 @@ struct MainView: View {
 
             PersonalSequences(isPresented: $showingSequence)
                 .visible(screen == .personal(.sequence))
-
-            switch screen {
-            case .shared(.poem), .personal(.poem), .personal(.sequence):
-                EmptyView()
-            default:
-                Text("")
-            }
         }
         .overlay(alignment: .bottom) {
             BottomBar(
