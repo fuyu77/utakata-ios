@@ -6,6 +6,8 @@
 
 明朝体を基本とする。鑑賞・通読の紙面は縦組み（[Paper](Utakata/Paper.swift)）とし、横書きで短歌を確認する場合もルビを保つ（[HorizontalPoem](Utakata/HorizontalPoem.swift)）。作歌中の入力は文字の選択や修正がしやすい横組みにする（[PoemTextView](Utakata/PoemInput.swift)）。推敲中も通常表示と同じ組版を保つ。
 
+作品の階層やまとまりは文字サイズと余白で示し、まとまりの境には内部より広い余白を取る。散文は短歌より行送りを詰め、字下げ・改行・空行を保つ。
+
 ## 配色・操作
 
 本文と通常の操作は墨色（`Ink.primary`）、補足や未選択タブは薄い墨色（`Ink.secondary`）で表現する。

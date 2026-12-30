@@ -8,7 +8,7 @@ struct PersonalBooks: View {
     var body: some View {
         WorkList(works: works.books, createLabel: "歌集を作る",
                  isPresented: $isPresented, selected: $selected)
-            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) {
+            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) { [selected] in
                 if let selected {
                     BookDetail(id: selected) {
                         isPresented = false
@@ -19,7 +19,7 @@ struct PersonalBooks: View {
                         var book = draft
                         book.createdAt = .now
                         works.books.insert(book, at: 0)
-                        selected = book.id
+                        self.selected = book.id
                     }
                 }
             }
@@ -31,27 +31,44 @@ private struct BookDetail: View {
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
+    @State private var navigation = BookNavigation()
+    @State private var contentsLocation: BookContents.Location?
     @State private var selectedSequence: PoemSequence?
     @State private var selectedPoem: Poem?
     @State private var editing = false
     @State private var confirmingDeletion = false
+    @State private var minimized = false
+
+    private func openContents() {
+        navigation.current { id in
+            contentsLocation = BookContents.Location(id: id)
+        }
+    }
 
     var body: some View {
         if let book = works.books.first(where: { $0.id == id }) {
+            let contents: (() -> Void)? = book.entries.isEmpty ? nil : { openContents() }
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
-                Paper(verses: [], liked: .constant([]), onReading: { _ in },
+                Paper(verses: [], liked: .constant([]), onReading: { minimized = $0 },
                       title: .init(text: book.title, edit: edit, isBook: true),
-                      bookHTML: works.paperHTML(for: book),
+                      bookHTML: works.paperHTML(for: book), navigation: navigation,
                       onOpenSequence: { selectedSequence = works.sequence($0) },
                       onOpenItem: { id in selectedPoem = works.poem(id) })
-                WorkDetailBar(type: .collection, delete: { confirmingDeletion = true }, edit: edit)
+                WorkDetailBar(type: .collection, compact: $minimized,
+                              delete: { confirmingDeletion = true }, edit: edit, contents: contents)
             }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この歌集を削除しますか？",
                                message: book.deletionMessage,
                                isPresented: $confirmingDeletion,
                                confirm: "削除する", role: .destructive, action: delete)
+            .fullScreenCover(item: $contentsLocation) { location in
+                BookContents(book: book, current: location.id) { id in
+                    navigation.go(to: id)
+                    contentsLocation = nil
+                }
+            }
             .fullScreenCover(item: $selectedSequence) { sequence in
                 SequenceDetail(id: sequence.id) {
                     selectedSequence = nil
