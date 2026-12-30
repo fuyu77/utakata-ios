@@ -1,7 +1,18 @@
 import Foundation
 import Observation
 
-struct PoemSequence: Identifiable, Equatable {
+protocol TitledWork: Identifiable, Equatable {
+    var title: String { get set }
+    var createdAt: Date { get set }
+}
+
+struct Book: @MainActor TitledWork {
+    let id = UUID()
+    var title: String
+    var createdAt: Date = .now
+}
+
+struct PoemSequence: @MainActor TitledWork {
     let id = UUID()
     var title: String
     var createdAt: Date = .now
@@ -11,6 +22,7 @@ struct PoemSequence: Identifiable, Equatable {
 @Observable
 final class PersonalWorks {
     private var poems: [Poem]
+    var books: [Book] = []
     var sequences: [PoemSequence] = []
 
     init(poems: [Poem]) {

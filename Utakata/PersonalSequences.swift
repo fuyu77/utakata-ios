@@ -6,52 +6,23 @@ struct PersonalSequences: View {
     @State private var selected: PoemSequence.ID?
 
     var body: some View {
-        Group {
-            if works.sequences.isEmpty {
-                Button("連作を作る") { isPresented = true }
-                    .buttonStyle(ActionStyle(.emphasized))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(works.newestSequencesFirst) { sequence in
-                            Button {
-                                selected = sequence.id
-                                isPresented = true
-                            } label: {
-                                Text(sequence.title)
-                                    .font(.custom(Typography.mincho, size: Typography.textSize))
-                                    .multilineTextAlignment(.leading)
-                                    .lineSpacing(6)
-                                    .padding(.vertical, 16)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }
-                        }
+        WorkList(works: works.sequences, createLabel: "連作を作る",
+                 isPresented: $isPresented, selected: $selected)
+            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) {
+                if let selected {
+                    SequenceDetail(id: selected) {
+                        isPresented = false
+                        works.sequences.removeAll { $0.id == selected }
                     }
-                    .buttonStyle(ActionStyle())
-                    .frame(maxWidth: 520)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 24)
-                    .padding(.bottom, ControlLayout.barHeight + 24)
+                } else {
+                    SequenceEditor { draft in
+                        var sequence = draft
+                        sequence.createdAt = .now
+                        works.sequences.insert(sequence, at: 0)
+                        selected = sequence.id
+                    }
                 }
             }
-        }
-        .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) {
-            if let selected {
-                SequenceDetail(id: selected) {
-                    isPresented = false
-                    works.sequences.removeAll { $0.id == selected }
-                }
-            } else {
-                SequenceEditor { draft in
-                    var sequence = draft
-                    sequence.createdAt = .now
-                    works.sequences.insert(sequence, at: 0)
-                    selected = sequence.id
-                }
-            }
-        }
     }
 }
 

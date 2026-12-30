@@ -123,10 +123,13 @@ struct Paper: UIViewRepresentable {
         let text: String
         var edit: (() -> Void)? = nil
 
+        var isBook = false
+
         var html: String {
             let escaped = escapeHTML(text)
             if edit != nil {
-                return "<h1><button aria-description='編集する'>\(escaped)</button></h1>"
+                let style = isBook ? " class='book'" : ""
+                return "<h1\(style)><button aria-description='編集する'>\(escaped)</button></h1>"
             }
             return "<h1>\(escaped)</h1>"
         }
@@ -385,6 +388,12 @@ struct Paper: UIViewRepresentable {
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
+        h1.book {
+          font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em; line-height:1.65;
+          margin:clamp(30px, 12svh, 112px) calc(50vw - 40px) 0 0;
+          white-space:pre-wrap; overflow-wrap:anywhere;
+        }
+        h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
         article {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
