@@ -443,6 +443,8 @@ struct Paper: UIViewRepresentable {
         }
         fitCombined(document);
         \(previewCursor == nil ? "" : Self.previewScript)
+        // iOSのWebKitでタッチによる :active を有効にする。
+        document.addEventListener('touchstart', () => {}, {passive:true});
         document.addEventListener('click', event => {
             const handlers = window.webkit.messageHandlers;
             const item = event.target.closest('[data-item]');
