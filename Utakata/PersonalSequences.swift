@@ -38,9 +38,9 @@ struct SequenceDetail: View {
     private func deletionMessage(_ sequence: PoemSequence) -> String? {
         var messages: [String] = []
         if works.books.contains(where: { $0.entries.contains(.sequence(id)) }) {
-            messages.append("収録しているすべての歌集から外れます。")
+            messages.append("収録先のすべての歌集から外れます。")
         }
-        if !sequence.poemIDs.isEmpty { messages.append("連作に含まれる短歌は削除されません。") }
+        if !sequence.poemIDs.isEmpty { messages.append("収録された短歌は削除されません。") }
         return messages.isEmpty ? nil : messages.joined(separator: "\n")
     }
 

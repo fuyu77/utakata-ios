@@ -34,17 +34,6 @@ enum BookEntry: Identifiable, Equatable {
 struct Book: @MainActor TitledWork {
     var entries: [BookEntry] = []
 
-    var deletionMessage: String? {
-        var messages: [String] = []
-        if entries.contains(where: { if case .prose = $0 { true } else { false } }) {
-            messages.append("歌集に書いた文章も削除されます。")
-        }
-        if entries.contains(where: { if case .sequence = $0 { true } else { false } }) {
-            messages.append("収録した連作と短歌は削除されません。")
-        }
-        return messages.isEmpty ? nil : messages.joined(separator: "\n")
-    }
-
     let id = UUID()
     var title: String
     var createdAt: Date = .now

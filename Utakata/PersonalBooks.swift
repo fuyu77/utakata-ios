@@ -39,6 +39,17 @@ private struct BookDetail: View {
     @State private var confirmingDeletion = false
     @State private var minimized = false
 
+    private func deletionMessage(_ book: Book) -> String? {
+        var messages: [String] = []
+        if book.entries.contains(where: { if case .prose = $0 { true } else { false } }) {
+            messages.append("歌集内の文章も削除されます。")
+        }
+        if book.entries.contains(where: { if case .sequence = $0 { true } else { false } }) {
+            messages.append("収録された連作と短歌は削除されません。")
+        }
+        return messages.isEmpty ? nil : messages.joined(separator: "\n")
+    }
+
     private func openContents() {
         navigation.current { id in
             contentsLocation = BookContents.Location(id: id)
@@ -60,7 +71,7 @@ private struct BookDetail: View {
             }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この歌集を削除しますか？",
-                               message: book.deletionMessage,
+                               message: deletionMessage(book),
                                isPresented: $confirmingDeletion,
                                confirm: "削除する", role: .destructive, action: delete)
             .fullScreenCover(item: $contentsLocation) { location in

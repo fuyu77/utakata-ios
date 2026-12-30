@@ -38,7 +38,7 @@ struct PoemDetail: View {
         }
         .accessibilityAction(.escape) { dismiss() }
         .confirmationModal("この短歌を削除しますか？",
-                           message: inSequence ? "収録しているすべての連作からも外れます。" : nil,
+                           message: inSequence ? "収録先のすべての連作から外れます。" : nil,
                            isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .sheet(isPresented: $editingDate) {
