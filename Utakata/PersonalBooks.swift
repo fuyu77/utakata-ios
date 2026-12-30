@@ -49,7 +49,7 @@ private struct BookDetail: View {
             }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この歌集を削除しますか？",
-                               message: book.entries.isEmpty ? nil : "収録した連作と短歌は削除されません。",
+                               message: book.deletionMessage,
                                isPresented: $confirmingDeletion,
                                confirm: "削除する", role: .destructive, action: delete)
             .fullScreenCover(item: $selectedSequence) { sequence in

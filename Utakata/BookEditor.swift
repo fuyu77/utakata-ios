@@ -5,17 +5,34 @@ struct BookEditor: View {
     let save: (Book) -> Void
     @Environment(PersonalWorks.self) private var works
     @State private var choosing = false
+    @State private var writing: Prose?
+    @State private var confirmingDeletion = false
+    @State private var deleteProse: (() -> Void)?
 
     var body: some View {
         WorkEditor(title: "歌集", label: "書名", original: original,
                    empty: Book(title: ""), save: save) { $draft, scroll in
             let candidates = works.newestSequencesFirst.filter { !draft.entries.contains(.sequence($0.id)) }
-            Button("連作を選ぶ") {
-                scroll.dismissKeyboard()
-                choosing = true
+            HStack(spacing: ControlLayout.barActionSpacing) {
+                Button("連作を選ぶ") {
+                    scroll.dismissKeyboard()
+                    choosing = true
+                }
+                .disabled(candidates.isEmpty)
+                Button("文章を書く") {
+                    scroll.dismissKeyboard()
+                    writing = Prose()
+                }
             }
             .buttonStyle(ActionStyle(.emphasized))
-            .disabled(candidates.isEmpty)
+            .fullScreenCover(item: $writing) { prose in
+                let index = draft.entries.firstIndex { $0.id == prose.id }
+                ProseEditor(original: prose, isNew: index == nil) { updated in
+                    if let index { draft.entries[index] = .prose(updated) }
+                    else { draft.entries.append(.prose(updated)) }
+                    writing = nil
+                }
+            }
             .fullScreenCover(isPresented: $choosing) {
                 OrderedPicker(title: "連作を選ぶ", label: { "\($0.title)、\($0.poemIDs.count)首" },
                               row: { SequenceLabel(sequence: $0) }, candidates: candidates) { ids in
@@ -26,23 +43,63 @@ struct BookEditor: View {
 
             VStack(spacing: 0) {
                 ForEach(draft.entries) { entry in
-                    if case .sequence(let id) = entry, let sequence = works.sequence(id) {
-                        HStack(spacing: 4) {
+                    HStack(spacing: 4) {
+                        switch entry {
+                        case .sequence(let id):
+                            if let sequence = works.sequence(id) {
+                                Button {
+                                    scroll.dismissKeyboard()
+                                    draft.entries.removeAll { $0 == entry }
+                                } label: {
+                                    Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
+                                }
+                                .buttonStyle(ActionStyle())
+                                .accessibilityLabel("歌集から外す")
+                                .accessibilityValue(sequence.title)
+                                SequenceLabel(sequence: sequence)
+                            }
+                        case .prose(let prose):
                             Button {
                                 scroll.dismissKeyboard()
-                                draft.entries.removeAll { $0 == entry }
+                                deleteProse = { draft.entries.removeAll { $0.id == prose.id } }
+                                confirmingDeletion = true
+                            } label: { BarIcon.trash }
+                            .buttonStyle(ActionStyle())
+                            .accessibilityLabel("文章を削除")
+                            .accessibilityValue(prose.label)
+
+                            Button {
+                                scroll.dismissKeyboard()
+                                writing = prose
                             } label: {
-                                Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
+                                VStack(alignment: .leading, spacing: 8) {
+                                    if !prose.title.isEmpty {
+                                        Text(prose.title)
+                                            .font(.custom(Typography.mincho, size: Typography.textSize))
+                                    }
+                                    Text(prose.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                                        .lineLimit(3)
+                                        .lineSpacing(4)
+                                        .foregroundStyle(Ink.secondary)
+                                }
+                                .multilineTextAlignment(.leading)
+                                .secondaryActionLabel()
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .buttonStyle(ActionStyle())
-                            .accessibilityLabel("歌集から外す")
-                            .accessibilityValue(sequence.title)
-                            SequenceLabel(sequence: sequence)
+                            .accessibilityHint("文章を編集")
                         }
-                        .padding(.vertical, 20)
                     }
+                    .padding(.vertical, 20)
                 }
             }
+        }
+        .confirmationModal("この文章を削除しますか？", isPresented: $confirmingDeletion,
+                           confirm: "削除する", role: .destructive) {
+            deleteProse?()
+            deleteProse = nil
+        } onCancel: {
+            deleteProse = nil
         }
     }
 }

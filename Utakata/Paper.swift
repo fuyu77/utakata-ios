@@ -412,6 +412,11 @@ struct Paper: UIViewRepresentable {
         section { display:flex; align-items:flex-start; flex:none; margin-right:66px }
         h1.book + section { margin-right:calc(50vw - 110px) }
         section h1 { flex:none }
+        .prose {
+          direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
+          overflow-wrap:anywhere; height:calc(100svh - 92px - \(ControlLayout.barHeight)px);
+          margin-top:20px; font-size:17px; line-height:2; letter-spacing:.035em;
+        }
         article {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
