@@ -137,6 +137,7 @@ struct Paper: UIViewRepresentable {
 
     var title: Title?
     var bookHTML: String?
+    var navigation: BookNavigation?
     var onOpenSequence: ((UUID) -> Void)?
     var selectedPoemID: Poem.ID?
     var onOpenItem: ((UUID) -> Void)?
@@ -288,6 +289,7 @@ struct Paper: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
+        navigation?.web = web
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
         web.configuration.userContentController.add(context.coordinator, name: "openItem")
@@ -410,7 +412,8 @@ struct Paper: UIViewRepresentable {
         }
         h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
         section { display:flex; align-items:flex-start; flex:none; margin-right:66px }
-        h1.book + section { margin-right:calc(50vw - 110px) }
+        h1.book + section { margin-right:calc(50vw - 96px) }
+        section:last-of-type { min-width:calc(100vw - 54px) }
         section h1 { flex:none }
         .prose {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
@@ -495,22 +498,55 @@ struct Paper: UIViewRepresentable {
     }
 
     private static let bookScript = """
+    // 連作内の一首と、歌集内のその連作を組にして追う。
     let opened;
     document.addEventListener('click', event => {
         opened = event.target.closest('article, section h1');
     });
+    window.addEventListener('scroll', () => { opened = null; });
+
+    function currentSection() {
+        if (opened) return opened.closest('section');
+        const line = window.innerWidth * .72;
+        let current;
+        for (const section of document.querySelectorAll('section')) {
+            if (section.getBoundingClientRect().right < line) break;
+            current = section;
+        }
+        return current;
+    }
+
+    function goToSection(id) {
+        opened = null;
+        const section = document.getElementById(id);
+        const x = section ? window.scrollX + section.getBoundingClientRect().right - window.innerWidth + 24 : 0;
+        window.scrollTo(x, 0);
+    }
+
     function replaceBook(html) {
-        const section = opened?.closest('section');
-        const offset = opened?.getBoundingClientRect().right;
+        const section = currentSection();
+        const order = Array.from(document.querySelectorAll('section'), node => node.id);
+        const index = order.indexOf(section?.id);
         const poem = opened?.dataset.item;
+        const offset = (opened ?? section)?.getBoundingClientRect().right;
         const template = document.createElement('template');
         template.innerHTML = html;
         document.body.replaceChildren(template.content);
         fitCombined(document);
-        if (!section) return;
+        opened = null;
+        if (!section) return goToSection('');
         const entry = document.getElementById(section.id);
-        const target = entry?.querySelector('[data-item="' + poem + '"]') ?? entry;
-        if (target) window.scrollBy(target.getBoundingClientRect().right - offset, 0);
+        if (!entry) {
+            // 編集前の順で、後続を優先して残った項目を探す。
+            const neighbors = order.slice(index + 1).concat(order.slice(0, index).reverse());
+            return goToSection(neighbors.find(id => document.getElementById(id)) ?? '');
+        }
+        const target = poem ? entry.querySelector('[data-item="' + poem + '"]') : entry;
+        if (!target) return goToSection(entry.id);
+        // 長文の途中では見出しからの距離を保ち、短縮された場合だけ末尾に寄せる。
+        const rect = target.getBoundingClientRect();
+        const right = Math.min(offset, rect.width + window.innerWidth * .72 - 20);
+        window.scrollBy(rect.right - right, 0);
     }
     """
 

@@ -41,6 +41,7 @@ struct WorkDetailBar: View {
     var compact: Binding<Bool> = .constant(false)
     let delete: () -> Void
     let edit: () -> Void
+    var contents: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -48,7 +49,11 @@ struct WorkDetailBar: View {
             Button { dismiss() } label: { BarIcon.close }
                 .accessibilityLabel("閉じる")
         } center: {
-            BarTitle(title: type.rawValue)
+            if let contents {
+                Button("目次", action: contents).buttonStyle(ActionStyle(.secondary))
+            } else {
+                BarTitle(title: type.rawValue)
+            }
         } trailing: {
             HStack(spacing: ControlLayout.barActionSpacing) {
                 Button(action: delete) { BarIcon.trash }

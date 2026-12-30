@@ -8,7 +8,7 @@ struct PersonalSequences: View {
     var body: some View {
         WorkList(works: works.sequences, createLabel: "連作を作る",
                  isPresented: $isPresented, selected: $selected)
-            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) {
+            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) { [selected] in
                 if let selected {
                     SequenceDetail(id: selected) {
                         isPresented = false
@@ -19,7 +19,7 @@ struct PersonalSequences: View {
                         var sequence = draft
                         sequence.createdAt = .now
                         works.sequences.insert(sequence, at: 0)
-                        selected = sequence.id
+                        self.selected = sequence.id
                     }
                 }
             }
