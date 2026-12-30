@@ -25,7 +25,7 @@ struct PersonalSequences: View {
                                 isPresented = true
                             } label: {
                                 Text(sequence.title)
-                                    .font(.custom(Typography.mincho, size: CGFloat(Typography.textSize)))
+                                    .font(.custom(Typography.mincho, size: Typography.textSize))
                                     .multilineTextAlignment(.leading)
                                     .lineSpacing(6)
                                     .padding(.vertical, 16)
@@ -157,7 +157,7 @@ struct LabeledTextField: View {
                 .foregroundStyle(Ink.secondary)
                 .accessibilityHidden(true)
             TextField(label, text: $text, prompt: Text(""), axis: .vertical)
-                .font(.custom(Typography.mincho, size: CGFloat(Typography.textSize)))
+                .font(.custom(Typography.mincho, size: Typography.textSize))
                 .foregroundStyle(Ink.primary)
                 .padding(.bottom, 2)
                 .overlay(alignment: .bottom) { Divider() }
