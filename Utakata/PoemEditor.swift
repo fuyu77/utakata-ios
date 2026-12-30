@@ -5,11 +5,11 @@ struct PoemEditor: View {
     private let save: ([Poem.Part]) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input: PoemInput
-    @State private var ruby = ""
+    @State private var rubyText = ""
     @State private var confirmingDiscard = false
     @State private var resumeAfterDiscard = false
     @State private var selectionHint: String?
-    @FocusState private var enteringRuby: Bool
+    @FocusState private var rubyFocused: Bool
 
     init(parts: [Poem.Part] = [], save: @escaping ([Poem.Part]) -> Void) {
         self.save = save
@@ -23,7 +23,7 @@ struct PoemEditor: View {
     private var change: PoemInput.Change? {
         guard let pending else { return nil }
         switch pending.kind {
-        case .ruby: return ruby.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .ruby(ruby)
+        case .ruby: return rubyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .ruby(rubyText)
         case .combine: return .combine
         }
     }
@@ -78,12 +78,12 @@ struct PoemEditor: View {
                 input.view.becomeFirstResponder()
             }
         case .ruby:
-            enteringRuby.toggle()
+            rubyFocused.toggle()
         }
     }
 
     private func dismissKeyboard() {
-        enteringRuby = false
+        rubyFocused = false
         input.view.resignFirstResponder()
     }
 
@@ -108,11 +108,11 @@ struct PoemEditor: View {
                     .fixedSize(horizontal: true, vertical: false)
                 Divider().frame(height: 18).padding(.horizontal, 12)
                 if pending.kind == .ruby {
-                    TextField("よみ", text: $ruby)
-                        .focused($enteringRuby)
+                    TextField("ルビ", text: $rubyText)
+                        .focused($rubyFocused)
                         .submitLabel(.done)
                         .onSubmit { finishNotation(apply: true, submittedFromKeyboard: true) }
-                        .task { enteringRuby = true }
+                        .task { rubyFocused = true }
                 } else {
                     Text("縦中横").lineLimit(1)
                 }
@@ -163,7 +163,7 @@ struct PoemEditor: View {
                     selectionHint = "ルビを振る文字を選択してください"
                     return
                 }
-                ruby = input.reading ?? ""
+                rubyText = input.rubyText ?? ""
                 input.pending = .init(kind: .ruby, range: input.rubyTarget)
             }
             Button("縦中横") {
@@ -184,8 +184,8 @@ struct PoemEditor: View {
     private func finishNotation(apply: Bool, submittedFromKeyboard: Bool = false) {
         guard let pending else { return }
         let notation = change
-        // よみ欄を外す前に本文へ入力を引き継ぎ、キーボードを閉じずに書き続ける。
-        if enteringRuby || submittedFromKeyboard { input.view.becomeFirstResponder() }
+        // ルビ欄を外す前に本文へ入力を引き継ぎ、キーボードを閉じずに書き続ける。
+        if rubyFocused || submittedFromKeyboard { input.view.becomeFirstResponder() }
         input.pending = nil
         if apply, let change = notation { input.apply(change, in: pending.range) }
     }

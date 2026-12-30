@@ -5,10 +5,10 @@ private extension NSAttributedString.Key {
     static let combined = Self("UtakataCombined")
 }
 
-// 隣接する同じ読みも、別々に付けた場合は別の範囲として扱う。
+// 隣接する同じルビも、別々に付けた場合は別の範囲として扱う。
 private final class Ruby: NSObject {
-    let reading: String
-    init(_ reading: String) { self.reading = reading }
+    let rubyText: String
+    init(_ rubyText: String) { self.rubyText = rubyText }
 }
 
 @MainActor @Observable
@@ -55,7 +55,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
     private(set) var isBlank = true
     private(set) var target = NSRange()
     private(set) var combineTarget = NSRange()
-    private(set) var reading: String?
+    private(set) var rubyText: String?
     private(set) var hasNotation = false
     private(set) var cursor = 0
 
@@ -87,8 +87,8 @@ final class PoemInput: NSObject, UITextViewDelegate {
                     storage.append(NSAttributedString(string: text, attributes: attributes))
                 }
             }
-            if let reading = part.reading {
-                storage.addAttribute(.ruby, value: Ruby(reading),
+            if let rubyText = part.rubyText {
+                storage.addAttribute(.ruby, value: Ruby(rubyText),
                                      range: NSRange(location: start, length: storage.length - start))
             }
         }
@@ -114,7 +114,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
                 let text = (storage.string as NSString).substring(with: run)
                 runs.append(combined == nil ? .text(text) : .combined(text))
             }
-            result.append(Poem.Part(runs: runs, reading: (ruby as? Ruby)?.reading))
+            result.append(Poem.Part(runs: runs, rubyText: (ruby as? Ruby)?.rubyText))
         }
         return result
     }
@@ -145,7 +145,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         cursor = NSMaxRange(selection)
         target = NSRange()
         combineTarget = NSRange()
-        reading = nil
+        rubyText = nil
         hasNotation = false
         guard view.markedTextRange == nil else { return }
         guard storage.length > 0, NSMaxRange(selection) <= storage.length else {
@@ -179,7 +179,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         let ruby = notation(.ruby)
         let combined = notation(.combined)
         if selection.length == 0 {
-            // 読みは親文字全体、縦中横はその中の一組を再編集する。
+            // ルビは親文字全体、縦中横はその中の一組を再編集する。
             target = ruby ?? combined ?? selection
             combineTarget = combined ?? target
             hasNotation = target.length > 0
@@ -199,7 +199,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
             }
         }
         if ruby == rubyTarget {
-            reading = (storage.attribute(.ruby, at: index, effectiveRange: nil) as? Ruby)?.reading
+            rubyText = (storage.attribute(.ruby, at: index, effectiveRange: nil) as? Ruby)?.rubyText
         }
     }
 
@@ -235,11 +235,11 @@ final class PoemInput: NSObject, UITextViewDelegate {
 
     private func apply(_ change: Change, in range: NSRange, to text: NSMutableAttributedString) {
         switch change {
-        case .ruby(let reading):
+        case .ruby(let rubyText):
             text.removeAttribute(.ruby, range: expanded(range, for: .ruby))
-            text.addAttribute(.ruby, value: Ruby(reading), range: range)
+            text.addAttribute(.ruby, value: Ruby(rubyText), range: range)
         case .combine:
-            // 親文字に収まる縦中横なら、既存の読みをそのまま残す。
+            // 親文字に収まる縦中横なら、既存のルビをそのまま残す。
             var run = NSRange()
             _ = storage.attribute(.ruby, at: range.location, longestEffectiveRange: &run, in: fullRange)
             if NSMaxRange(range) > NSMaxRange(run) {

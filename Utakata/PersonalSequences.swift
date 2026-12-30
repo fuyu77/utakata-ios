@@ -84,22 +84,3 @@ private struct SequenceDetail: View {
         }
     }
 }
-
-struct LabeledTextField: View {
-    let label: String
-    @Binding var text: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(label)
-                .font(Typography.note)
-                .foregroundStyle(Ink.secondary)
-                .accessibilityHidden(true)
-            TextField(label, text: $text, prompt: Text(""), axis: .vertical)
-                .font(.custom(Typography.mincho, size: Typography.textSize))
-                .foregroundStyle(Ink.primary)
-                .padding(.bottom, 2)
-                .overlay(alignment: .bottom) { Divider() }
-        }
-    }
-}

@@ -67,8 +67,8 @@ struct Verse: Equatable {
                 case .combined(let text): "<span class='combined'>\(escapeHTML(text))</span>"
                 }
             }.joined()
-            guard let reading = part.reading else { return base }
-            return "<ruby>\(base)<rt>\(escapeHTML(reading))</rt></ruby>"
+            guard let rubyText = part.rubyText else { return base }
+            return "<ruby>\(base)<rt>\(escapeHTML(rubyText))</rt></ruby>"
         }.joined()
         let footer: String
         if let publication {

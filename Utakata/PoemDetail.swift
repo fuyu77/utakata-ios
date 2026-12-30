@@ -42,7 +42,7 @@ struct PoemDetail: View {
                            isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .sheet(isPresented: $editingDate) {
-            CreationDateEditor(date: poem.createdAt) { date in
+            DateTimeEditor(label: "作成日時", date: poem.createdAt) { date in
                 poem.createdAt = date
                 save(poem)
             }
@@ -81,79 +81,5 @@ struct PoemDetail: View {
         .accessibilityLabel("作成日時")
         .accessibilityValue(timestamp)
         .accessibilityHint("作成日時を編集")
-    }
-}
-
-private struct CreationDateEditor: View {
-    @State var date: Date
-    let save: (Date) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Text("作成日時")
-                .font(Typography.question)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, 28)
-            ScrollView {
-                DatePicker("作成日時", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                    .datePickerStyle(.graphical)
-                    .labelsHidden()
-                    .tint(Ink.primary)
-                    .padding(.horizontal, 20)
-            }
-            HStack(spacing: 0) {
-                Button { dismiss() } label: { BarIcon.close }
-                    .accessibilityLabel("キャンセル")
-                Spacer()
-                Button("保存") {
-                    save(date)
-                    dismiss()
-                }
-                .buttonStyle(ActionStyle(.emphasized))
-            }
-            .actionBar()
-            .padding(.bottom, 8)
-        }
-        .presentationDetents([.height(540), .large])
-    }
-}
-
-struct HorizontalPoem: UIViewRepresentable {
-    let parts: [Poem.Part]
-    @ScaledMetric(relativeTo: .body) private var size = Typography.textSize
-
-    private var text: NSAttributedString {
-        let result = NSMutableAttributedString()
-        let style = NSMutableParagraphStyle()
-        style.lineSpacing = size * 0.8
-        for part in parts {
-            var attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont(name: Typography.mincho, size: size) ?? .systemFont(ofSize: size),
-                .paragraphStyle: style,
-                .foregroundColor: UIColor.label
-            ]
-            if let reading = part.reading {
-                attributes[.init(kCTRubyAnnotationAttributeName as String)] =
-                    CTRubyAnnotationCreateWithAttributes(.auto, .auto, .before, reading as CFString, [:] as CFDictionary)
-            }
-            result.append(NSAttributedString(string: part.text, attributes: attributes))
-        }
-        return result
-    }
-
-    func makeUIView(context: Context) -> UILabel {
-        let label = UILabel()
-        label.numberOfLines = 0
-        return label
-    }
-
-    func updateUIView(_ label: UILabel, context: Context) {
-        label.attributedText = text
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {
-        guard let width = proposal.width else { return nil }
-        return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
     }
 }
