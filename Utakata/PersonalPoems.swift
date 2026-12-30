@@ -25,7 +25,7 @@ struct PersonalPoems: View {
 
 struct PersonalPaper: View {
     let poems: [Poem]
-    var title: String?
+    var title: Paper.Title?
     var onReading: (Bool) -> Void = { _ in }
     @Environment(PersonalWorks.self) private var works
     @State private var selected: Poem?

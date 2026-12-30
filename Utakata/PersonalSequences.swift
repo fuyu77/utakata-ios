@@ -64,8 +64,9 @@ private struct SequenceDetail: View {
     var body: some View {
         if let sequence = works.sequences.first(where: { $0.id == id }) {
             ZStack(alignment: .bottom) {
-                PersonalPaper(poems: works.poems(in: sequence), title: sequence.title)
-                WorkDetailBar(type: .sequence, delete: { confirmingDeletion = true }, edit: { editing = true })
+                let edit = { editing = true }
+                PersonalPaper(poems: works.poems(in: sequence), title: .init(text: sequence.title, edit: edit))
+                WorkDetailBar(type: .sequence, delete: { confirmingDeletion = true }, edit: edit)
             }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この連作を削除しますか？",

@@ -1,20 +1,23 @@
 import SwiftUI
 
 struct SequenceEditor: View {
-    let original: PoemSequence?
     let save: (PoemSequence) -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
+    @State private var original: PoemSequence
     @State private var draft: PoemSequence
+    @State private var focusTitleOnAppear: Bool
     @State private var choosing = false
     @State private var confirmingDiscard = false
     @State private var resumeTitle = false
     @FocusState private var focused: Bool
 
     init(original: PoemSequence? = nil, save: @escaping (PoemSequence) -> Void) {
-        self.original = original
+        let sequence = original ?? PoemSequence(title: "")
         self.save = save
-        _draft = State(initialValue: original ?? PoemSequence(title: ""))
+        _original = State(initialValue: sequence)
+        _draft = State(initialValue: sequence)
+        _focusTitleOnAppear = State(initialValue: original == nil)
     }
 
     private var trimmed: PoemSequence {
@@ -28,8 +31,7 @@ struct SequenceEditor: View {
     }
 
     private func close() {
-        let unchanged = original.map { trimmed == $0 } ?? trimmed.title.isEmpty
-        if unchanged {
+        if trimmed == original {
             dismiss()
         } else {
             resumeTitle = focused
@@ -45,31 +47,30 @@ struct SequenceEditor: View {
                     LabeledTextField(label: "タイトル", text: $draft.title)
                         .focused($focused)
                         .padding(.horizontal, 12)
-                    if original != nil {
-                        Button("短歌を選ぶ") {
-                            focused = false
-                            choosing = true
-                        }
-                        .buttonStyle(ActionStyle(.emphasized))
-                        .disabled(candidates.isEmpty)
 
-                        VStack(spacing: 0) {
-                            ForEach(works.poems(in: draft)) { poem in
-                                HStack(spacing: 8) {
-                                    Button {
-                                        focused = false
-                                        draft.poemIDs.removeAll { $0 == poem.id }
-                                    } label: {
-                                        Image(systemName: "minus.circle").font(.system(size: 20, weight: .light))
-                                    }
-                                    .buttonStyle(ActionStyle())
-                                    .accessibilityLabel("連作から外す")
-                                    .accessibilityValue(poem.body.map(\.text).joined())
-                                    HorizontalPoem(parts: poem.body)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("短歌を選ぶ") {
+                        focused = false
+                        choosing = true
+                    }
+                    .buttonStyle(ActionStyle(.emphasized))
+                    .disabled(candidates.isEmpty)
+
+                    VStack(spacing: 0) {
+                        ForEach(works.poems(in: draft)) { poem in
+                            HStack(spacing: 8) {
+                                Button {
+                                    focused = false
+                                    draft.poemIDs.removeAll { $0 == poem.id }
+                                } label: {
+                                    Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
                                 }
-                                .padding(.vertical, 20)
+                                .buttonStyle(ActionStyle())
+                                .accessibilityLabel("連作から外す")
+                                .accessibilityValue(poem.body.map(\.text).joined())
+                                HorizontalPoem(parts: poem.body)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            .padding(.vertical, 20)
                         }
                     }
                 }
@@ -83,7 +84,12 @@ struct SequenceEditor: View {
             }
         }
         .tint(.primary)
-        .onAppear { focused = original == nil }
+        .onAppear {
+            if focusTitleOnAppear {
+                focused = true
+                focusTitleOnAppear = false
+            }
+        }
         .accessibilityAction(.escape, close)
         .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
                            confirm: "破棄する", role: .destructive, action: { dismiss() }) {
@@ -120,10 +126,14 @@ private struct PoemPicker: View {
                             HStack(spacing: 8) {
                                 Circle()
                                     .strokeBorder(index == nil ? Ink.secondary : Ink.primary, lineWidth: 1)
-                                    .frame(width: 26, height: 26)
+                                    .frame(width: 21, height: 21)
                                     .overlay {
                                         if let index {
-                                            Text(String(index + 1)).minimumScaleFactor(0.5)
+                                            Text(String(index + 1))
+                                                .font(Typography.note)
+                                                .tracking(0)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.5)
                                         }
                                     }
                                     .frame(width: ControlLayout.target)
