@@ -411,7 +411,6 @@ struct Paper: UIViewRepresentable {
         }
         h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
-        h1.book + section { margin-right:126px }
         section:last-of-type { min-width:calc(100vw - 54px) }
         section h1 { flex:none }
         .prose {
