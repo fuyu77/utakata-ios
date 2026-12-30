@@ -10,7 +10,7 @@
 
 本文と通常の操作は墨色（`Ink.primary`）、補足や未選択タブは薄い墨色（`Ink.secondary`）で表現する。
 
-- 形で操作が分かるアイコンは、文字や囲みを加えず簡潔に示す（`ActionStyle()`）。
+- 形で操作が分かるアイコンは簡潔に示す（`ActionStyle()`）。
 - 保存・確定など、その場の主要な文字ボタンは強い輪郭で囲み、見つけやすくする（`ActionStyle(.emphasized)`・[GlassCapsule](Utakata/GlassCapsule.swift)）。
 - 補助的な文字ボタンには囲みを付けず、押せることが伝わる細く淡い下線を添える（`ActionStyle(.secondary)`）。表示された値をタップして編集する場合も下線で操作対象を示す（`secondaryActionLabel()`）。色以外での区別やボタンの形を求める設定では下線を強める。
 - ボタン・タブ・メニューは押すと薄く、無効時はさらに薄くする。
