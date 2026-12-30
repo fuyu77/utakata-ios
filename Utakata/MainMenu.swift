@@ -72,7 +72,7 @@ struct MainMenu: View {
                                 .font(.custom(Typography.mincho, fixedSize: headingSize))
                                 .tracking(headingSize * 0.2)
                                 .foregroundStyle(Ink.secondary)
-                                .offset(y: (headingSize - itemSize) / 2)
+                                .offset(y: (headingSize - itemSize) / 4)
                                 .accessibilityAddTraits(.isHeader)
                         } else {
                             Color.clear.frame(height: 1)
