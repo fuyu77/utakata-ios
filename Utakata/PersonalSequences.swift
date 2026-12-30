@@ -1,27 +1,22 @@
 import SwiftUI
 
-private struct PoemSequence: Identifiable {
-    let id = UUID()
-    var title: String
-}
-
 struct PersonalSequences: View {
     @Binding var isPresented: Bool
-    @State private var sequences: [PoemSequence] = []
-    @State private var selected: PoemSequence?
+    @Environment(PersonalWorks.self) private var works
+    @State private var selected: PoemSequence.ID?
 
     var body: some View {
         Group {
-            if sequences.isEmpty {
+            if works.sequences.isEmpty {
                 Button("連作を作る") { isPresented = true }
                     .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(sequences) { sequence in
+                        ForEach(works.sequences) { sequence in
                             Button {
-                                selected = sequence
+                                selected = sequence.id
                                 isPresented = true
                             } label: {
                                 Text(sequence.title)
@@ -43,19 +38,15 @@ struct PersonalSequences: View {
             }
         }
         .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) {
-            if let sequence = selected {
-                SequenceDetail(sequence: sequence) { updated in
-                    guard let index = sequences.firstIndex(where: { $0.id == updated.id }) else { return }
-                    sequences[index] = updated
-                } delete: {
+            if let selected {
+                SequenceDetail(id: selected) {
                     isPresented = false
-                    sequences.removeAll { $0.id == sequence.id }
+                    works.sequences.removeAll { $0.id == selected }
                 }
             } else {
-                SequenceEditor { title in
-                    let sequence = PoemSequence(title: title)
-                    sequences.insert(sequence, at: 0)
-                    selected = sequence
+                SequenceEditor { sequence in
+                    works.sequences.insert(sequence, at: 0)
+                    selected = sequence.id
                 }
             }
         }
@@ -63,85 +54,33 @@ struct PersonalSequences: View {
 }
 
 private struct SequenceDetail: View {
-    @State var sequence: PoemSequence
-    let save: (PoemSequence) -> Void
+    let id: PoemSequence.ID
     let delete: () -> Void
+    @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var confirmingDeletion = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Paper(verses: [], liked: .constant([]), onReading: { _ in }, title: sequence.title)
-            WorkDetailBar(type: .sequence, delete: { confirmingDeletion = true }, edit: { editing = true })
-        }
-        .accessibilityAction(.escape) { dismiss() }
-        .confirmationModal("この連作を削除しますか？", message: "連作に含まれる短歌は削除されません。",
-                           isPresented: $confirmingDeletion,
-                           confirm: "削除する", role: .destructive, action: delete)
-        .fullScreenCover(isPresented: $editing) {
-            SequenceEditor(original: sequence.title) { title in
-                sequence.title = title
-                save(sequence)
-                editing = false
+        if let sequence = works.sequences.first(where: { $0.id == id }) {
+            ZStack(alignment: .bottom) {
+                let edit = { editing = true }
+                PersonalPaper(poems: works.poems(in: sequence), title: .init(text: sequence.title, edit: edit))
+                WorkDetailBar(type: .sequence, delete: { confirmingDeletion = true }, edit: edit)
             }
-        }
-    }
-}
-
-private struct SequenceEditor: View {
-    let original: String
-    let save: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var title: String
-    @State private var confirmingDiscard = false
-    @FocusState private var focused: Bool
-
-    init(original: String = "", save: @escaping (String) -> Void) {
-        self.original = original
-        self.save = save
-        _title = State(initialValue: original)
-    }
-
-    private var trimmed: String {
-        title.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func close() {
-        if trimmed == original {
-            dismiss()
-        } else {
-            focused = false
-            confirmingDiscard = true
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                LabeledTextField(label: "タイトル", text: $title)
-                    .focused($focused)
-                    .frame(maxWidth: 520)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 44)
+            .accessibilityAction(.escape) { dismiss() }
+            .confirmationModal("この連作を削除しますか？",
+                               message: sequence.poemIDs.isEmpty ? nil : "連作に含まれる短歌は削除されません。",
+                               isPresented: $confirmingDeletion,
+                               confirm: "削除する", role: .destructive, action: delete)
+            .fullScreenCover(isPresented: $editing) {
+                SequenceEditor(original: sequence) { updated in
+                    if let index = works.sequences.firstIndex(where: { $0.id == id }) {
+                        works.sequences[index] = updated
+                    }
+                    editing = false
+                }
             }
-            HStack(spacing: 0) {
-                Button(action: close) { BarIcon.close }
-                    .accessibilityLabel("閉じる")
-                Spacer()
-                Button("保存") { save(trimmed) }
-                    .buttonStyle(ActionStyle(.emphasized))
-                    .disabled(trimmed.isEmpty)
-            }
-            .actionBar(title: WorkType.sequence.rawValue)
-            .padding(.bottom, 8)
-        }
-        .tint(.primary)
-        .onAppear { focused = true }
-        .accessibilityAction(.escape, close)
-        .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
-                           confirm: "破棄する", role: .destructive, action: { dismiss() }) {
-            focused = true
         }
     }
 }
