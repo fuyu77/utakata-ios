@@ -6,7 +6,7 @@ struct PersonalSequences: View {
     @State private var selected: PoemSequence.ID?
 
     var body: some View {
-        WorkList(works: works.sequences, createLabel: "連作を作る",
+        WorkList(works: works.sequences, createLabel: WorkType.sequence.createLabel,
                  isPresented: $isPresented, selected: $selected)
             .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) { [selected] in
                 if let selected {

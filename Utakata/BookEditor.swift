@@ -10,7 +10,7 @@ struct BookEditor: View {
     @State private var deleteProse: (() -> Void)?
 
     var body: some View {
-        WorkEditor(title: "歌集", label: "タイトル", original: original,
+        WorkEditor(type: .collection, label: "タイトル", original: original,
                    empty: Book(title: ""), save: save) { $draft, scroll in
             let candidates = works.newestSequencesFirst.filter { !draft.entries.contains(.sequence($0.id)) }
             HStack(spacing: ControlLayout.barActionSpacing) {
@@ -19,7 +19,7 @@ struct BookEditor: View {
                     choosing = true
                 }
                 .disabled(candidates.isEmpty)
-                Button("文章を書く") {
+                Button(ProseEditor.createLabel) {
                     scroll.dismissKeyboard()
                     writing = Prose()
                 }
@@ -85,7 +85,7 @@ struct BookEditor: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(ActionStyle())
-                    .accessibilityHint("文章を編集")
+                    .accessibilityHint(ProseEditor.editLabel)
                 }
             }
         }

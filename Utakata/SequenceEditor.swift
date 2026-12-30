@@ -9,7 +9,7 @@ struct SequenceEditor: View {
     @State private var composing = false
 
     var body: some View {
-        WorkEditor(title: "連作", label: "タイトル", original: original,
+        WorkEditor(type: .sequence, label: "タイトル", original: original,
                    empty: PoemSequence(title: ""),
                    discardMessage: createdPoem ? "作成した短歌は削除されません。" : nil,
                    save: save) { $draft, scroll in
@@ -20,7 +20,7 @@ struct SequenceEditor: View {
                     choosing = true
                 }
                 .disabled(candidates.isEmpty)
-                Button("短歌を作る") {
+                Button(WorkType.poem.createLabel) {
                     scroll.dismissKeyboard()
                     composing = true
                 }

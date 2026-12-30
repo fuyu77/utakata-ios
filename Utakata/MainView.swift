@@ -15,7 +15,7 @@ struct MainView: View {
     }
 
     private var center: MainBar.Center {
-        guard let tab else { return .title(screen.label) }
+        guard let tab else { return .title(screen.barTitle) }
         return .tabs(screen.tabs, selection: tab) { selections[screen] = $0 }
     }
 
@@ -32,11 +32,11 @@ struct MainView: View {
     private var pencil: MainBar.Pencil? {
         switch screen {
         case .personal(.poem):
-            .init(label: "短歌を作る") { composing = true }
+            .init(label: WorkType.poem.createLabel) { composing = true }
         case .personal(.sequence):
-            .init(label: "連作を作る") { showingSequence = true }
+            .init(label: WorkType.sequence.createLabel) { showingSequence = true }
         case .personal(.collection):
-            .init(label: "歌集を作る") { showingBook = true }
+            .init(label: WorkType.collection.createLabel) { showingBook = true }
         case .shared:
             .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:

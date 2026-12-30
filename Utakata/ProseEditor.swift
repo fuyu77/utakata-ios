@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct ProseEditor: View {
+    static let createLabel = "文章を書く"
+    static let editLabel = "文章を編集"
+
     let original: Prose
     let isNew: Bool
     let save: (Prose) -> Void
@@ -51,7 +54,8 @@ struct ProseEditor: View {
             .padding(.top, 32)
             .frame(maxWidth: 568)
 
-            EditorBar(title: "文章", close: close, action: isNew ? "追加" : "完了",
+            EditorBar(title: isNew ? Self.createLabel : Self.editLabel,
+                      close: close, action: isNew ? "追加" : "完了",
                       enabled: !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                 save(normalized)
             }

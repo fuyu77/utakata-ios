@@ -6,7 +6,7 @@ struct PersonalBooks: View {
     @State private var selected: Book.ID?
 
     var body: some View {
-        WorkList(works: works.books, createLabel: "歌集を作る",
+        WorkList(works: works.books, createLabel: WorkType.collection.createLabel,
                  isPresented: $isPresented, selected: $selected)
             .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) { [selected] in
                 if let selected {
