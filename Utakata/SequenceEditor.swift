@@ -13,6 +13,9 @@ struct SequenceEditor: View {
     @State private var confirmingDiscard = false
     @State private var resumeTitle = false
     @FocusState private var focused: Bool
+    @State private var position = ScrollPosition()
+    @State private var viewport = CGRect.zero
+    @State private var geometry: ScrollGeometry?
 
     init(original: PoemSequence? = nil, save: @escaping (PoemSequence) -> Void) {
         let sequence = original ?? PoemSequence(title: "")
@@ -63,28 +66,19 @@ struct SequenceEditor: View {
                     }
                     .buttonStyle(ActionStyle(.emphasized))
 
-                    VStack(spacing: 0) {
-                        ForEach(works.poems(in: draft)) { poem in
-                            HStack(spacing: 8) {
-                                Button {
-                                    focused = false
-                                    draft.poemIDs.removeAll { $0 == poem.id }
-                                } label: {
-                                    Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
-                                }
-                                .buttonStyle(ActionStyle())
-                                .accessibilityLabel("連作から外す")
-                                .accessibilityValue(poem.body.map(\.text).joined())
-                                HorizontalPoem(parts: poem.body)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(.vertical, 20)
-                        }
+                    SequencePoems(poems: works.poems(in: draft), ids: $draft.poemIDs,
+                                  position: $position, geometry: $geometry, viewport: viewport) {
+                        focused = false
                     }
                 }
                 .frame(maxWidth: 544)
                 .padding(.horizontal, 12)
                 .padding(.top, 44)
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewport = $0 }
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { _, value in
+                geometry = value
             }
             .scrollDismissesKeyboard(.immediately)
             SequenceBar(title: "連作", close: close, action: "保存", enabled: !trimmed.title.isEmpty) {
