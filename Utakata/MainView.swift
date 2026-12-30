@@ -7,6 +7,7 @@ struct MainView: View {
     @State private var showingMenu = false
     @State private var composing = false
     @State private var showingSequence = false
+    @State private var showingBook = false
     @State private var minimized = false
 
     private var tab: ScreenTab? {
@@ -34,6 +35,8 @@ struct MainView: View {
             .init(label: "短歌を作る") { composing = true }
         case .personal(.sequence):
             .init(label: "連作を作る") { showingSequence = true }
+        case .personal(.collection):
+            .init(label: "歌集を作る") { showingBook = true }
         case .shared:
             .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:
@@ -55,6 +58,9 @@ struct MainView: View {
 
             PersonalSequences(isPresented: $showingSequence)
                 .visible(screen == .personal(.sequence))
+
+            PersonalBooks(isPresented: $showingBook)
+                .visible(screen == .personal(.collection))
         }
         .overlay(alignment: .bottom) {
             MainBar(
