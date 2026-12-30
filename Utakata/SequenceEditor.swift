@@ -20,7 +20,7 @@ struct SequenceEditor: View {
                     choosing = true
                 }
                 .disabled(candidates.isEmpty)
-                Button(WorkType.poem.createLabel) {
+                Button("短歌を作る") {
                     scroll.dismissKeyboard()
                     composing = true
                 }

@@ -19,7 +19,7 @@ struct BookEditor: View {
                     choosing = true
                 }
                 .disabled(candidates.isEmpty)
-                Button(ProseEditor.createLabel) {
+                Button("文章を書く") {
                     scroll.dismissKeyboard()
                     writing = Prose()
                 }
@@ -85,7 +85,7 @@ struct BookEditor: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(ActionStyle())
-                    .accessibilityHint(ProseEditor.editLabel)
+                    .accessibilityHint("文章を編集")
                 }
             }
         }

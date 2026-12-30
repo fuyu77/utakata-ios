@@ -9,7 +9,7 @@ struct PersonalPoems: View {
         let poems = works.newestPoemsFirst
         Group {
             if poems.isEmpty {
-                Button(WorkType.poem.createLabel) { composing = true }
+                Button("短歌を作る") { composing = true }
                     .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .onAppear { onReading(false) }

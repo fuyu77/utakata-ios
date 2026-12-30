@@ -59,7 +59,7 @@ struct WorkDetailBar: View {
                 Button(action: delete) { BarIcon.trash }
                     .accessibilityLabel("この\(type.rawValue)を削除")
                 Button(action: edit) { BarIcon.pencil }
-                    .accessibilityLabel(type.editLabel)
+                    .accessibilityLabel("\(type.rawValue)を編集")
             }
         }
     }

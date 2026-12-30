@@ -88,7 +88,7 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
                 geometry = value
             }
             .scrollDismissesKeyboard(.immediately)
-            EditorBar(title: isNew ? type.createLabel : type.editLabel,
+            EditorBar(title: isNew ? type.createTitle : type.editTitle,
                       close: close, action: "保存", enabled: !trimmed.title.isEmpty) {
                 save(trimmed)
             }

@@ -32,11 +32,11 @@ struct MainView: View {
     private var pencil: MainBar.Pencil? {
         switch screen {
         case .personal(.poem):
-            .init(label: WorkType.poem.createLabel) { composing = true }
+            .init(label: "短歌を作る") { composing = true }
         case .personal(.sequence):
-            .init(label: WorkType.sequence.createLabel) { showingSequence = true }
+            .init(label: "連作を作る") { showingSequence = true }
         case .personal(.collection):
-            .init(label: WorkType.collection.createLabel) { showingBook = true }
+            .init(label: "歌集を作る") { showingBook = true }
         case .shared:
             .init(label: Screen.personal(.poem).context) { screen = .personal(.poem) }
         default:
