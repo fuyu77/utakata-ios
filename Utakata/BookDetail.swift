@@ -1,40 +1,12 @@
 import SwiftUI
 
-struct PersonalBooks: View {
-    @Binding var isPresented: Bool
-    @Environment(PersonalWorks.self) private var works
-    @State private var selected: Book.ID?
-
-    var body: some View {
-        WorkList(works: works.books, createLabel: "歌集を作る",
-                 isPresented: $isPresented, selected: $selected)
-            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) { [selected] in
-                if let selected {
-                    BookDetail(id: selected) {
-                        isPresented = false
-                        works.books.removeAll { $0.id == selected }
-                    }
-                } else {
-                    BookEditor { draft in
-                        var book = draft
-                        book.createdAt = .now
-                        works.books.insert(book, at: 0)
-                        self.selected = book.id
-                    }
-                }
-            }
-    }
-}
-
-private struct BookDetail: View {
+struct BookDetail: View {
     let id: Book.ID
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
-    @Environment(\.dismiss) private var dismiss
+    @Environment(WorkHistory.self) private var history
     @State private var navigation = BookNavigation()
     @State private var contentsLocation: BookContents.Location?
-    @State private var selectedSequence: PoemSequence?
-    @State private var selectedPoem: Poem?
     @State private var editing = false
     @State private var confirmingDeletion = false
     @State private var minimized = false
@@ -64,12 +36,12 @@ private struct BookDetail: View {
                 Paper(verses: [], liked: .constant([]), onReading: { minimized = $0 },
                       title: .init(text: book.title, edit: edit, isBook: true),
                       bookHTML: works.paperHTML(for: book), navigation: navigation,
-                      onOpenSequence: { selectedSequence = works.sequence($0) },
-                      onOpenItem: { id in selectedPoem = works.poem(id) })
+                      onOpenSequence: { history.open(.sequence($0)) },
+                      onOpenItem: { history.open(.poem($0)) })
                 WorkDetailBar(type: .collection, compact: $minimized,
                               delete: { confirmingDeletion = true }, edit: edit, contents: contents)
             }
-            .accessibilityAction(.escape) { dismiss() }
+            .accessibilityAction(.escape) { history.close() }
             .confirmationModal("この歌集を削除しますか？",
                                message: deletionMessage(book),
                                isPresented: $confirmingDeletion,
@@ -78,18 +50,6 @@ private struct BookDetail: View {
                 BookContents(book: book, current: location.id) { id in
                     navigation.go(to: id)
                     contentsLocation = nil
-                }
-            }
-            .fullScreenCover(item: $selectedSequence) { sequence in
-                SequenceDetail(id: sequence.id) {
-                    selectedSequence = nil
-                    works.deleteSequence(sequence.id)
-                }
-            }
-            .fullScreenCover(item: $selectedPoem) { poem in
-                PoemDetail(poem: poem, inSequence: true, save: works.update) {
-                    selectedPoem = nil
-                    works.delete(poem)
                 }
             }
             .fullScreenCover(isPresented: $editing) {
