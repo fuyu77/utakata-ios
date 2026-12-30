@@ -55,7 +55,7 @@ struct BookContents: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ActionStyle())
-        .accessibilityLabel(position == 0 ? "書名、\(label)" : "\(position)番目、\(label)")
+        .accessibilityLabel(position == 0 ? "タイトル、\(label)" : "\(position)番目、\(label)")
         .accessibilityAddTraits(current == id ? .isSelected : [])
         .id(id ?? book.id)
     }
