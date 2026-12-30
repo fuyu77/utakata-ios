@@ -356,13 +356,13 @@ struct Paper: UIViewRepresentable {
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
           justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(ControlLayout.barHeight)px);
-          font:\(Typography.verseSize)px "Hiragino Mincho ProN",serif; color:#191919;
+          font:\(Typography.textSize)px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         body:has(h1) { justify-content:flex-start }
         h1 {
           direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0;
-          font-size:23px; font-weight:normal; letter-spacing:.08em; line-height:63px;
+          font-size:\(Typography.textSize)px; font-weight:normal; letter-spacing:.08em; line-height:63px;
         }
         article {
           direction:ltr; display:flex; flex-direction:column;

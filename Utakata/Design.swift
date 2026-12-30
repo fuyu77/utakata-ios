@@ -2,8 +2,8 @@ import SwiftUI
 
 enum Typography {
     static let mincho = "HiraMinProN-W3"
-    static let manuscript = UIFont(name: mincho, size: 19) ?? .systemFont(ofSize: 19)
-    static let verseSize = 18
+    static let textSize: CGFloat = 18
+    static let manuscript = UIFont(name: mincho, size: textSize) ?? .systemFont(ofSize: textSize)
     static let question = Font.custom(mincho, size: 18)
     static let action = Font.custom(mincho, size: 16)
     static let secondaryAction = Font.custom(mincho, size: 15)

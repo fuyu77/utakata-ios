@@ -13,7 +13,7 @@ struct PoemDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 24) {
                     Button { editing = true } label: {
                         HorizontalPoem(parts: poem.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -118,7 +118,7 @@ private struct CreationDateEditor: View {
 
 private struct HorizontalPoem: UIViewRepresentable {
     let parts: [Poem.Part]
-    @ScaledMetric(relativeTo: .title2) private var size = 23
+    @ScaledMetric(relativeTo: .body) private var size = Typography.textSize
 
     private var text: NSAttributedString {
         let result = NSMutableAttributedString()

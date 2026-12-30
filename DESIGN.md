@@ -4,7 +4,7 @@
 
 ## 書体・組版
 
-明朝体を基本に、紙面には [Paper](Utakata/Paper.swift) を使い、一首を縦組みで見せる。作歌中の本文は [PoemTextView](Utakata/PoemInput.swift) で、文字の選択や修正がしやすいよう、少し大きな横組みにする。
+明朝体を基本に、紙面には [Paper](Utakata/Paper.swift) を使い、一首を縦組みで見せる。作歌中の本文は [PoemTextView](Utakata/PoemInput.swift) で、文字の選択や修正がしやすい横組みにする。
 
 タブには [BarTabs](Utakata/BarTabs.swift) を使い、限られた幅で選択肢を見渡せるよう文字を小さめにする。メニューには [MainMenu](Utakata/MainMenu.swift) を使い、項目自体が主役となるよう文字を大きめにし、字数に応じて字間を調整する。
 
