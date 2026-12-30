@@ -41,7 +41,7 @@ struct Poet: Equatable {
     }
 }
 
-private func escapeHTML(_ value: String) -> String {
+func escapeHTML(_ value: String) -> String {
     value.replacingOccurrences(of: "&", with: "&amp;")
         .replacingOccurrences(of: "<", with: "&lt;")
         .replacingOccurrences(of: ">", with: "&gt;")
@@ -136,6 +136,8 @@ struct Paper: UIViewRepresentable {
     }
 
     var title: Title?
+    var bookHTML: String?
+    var onOpenSequence: ((UUID) -> Void)?
     var selectedPoemID: Poem.ID?
     var onOpenItem: ((UUID) -> Void)?
     var previewCursor: Int?
@@ -143,6 +145,8 @@ struct Paper: UIViewRepresentable {
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var title: Title?
+        var bookHTML: String?
+        var onOpenSequence: ((UUID) -> Void)?
         var previous: [Verse]?
         var liked = Set<Int>()
         var onOpenItem: ((UUID) -> Void)?
@@ -232,7 +236,8 @@ struct Paper: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             if let value = message.body as? String, let id = UUID(uuidString: value) {
-                onOpenItem?(id)
+                if message.name == "openSequence" { onOpenSequence?(id) }
+                else { onOpenItem?(id) }
                 return
             }
             if message.name == "editTitle" {
@@ -287,6 +292,7 @@ struct Paper: UIViewRepresentable {
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
         web.configuration.userContentController.add(context.coordinator, name: "openItem")
         web.configuration.userContentController.add(context.coordinator, name: "editTitle")
+        web.configuration.userContentController.add(context.coordinator, name: "openSequence")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -308,7 +314,16 @@ struct Paper: UIViewRepresentable {
         context.coordinator.liked = liked
         let titleChanged = context.coordinator.title?.html != title?.html
         context.coordinator.title = title
-        if titleChanged {
+        context.coordinator.onOpenSequence = onOpenSequence
+        if let bookHTML, let previous = context.coordinator.bookHTML, context.coordinator.loading == nil {
+            if previous != bookHTML || titleChanged {
+                context.coordinator.bookHTML = bookHTML
+                web.callAsyncJavaScript("replaceBook(html)", arguments: ["html": (title?.html ?? "") + bookHTML], in: nil, in: .page)
+            }
+            return
+        }
+        context.coordinator.bookHTML = bookHTML
+        if titleChanged || bookHTML != nil {
             context.coordinator.previous = nil
         }
         if context.coordinator.previous == verses {
@@ -394,6 +409,9 @@ struct Paper: UIViewRepresentable {
           white-space:pre-wrap; overflow-wrap:anywhere;
         }
         h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
+        section { display:flex; align-items:flex-start; flex:none; margin-right:66px }
+        h1.book + section { margin-right:calc(50vw - 110px) }
+        section h1 { flex:none }
         article {
           direction:ltr; display:flex; flex-direction:column;
           align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
@@ -432,7 +450,7 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(previewCursor != nil ? "preview" : "")">
-        \(title?.html ?? "")
+        \(title?.html ?? "")\(bookHTML ?? "")
         \(verses.map(\.html).joined())
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
@@ -451,6 +469,7 @@ struct Paper: UIViewRepresentable {
             }
         }
         fitCombined(document);
+        \(bookHTML == nil ? "" : Self.bookScript)
         \(previewCursor == nil ? "" : Self.previewScript)
         // iOSのWebKitでタッチによる :active を有効にする。
         document.addEventListener('touchstart', () => {}, {passive:true});
@@ -458,7 +477,9 @@ struct Paper: UIViewRepresentable {
             const handlers = window.webkit.messageHandlers;
             const item = event.target.closest('[data-item]');
             const button = event.target.closest('.publication button');
-            if (item && (item !== event.target || event.detail === 0)) handlers.openItem.postMessage(item.dataset.item);
+            const heading = event.target.closest('section h1 button');
+            if (heading) handlers.openSequence.postMessage(heading.closest('section').id);
+            else if (item && (item !== event.target || event.detail === 0)) handlers.openItem.postMessage(item.dataset.item);
             else if (event.target.closest('h1 button')) handlers.editTitle.postMessage(null);
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
@@ -467,6 +488,26 @@ struct Paper: UIViewRepresentable {
         </body></html>
         """, baseURL: nil)
     }
+
+    private static let bookScript = """
+    let opened;
+    document.addEventListener('click', event => {
+        opened = event.target.closest('article, section h1');
+    });
+    function replaceBook(html) {
+        const section = opened?.closest('section');
+        const offset = opened?.getBoundingClientRect().right;
+        const poem = opened?.dataset.item;
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        document.body.replaceChildren(template.content);
+        fitCombined(document);
+        if (!section) return;
+        const entry = document.getElementById(section.id);
+        const target = entry?.querySelector('[data-item="' + poem + '"]') ?? entry;
+        if (target) window.scrollBy(target.getBoundingClientRect().right - offset, 0);
+    }
+    """
 
     private static let previewScript = """
     let position = 0;

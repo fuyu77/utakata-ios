@@ -6,7 +6,18 @@ protocol TitledWork: Identifiable, Equatable {
     var createdAt: Date { get set }
 }
 
+enum BookEntry: Identifiable, Equatable {
+    case sequence(PoemSequence.ID)
+
+    var id: UUID {
+        switch self {
+        case .sequence(let id): id
+        }
+    }
+}
+
 struct Book: @MainActor TitledWork {
+    var entries: [BookEntry] = []
     let id = UUID()
     var title: String
     var createdAt: Date = .now
@@ -56,6 +67,21 @@ final class PersonalWorks {
 
     func containsInSequence(_ id: Poem.ID) -> Bool {
         sequences.contains { $0.poemIDs.contains(id) }
+    }
+
+    func poem(_ id: Poem.ID) -> Poem? {
+        poems.first { $0.id == id }
+    }
+
+    func sequence(_ id: PoemSequence.ID) -> PoemSequence? {
+        sequences.first { $0.id == id }
+    }
+
+    func deleteSequence(_ id: PoemSequence.ID) {
+        for index in books.indices {
+            books[index].entries.removeAll { $0 == .sequence(id) }
+        }
+        sequences.removeAll { $0.id == id }
     }
 
     func delete(_ poem: Poem) {
