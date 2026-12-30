@@ -9,6 +9,7 @@ struct SequenceEditor: View {
     @State private var focusTitleOnAppear: Bool
     @State private var choosing = false
     @State private var composing = false
+    @State private var editingDate = false
     @State private var createdPoem = false
     @State private var confirmingDiscard = false
     @State private var resumeTitle = false
@@ -32,7 +33,7 @@ struct SequenceEditor: View {
     }
 
     private var candidates: [Poem] {
-        works.newestFirst.filter { !draft.poemIDs.contains($0.id) }
+        works.newestPoemsFirst.filter { !draft.poemIDs.contains($0.id) }
     }
 
     private func close() {
@@ -51,6 +52,13 @@ struct SequenceEditor: View {
                 VStack(spacing: 24) {
                     LabeledTextField(label: "タイトル", text: $draft.title, focused: $focused)
                         .padding(.horizontal, 12)
+
+                    DateTimeField(label: "作成日時", date: draft.createdAt) {
+                        focused = false
+                        editingDate = true
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
 
                     HStack(spacing: ControlLayout.barActionSpacing) {
                         Button("短歌を選ぶ") {
@@ -97,6 +105,11 @@ struct SequenceEditor: View {
                            isPresented: $confirmingDiscard,
                            confirm: "破棄する", role: .destructive, action: { dismiss() }) {
             focused = resumeTitle
+        }
+        .sheet(isPresented: $editingDate) {
+            DateTimeEditor(label: "作成日時", date: draft.createdAt) { date in
+                draft.createdAt = date
+            }
         }
         .fullScreenCover(isPresented: $composing) {
             PoemEditor { body in

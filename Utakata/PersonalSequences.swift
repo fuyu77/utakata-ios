@@ -14,7 +14,7 @@ struct PersonalSequences: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(works.sequences) { sequence in
+                        ForEach(works.newestSequencesFirst) { sequence in
                             Button {
                                 selected = sequence.id
                                 isPresented = true
