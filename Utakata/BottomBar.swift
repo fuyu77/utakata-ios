@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MainBar: View {
     let center: Center
-    let compact: Bool
+    let compact: Binding<Bool>
     let openMenu: () -> Void
     let pencil: Pencil?
 
@@ -38,7 +38,7 @@ struct MainBar: View {
 
 struct WorkDetailBar: View {
     let type: WorkType
-    var compact = false
+    var compact: Binding<Bool> = .constant(false)
     let delete: () -> Void
     let edit: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -61,11 +61,14 @@ struct WorkDetailBar: View {
 }
 
 private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
-    let compact: Bool
+    @Binding var compact: Bool
     @ViewBuilder let leading: () -> Leading
     @ViewBuilder let center: () -> Center
     @ViewBuilder let trailing: () -> Trailing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    private var isCompact: Bool { compact && !voiceOver }
 
     private var barAnimation: Animation? {
         reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
@@ -73,9 +76,9 @@ private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View
 
     private func expandedOnly<Content: View>(_ content: Content) -> some View {
         content
-            .opacity(compact ? 0 : 1)
-            .allowsHitTesting(!compact)
-            .accessibilityHidden(compact)
+            .opacity(isCompact ? 0 : 1)
+            .allowsHitTesting(!isCompact)
+            .accessibilityHidden(isCompact)
     }
 
     private var barContent: some View {
@@ -86,7 +89,7 @@ private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View
         }
         .font(Typography.action)
         .buttonStyle(ActionStyle())
-        .padding(.horizontal, compact ? ControlLayout.compactBarInset : ControlLayout.barInset)
+        .padding(.horizontal, isCompact ? ControlLayout.compactBarInset : ControlLayout.barInset)
         .frame(height: ControlLayout.barHeight)
         .overlay {
             expandedOnly(center())
@@ -99,14 +102,15 @@ private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View
             // 中身の配置を保ち、ガラスと同じ輪郭で左の操作まで閉じる。
             barContent
                 .frame(width: bounds.size.width)
-                .frame(width: compact ? ControlLayout.barHeight : bounds.size.width, alignment: .leading)
+                .frame(width: isCompact ? ControlLayout.barHeight : bounds.size.width, alignment: .leading)
                 .clipShape(Capsule())
                 .contentShape(Capsule())
                 .barSurface()
-                .animation(barAnimation, value: compact)
+                .animation(barAnimation, value: isCompact)
         }
         .frame(height: ControlLayout.barHeight)
         .padding(.horizontal, ControlLayout.barMargin)
+        .onChange(of: voiceOver) { compact = false }
     }
 }
 
