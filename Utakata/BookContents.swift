@@ -48,7 +48,6 @@ struct BookContents: View {
                     .lineLimit(1)
                     .font(.custom(Typography.mincho, size: id == nil ? 22 : Typography.textSize))
                     .multilineTextAlignment(.leading)
-                    .lineSpacing(6)
             }
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
