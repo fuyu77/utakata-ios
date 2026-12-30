@@ -383,8 +383,7 @@ struct Paper: UIViewRepresentable {
           direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0;
           font-size:\(Typography.sequenceTitleSize)px; font-weight:normal; letter-spacing:.08em; line-height:63px;
         }
-        h1 button { all:unset; cursor:pointer; -webkit-user-select:none }
-        h1 button:active { opacity:\(ControlLayout.pressedOpacity) }
+        h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
         article {
           direction:ltr; display:flex; flex-direction:column;
@@ -394,6 +393,7 @@ struct Paper: UIViewRepresentable {
           writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
+        article[data-item] { -webkit-tap-highlight-color:transparent }
         article[data-item] > div, article[data-item] > footer { cursor:pointer; -webkit-user-select:none }
         body.preview { padding:24px 0 16px; -webkit-user-select:none }
         .preview article { min-height:0 }
@@ -416,6 +416,8 @@ struct Paper: UIViewRepresentable {
           font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
+        h1 button:active,
+        article[data-item]:has(> div:active, > footer:active),
         .publication button:active { opacity:\(ControlLayout.pressedOpacity) }
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
