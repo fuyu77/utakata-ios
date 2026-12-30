@@ -4,14 +4,14 @@ struct MainBar: View {
     let center: Center
     let compact: Binding<Bool>
     let openMenu: () -> Void
-    let pencil: Pencil?
+    let createAction: CreateAction?
 
     enum Center {
         case title(String)
         case tabs([ScreenTab], selection: ScreenTab, select: (ScreenTab) -> Void)
     }
 
-    struct Pencil {
+    struct CreateAction {
         let label: String
         let action: () -> Void
     }
@@ -28,9 +28,9 @@ struct MainBar: View {
                 BarTitle(title: title)
             }
         } trailing: {
-            if let pencil {
-                Button(action: pencil.action) { BarIcon.pencil }
-                    .accessibilityLabel(pencil.label)
+            if let createAction {
+                Button(action: createAction.action) { BarIcon.plus }
+                    .accessibilityLabel(createAction.label)
             }
         }
     }
@@ -120,10 +120,10 @@ private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View
 }
 
 enum BarIcon: View {
-    case menu, close, pencil, trash
+    case menu, close, plus, pencil, trash
 
     var body: some View {
-        // 24 × 24 の原図を 22pt で表示。線の多い鉛筆は少し細くする。
+        // 24 × 24 の原図を 22pt で表示。一覧の左右に並ぶメニューと＋は幅と線の太さを揃える。
         Path { path in
             switch self {
             case .menu:
@@ -136,6 +136,11 @@ enum BarIcon: View {
                 path.addLine(to: CGPoint(x: 19, y: 19))
                 path.move(to: CGPoint(x: 5, y: 19))
                 path.addLine(to: CGPoint(x: 19, y: 5))
+            case .plus:
+                path.move(to: CGPoint(x: 2.5, y: 12))
+                path.addLine(to: CGPoint(x: 21.5, y: 12))
+                path.move(to: CGPoint(x: 12, y: 2.5))
+                path.addLine(to: CGPoint(x: 12, y: 21.5))
             case .trash:
                 path.move(to: CGPoint(x: 3, y: 6))
                 path.addLine(to: CGPoint(x: 21, y: 6))
@@ -164,7 +169,7 @@ enum BarIcon: View {
                 path.addLine(to: right)
             }
         }
-        .stroke(style: StrokeStyle(lineWidth: self == .menu ? 1.3 : 1.05, lineJoin: .round))
+        .stroke(style: StrokeStyle(lineWidth: self == .menu || self == .plus ? 1.3 : 1.05, lineJoin: .round))
         .frame(width: 24, height: 24)
         .scaleEffect(22.0 / 24)
     }
