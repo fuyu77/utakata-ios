@@ -16,47 +16,87 @@ struct BottomBar: View {
         let action: () -> Void
     }
 
+    var body: some View {
+        CollapsibleBar(compact: compact) {
+            Button(action: openMenu) { BarIcon.menu }
+                .accessibilityLabel("メニュー")
+        } center: {
+            switch center {
+            case let .tabs(tabs, selection, select):
+                BarTabs(tabs: tabs, selection: selection, select: select)
+            case .title(let title):
+                BarTitle(title: title)
+            }
+        } trailing: {
+            if let pencil {
+                Button(action: pencil.action) { BarIcon.pencil }
+                    .accessibilityLabel(pencil.label)
+            }
+        }
+    }
+}
+
+struct WorkDetailBar: View {
+    let type: WorkType
+    var compact = false
+    let delete: () -> Void
+    let edit: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        CollapsibleBar(compact: compact) {
+            Button { dismiss() } label: { BarIcon.close }
+                .accessibilityLabel("閉じる")
+        } center: {
+            BarTitle(title: type.rawValue)
+        } trailing: {
+            HStack(spacing: ControlLayout.barActionSpacing) {
+                Button(role: .destructive, action: delete) { BarIcon.trash }
+                    .accessibilityLabel("この\(type.rawValue)を削除")
+                Button(action: edit) { BarIcon.pencil }
+                    .accessibilityLabel("\(type.rawValue)を編集")
+            }
+        }
+    }
+}
+
+private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
+    let compact: Bool
+    @ViewBuilder let leading: () -> Leading
+    @ViewBuilder let center: () -> Center
+    @ViewBuilder let trailing: () -> Trailing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var barAnimation: Animation? {
         reduceMotion ? nil : .timingCurve(0.35, 0, 0.28, 1, duration: 0.30)
     }
 
+    private func expandedOnly<Content: View>(_ content: Content) -> some View {
+        content
+            .opacity(compact ? 0 : 1)
+            .allowsHitTesting(!compact)
+            .accessibilityHidden(compact)
+    }
+
     private var barContent: some View {
-        HStack {
-            Button(action: openMenu) { BarIcon.menu }
-                .accessibilityLabel("メニュー")
+        HStack(spacing: 0) {
+            leading()
             Spacer()
-            if let pencil {
-                Button(action: pencil.action) { BarIcon.pencil }
-                    .accessibilityLabel(pencil.label)
-                    .opacity(compact ? 0 : 1)
-                    .allowsHitTesting(!compact)
-                    .accessibilityHidden(compact)
-            }
+            expandedOnly(trailing())
         }
+        .font(Typography.action)
         .buttonStyle(ActionStyle())
         .padding(.horizontal, compact ? ControlLayout.compactBarInset : ControlLayout.barInset)
         .frame(height: ControlLayout.barHeight)
         .overlay {
-            Group {
-                switch center {
-                case let .tabs(tabs, selection, select):
-                    BarTabs(tabs: tabs, selection: selection, select: select)
-                case .title(let title):
-                    BarTitle(title: title)
-                }
-            }
-            .padding(.horizontal, ControlLayout.barInset + ControlLayout.barHeight)
-            .opacity(compact ? 0 : 1)
-            .allowsHitTesting(!compact)
-            .accessibilityHidden(compact)
+            expandedOnly(center())
+                .padding(.horizontal, ControlLayout.barInset + ControlLayout.barHeight)
         }
     }
 
     var body: some View {
         GeometryReader { bounds in
-            // 中身の配置を固定し、ガラスと同じ輪郭で左のメニューまで閉じる。
+            // 中身の配置を保ち、ガラスと同じ輪郭で左の操作まで閉じる。
             barContent
                 .frame(width: bounds.size.width)
                 .frame(width: compact ? ControlLayout.barHeight : bounds.size.width, alignment: .leading)
@@ -67,28 +107,6 @@ struct BottomBar: View {
         }
         .frame(height: ControlLayout.barHeight)
         .padding(.horizontal, ControlLayout.barMargin)
-    }
-}
-
-struct WorkDetailBar: View {
-    let type: WorkType
-    let delete: () -> Void
-    let edit: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Button { dismiss() } label: { BarIcon.close }
-                .accessibilityLabel("閉じる")
-            Spacer()
-            HStack(spacing: ControlLayout.barActionSpacing) {
-                Button(role: .destructive, action: delete) { BarIcon.trash }
-                    .accessibilityLabel("この\(type.rawValue)を削除")
-                Button(action: edit) { BarIcon.pencil }
-                    .accessibilityLabel("\(type.rawValue)を編集")
-            }
-        }
-        .actionBar(title: type.rawValue)
     }
 }
 
