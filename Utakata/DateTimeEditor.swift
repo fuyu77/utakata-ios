@@ -1,18 +1,19 @@
 import SwiftUI
 
-struct CreationDateEditor: View {
+struct DateTimeEditor: View {
+    let label: String
     @State var date: Date
     let save: (Date) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 12) {
-            Text("作成日時")
+            Text(label)
                 .font(Typography.question)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 28)
             ScrollView {
-                DatePicker("作成日時", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                DatePicker(label, selection: $date, displayedComponents: [.date, .hourAndMinute])
                     .datePickerStyle(.graphical)
                     .labelsHidden()
                     .tint(Ink.primary)

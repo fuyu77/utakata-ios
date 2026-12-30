@@ -30,7 +30,7 @@
 		100000000000000000000033 /* ConfirmationModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000033 /* ConfirmationModal.swift */; };
 		100000000000000000000035 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000035 /* Design.swift */; };
 		C49AB7D0A47D49CC83562FFD /* LabeledTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0517C232C842F99B898E33 /* LabeledTextField.swift */; };
-		E7ED343CB71C4B9CA2D3F3C1 /* CreationDateEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1EA2D3128B4A458C47E7A1 /* CreationDateEditor.swift */; };
+		E7ED343CB71C4B9CA2D3F3C1 /* DateTimeEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1EA2D3128B4A458C47E7A1 /* DateTimeEditor.swift */; };
 		05EE7BC633254E4BB27D64C2 /* HorizontalPoem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C1CB5456AB45BCB86DCED8 /* HorizontalPoem.swift */; };
 		B932553409054EBB85678F31 /* PersonalPaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D48FEA8F26D42EBB5EAD6A0 /* PersonalPaper.swift */; };
 /* End PBXBuildFile section */
@@ -60,7 +60,7 @@
 		200000000000000000000033 /* ConfirmationModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmationModal.swift; sourceTree = "<group>"; };
 		200000000000000000000035 /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
 		DE0517C232C842F99B898E33 /* LabeledTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabeledTextField.swift; sourceTree = "<group>"; };
-		9B1EA2D3128B4A458C47E7A1 /* CreationDateEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreationDateEditor.swift; sourceTree = "<group>"; };
+		9B1EA2D3128B4A458C47E7A1 /* DateTimeEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateTimeEditor.swift; sourceTree = "<group>"; };
 		18C1CB5456AB45BCB86DCED8 /* HorizontalPoem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontalPoem.swift; sourceTree = "<group>"; };
 		8D48FEA8F26D42EBB5EAD6A0 /* PersonalPaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalPaper.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -110,7 +110,7 @@
 				200000000000000000000033 /* ConfirmationModal.swift */,
 				200000000000000000000035 /* Design.swift */,
 				DE0517C232C842F99B898E33 /* LabeledTextField.swift */,
-				9B1EA2D3128B4A458C47E7A1 /* CreationDateEditor.swift */,
+				9B1EA2D3128B4A458C47E7A1 /* DateTimeEditor.swift */,
 				18C1CB5456AB45BCB86DCED8 /* HorizontalPoem.swift */,
 				8D48FEA8F26D42EBB5EAD6A0 /* PersonalPaper.swift */,
 			);
@@ -221,7 +221,7 @@
 				100000000000000000000033 /* ConfirmationModal.swift in Sources */,
 				100000000000000000000035 /* Design.swift in Sources */,
 				C49AB7D0A47D49CC83562FFD /* LabeledTextField.swift in Sources */,
-				E7ED343CB71C4B9CA2D3F3C1 /* CreationDateEditor.swift in Sources */,
+				E7ED343CB71C4B9CA2D3F3C1 /* DateTimeEditor.swift in Sources */,
 				05EE7BC633254E4BB27D64C2 /* HorizontalPoem.swift in Sources */,
 				B932553409054EBB85678F31 /* PersonalPaper.swift in Sources */,
 			);

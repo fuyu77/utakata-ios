@@ -42,7 +42,7 @@ struct PoemDetail: View {
                            isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .sheet(isPresented: $editingDate) {
-            CreationDateEditor(date: poem.createdAt) { date in
+            DateTimeEditor(label: "作成日時", date: poem.createdAt) { date in
                 poem.createdAt = date
                 save(poem)
             }
