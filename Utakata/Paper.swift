@@ -320,7 +320,7 @@ struct Paper: UIViewRepresentable {
             return
         }
         // 新しい案は紙面の左端に追加し、画面幅を超えても保存した案を見せる。
-        if let old, context.coordinator.loading == nil, verses.count == old.count + 1,
+        if let old, !old.isEmpty, context.coordinator.loading == nil, verses.count == old.count + 1,
            verses.dropLast().elementsEqual(old), let added = verses.last, added.itemID != nil {
             web.callAsyncJavaScript("""
                 const last = document.querySelector('article:last-of-type');

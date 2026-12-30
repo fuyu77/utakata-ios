@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PoemDetail: View {
     @State var poem: Poem
+    let inSequence: Bool
     let save: (Poem) -> Void
     let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -36,7 +37,9 @@ struct PoemDetail: View {
             WorkDetailBar(type: .poem, delete: { confirmingDeletion = true }, edit: { editing = true })
         }
         .accessibilityAction(.escape) { dismiss() }
-        .confirmationModal("この短歌を削除しますか？", isPresented: $confirmingDeletion,
+        .confirmationModal("この短歌を削除しますか？",
+                           message: inSequence ? "収録しているすべての連作からも外れます。" : nil,
+                           isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .sheet(isPresented: $editingDate) {
             CreationDateEditor(date: poem.createdAt) { date in
@@ -116,7 +119,7 @@ private struct CreationDateEditor: View {
     }
 }
 
-private struct HorizontalPoem: UIViewRepresentable {
+struct HorizontalPoem: UIViewRepresentable {
     let parts: [Poem.Part]
     @ScaledMetric(relativeTo: .body) private var size = Typography.textSize
 
