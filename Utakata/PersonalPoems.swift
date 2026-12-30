@@ -18,7 +18,7 @@ struct PersonalPoems: View {
             }
         }
         .fullScreenCover(isPresented: $composing) {
-            PoemEditor(save: works.create)
+            PoemEditor { works.create($0) }
         }
     }
 }

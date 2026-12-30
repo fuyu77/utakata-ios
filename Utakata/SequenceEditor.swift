@@ -8,6 +8,8 @@ struct SequenceEditor: View {
     @State private var draft: PoemSequence
     @State private var focusTitleOnAppear: Bool
     @State private var choosing = false
+    @State private var composing = false
+    @State private var createdPoem = false
     @State private var confirmingDiscard = false
     @State private var resumeTitle = false
     @FocusState private var focused: Bool
@@ -31,7 +33,7 @@ struct SequenceEditor: View {
     }
 
     private func close() {
-        if trimmed == original {
+        if trimmed == original && !createdPoem {
             dismiss()
         } else {
             resumeTitle = focused
@@ -48,12 +50,18 @@ struct SequenceEditor: View {
                         .focused($focused)
                         .padding(.horizontal, 12)
 
-                    Button("短歌を選ぶ") {
-                        focused = false
-                        choosing = true
+                    HStack(spacing: ControlLayout.barActionSpacing) {
+                        Button("短歌を選ぶ") {
+                            focused = false
+                            choosing = true
+                        }
+                        .disabled(candidates.isEmpty)
+                        Button("短歌を作る") {
+                            focused = false
+                            composing = true
+                        }
                     }
                     .buttonStyle(ActionStyle(.emphasized))
-                    .disabled(candidates.isEmpty)
 
                     VStack(spacing: 0) {
                         ForEach(works.poems(in: draft)) { poem in
@@ -91,9 +99,17 @@ struct SequenceEditor: View {
             }
         }
         .accessibilityAction(.escape, close)
-        .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
+        .confirmationModal("変更を破棄しますか？",
+                           message: createdPoem ? "作成した短歌は削除されません。" : nil,
+                           isPresented: $confirmingDiscard,
                            confirm: "破棄する", role: .destructive, action: { dismiss() }) {
             focused = resumeTitle
+        }
+        .fullScreenCover(isPresented: $composing) {
+            PoemEditor { body in
+                draft.poemIDs.append(works.create(body))
+                createdPoem = true
+            }
         }
         .fullScreenCover(isPresented: $choosing) {
             PoemPicker(candidates: candidates) { ids in
