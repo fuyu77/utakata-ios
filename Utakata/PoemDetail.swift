@@ -13,7 +13,7 @@ struct PoemDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 24) {
                     Button { editing = true } label: {
                         HorizontalPoem(parts: poem.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
