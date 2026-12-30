@@ -15,7 +15,7 @@ struct MainView: View {
     }
 
     private var center: MainBar.Center {
-        guard let tab else { return .title(screen.label) }
+        guard let tab else { return .title(screen.barTitle) }
         return .tabs(screen.tabs, selection: tab) { selections[screen] = $0 }
     }
 

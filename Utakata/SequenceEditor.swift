@@ -9,7 +9,7 @@ struct SequenceEditor: View {
     @State private var composing = false
 
     var body: some View {
-        WorkEditor(title: "連作", label: "タイトル", original: original,
+        WorkEditor(type: .sequence, label: "タイトル", original: original,
                    empty: PoemSequence(title: ""),
                    discardMessage: createdPoem ? "作成した短歌は削除されません。" : nil,
                    save: save) { $draft, scroll in
@@ -35,7 +35,7 @@ struct SequenceEditor: View {
                 }
             }
             .fullScreenCover(isPresented: $choosing) {
-                OrderedPicker(title: "選歌", label: { $0.body.map(\.text).joined() },
+                OrderedPicker(title: WorkType.poem.selectTitle, label: { $0.body.map(\.text).joined() },
                               row: { HorizontalPoem(parts: $0.body) }, candidates: candidates) { ids in
                     draft.poemIDs.append(contentsOf: ids)
                     choosing = false

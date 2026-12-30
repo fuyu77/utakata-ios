@@ -8,7 +8,7 @@ struct EditorScroll {
 }
 
 struct WorkEditor<Work: TitledWork, Content: View>: View {
-    let title: String
+    let type: WorkType
     let label: String
     let discardMessage: String?
     let content: (Binding<Work>, EditorScroll) -> Content
@@ -26,11 +26,11 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
     @State private var viewport = CGRect.zero
     @State private var geometry: ScrollGeometry?
 
-    init(title: String, label: String, original: Work?, empty: @autoclosure () -> Work,
+    init(type: WorkType, label: String, original: Work?, empty: @autoclosure () -> Work,
          discardMessage: String? = nil, save: @escaping (Work) -> Void,
          @ViewBuilder content: @escaping (Binding<Work>, EditorScroll) -> Content) {
         self.discardMessage = discardMessage
-        self.title = title
+        self.type = type
         self.label = label
         self.content = content
         let work = original ?? empty()
@@ -88,7 +88,8 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
                 geometry = value
             }
             .scrollDismissesKeyboard(.immediately)
-            EditorBar(title: title, close: close, action: "保存", enabled: !trimmed.title.isEmpty) {
+            EditorBar(title: isNew ? type.createTitle : type.editTitle,
+                      close: close, action: "保存", enabled: !trimmed.title.isEmpty) {
                 save(trimmed)
             }
         }
@@ -107,7 +108,7 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
             focused = resumeTitle
         }
         .sheet(isPresented: $editingDate) {
-            DateTimeEditor(label: "作成日時", date: draft.createdAt) { date in
+            DateTimeEditor(label: "作成日時", date: draft.createdAt, action: "完了") { date in
                 draft.createdAt = date
             }
         }

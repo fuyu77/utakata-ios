@@ -1,5 +1,10 @@
 enum WorkType: String, CaseIterable {
     case poem = "短歌", sequence = "連作", collection = "歌集"
+
+    var listTitle: String { rawValue + "一覧" }
+    var createTitle: String { rawValue + "作成" }
+    var editTitle: String { rawValue + "編集" }
+    var selectTitle: String { rawValue + "選択" }
 }
 
 enum Feed: String, CaseIterable {
@@ -41,6 +46,13 @@ enum Screen: Hashable {
         case .notifications: "通知"
         case .profile: "マイページ"
         case .settings: "設定"
+        }
+    }
+
+    var barTitle: String {
+        switch self {
+        case .shared(let type), .personal(let type): type.listTitle
+        default: label
         }
     }
 

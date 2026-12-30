@@ -51,7 +51,8 @@ struct ProseEditor: View {
             .padding(.top, 32)
             .frame(maxWidth: 568)
 
-            EditorBar(title: "文章", close: close, action: isNew ? "追加" : "完了",
+            EditorBar(title: isNew ? "文章作成" : "文章編集",
+                      close: close, action: isNew ? "追加" : "完了",
                       enabled: !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                 save(normalized)
             }
