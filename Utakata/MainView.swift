@@ -14,7 +14,7 @@ struct MainView: View {
         selections[screen] ?? screen.tabs.first
     }
 
-    private var center: BottomBar.Center {
+    private var center: MainBar.Center {
         guard let tab else { return .title(screen.label) }
         return .tabs(screen.tabs, selection: tab) { selections[screen] = $0 }
     }
@@ -29,7 +29,7 @@ struct MainView: View {
         return .light
     }
 
-    private var pencil: BottomBar.Pencil? {
+    private var pencil: MainBar.Pencil? {
         switch screen {
         case .personal(.poem):
             .init(label: "短歌を作る") { composing = true }
@@ -58,7 +58,7 @@ struct MainView: View {
                 .visible(screen == .personal(.sequence))
         }
         .overlay(alignment: .bottom) {
-            BottomBar(
+            MainBar(
                 center: center,
                 compact: minimized && !voiceOver,
                 openMenu: {

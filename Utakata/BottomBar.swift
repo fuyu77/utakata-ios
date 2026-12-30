@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct BottomBar: View {
+struct MainBar: View {
     let center: Center
     let compact: Bool
     let openMenu: () -> Void
