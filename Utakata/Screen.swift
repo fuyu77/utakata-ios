@@ -4,6 +4,7 @@ enum WorkType: String, CaseIterable {
     var listTitle: String { rawValue + "一覧" }
     var createTitle: String { rawValue + "作成" }
     var editTitle: String { rawValue + "編集" }
+    var selectTitle: String { rawValue + "選択" }
 }
 
 enum Feed: String, CaseIterable {

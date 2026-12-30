@@ -34,7 +34,7 @@ struct BookEditor: View {
                 }
             }
             .fullScreenCover(isPresented: $choosing) {
-                OrderedPicker(title: "連作を選ぶ", label: { "\($0.title)、\($0.poemIDs.count)首" },
+                OrderedPicker(title: WorkType.sequence.selectTitle, label: { "\($0.title)、\($0.poemIDs.count)首" },
                               row: { SequenceLabel(sequence: $0) }, candidates: candidates) { ids in
                     draft.entries.append(contentsOf: ids.map(BookEntry.sequence))
                     choosing = false

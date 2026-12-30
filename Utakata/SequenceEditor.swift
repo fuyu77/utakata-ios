@@ -35,7 +35,7 @@ struct SequenceEditor: View {
                 }
             }
             .fullScreenCover(isPresented: $choosing) {
-                OrderedPicker(title: "選歌", label: { $0.body.map(\.text).joined() },
+                OrderedPicker(title: WorkType.poem.selectTitle, label: { $0.body.map(\.text).joined() },
                               row: { HorizontalPoem(parts: $0.body) }, candidates: candidates) { ids in
                     draft.poemIDs.append(contentsOf: ids)
                     choosing = false
