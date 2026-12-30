@@ -31,12 +31,14 @@ private struct BookDetail: View {
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var navigation = BookNavigation()
     @State private var contentsLocation: BookContents.Location?
     @State private var selectedSequence: PoemSequence?
     @State private var selectedPoem: Poem?
     @State private var editing = false
     @State private var confirmingDeletion = false
+    @State private var minimized = false
 
     private func openContents() {
         navigation.current { id in
@@ -49,14 +51,15 @@ private struct BookDetail: View {
             let contents: (() -> Void)? = book.entries.isEmpty ? nil : { openContents() }
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
-                Paper(verses: [], liked: .constant([]), onReading: { _ in },
+                Paper(verses: [], liked: .constant([]), onReading: { minimized = $0 },
                       title: .init(text: book.title, edit: edit, isBook: true),
                       bookHTML: works.paperHTML(for: book), navigation: navigation,
                       onOpenSequence: { selectedSequence = works.sequence($0) },
                       onOpenItem: { id in selectedPoem = works.poem(id) })
-                WorkDetailBar(type: .collection, delete: { confirmingDeletion = true }, edit: edit,
-                              contents: contents)
+                WorkDetailBar(type: .collection, compact: minimized && !voiceOver,
+                              delete: { confirmingDeletion = true }, edit: edit, contents: contents)
             }
+            .onChange(of: voiceOver) { minimized = false }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この歌集を削除しますか？",
                                message: book.deletionMessage,
