@@ -8,7 +8,6 @@ struct MainView: View {
     @State private var composing = false
     @State private var showingSequence = false
     @State private var minimized = false
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private var tab: ScreenTab? {
         selections[screen] ?? screen.tabs.first
@@ -60,7 +59,7 @@ struct MainView: View {
         .overlay(alignment: .bottom) {
             MainBar(
                 center: center,
-                compact: minimized && !voiceOver,
+                compact: $minimized,
                 openMenu: {
                     minimized = false
                     showingMenu = true
@@ -70,7 +69,6 @@ struct MainView: View {
         }
         .onChange(of: screen) { minimized = false }
         .onChange(of: tab) { minimized = false }
-        .onChange(of: voiceOver) { minimized = false }
         .tint(.primary)
         .environment(works)
         .preferredColorScheme(colorScheme)

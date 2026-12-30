@@ -60,7 +60,6 @@ private struct SequenceDetail: View {
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var editing = false
     @State private var confirmingDeletion = false
     @State private var minimized = false
@@ -72,10 +71,9 @@ private struct SequenceDetail: View {
                 PersonalPaper(poems: works.poems(in: sequence), title: .init(text: sequence.title, edit: edit)) { reading in
                     minimized = reading
                 }
-                WorkDetailBar(type: .sequence, compact: minimized && !voiceOver,
+                WorkDetailBar(type: .sequence, compact: $minimized,
                               delete: { confirmingDeletion = true }, edit: edit)
             }
-            .onChange(of: voiceOver) { minimized = false }
             .accessibilityAction(.escape) { dismiss() }
             .confirmationModal("この連作を削除しますか？",
                                message: sequence.poemIDs.isEmpty ? nil : "連作に含まれる短歌は削除されません。",
