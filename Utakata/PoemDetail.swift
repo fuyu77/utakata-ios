@@ -118,7 +118,7 @@ private struct CreationDateEditor: View {
 
 private struct HorizontalPoem: UIViewRepresentable {
     let parts: [Poem.Part]
-    @ScaledMetric(relativeTo: .body) private var size = CGFloat(Typography.verseSize)
+    @ScaledMetric(relativeTo: .body) private var size = CGFloat(Typography.textSize)
 
     private var text: NSAttributedString {
         let result = NSMutableAttributedString()
