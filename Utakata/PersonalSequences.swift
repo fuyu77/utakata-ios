@@ -14,7 +14,7 @@ struct PersonalSequences: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(works.sequences) { sequence in
+                        ForEach(works.newestSequencesFirst) { sequence in
                             Button {
                                 selected = sequence.id
                                 isPresented = true
@@ -44,7 +44,9 @@ struct PersonalSequences: View {
                     works.sequences.removeAll { $0.id == selected }
                 }
             } else {
-                SequenceEditor { sequence in
+                SequenceEditor { draft in
+                    var sequence = draft
+                    sequence.createdAt = .now
                     works.sequences.insert(sequence, at: 0)
                     selected = sequence.id
                 }

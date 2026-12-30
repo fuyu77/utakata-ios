@@ -4,6 +4,7 @@ import Observation
 struct PoemSequence: Identifiable, Equatable {
     let id = UUID()
     var title: String
+    var createdAt: Date = .now
     var poemIDs: [Poem.ID] = []
 }
 
@@ -16,8 +17,12 @@ final class PersonalWorks {
         self.poems = poems
     }
 
-    var newestFirst: [Poem] {
+    var newestPoemsFirst: [Poem] {
         poems.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    var newestSequencesFirst: [PoemSequence] {
+        sequences.sorted { $0.createdAt > $1.createdAt }
     }
 
     func poems(in sequence: PoemSequence) -> [Poem] {

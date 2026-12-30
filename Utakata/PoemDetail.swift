@@ -22,7 +22,7 @@ struct PoemDetail: View {
                     .accessibilityLabel(poem.body.map(\.text).joined())
                     .accessibilityHint("本文を編集")
 
-                    creationDate
+                    DateTimeField(label: "作成日時", date: poem.createdAt) { editingDate = true }
 
                     Button("推敲する") { revising = true }
                         .buttonStyle(ActionStyle(.emphasized))
@@ -59,27 +59,5 @@ struct PoemDetail: View {
                 save(poem)
             }
         }
-    }
-
-    private var creationDate: some View {
-        let timestamp = Text(poem.createdAt, format: .dateTime.year().month().day().hour().minute())
-        let title = Text("作成日時").font(Typography.note).foregroundStyle(Ink.secondary)
-        let value = timestamp.tracking(0).secondaryActionLabel()
-
-        return Button { editingDate = true } label: {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) {
-                    title
-                    value
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    title
-                    value
-                }
-            }
-        }
-        .accessibilityLabel("作成日時")
-        .accessibilityValue(timestamp)
-        .accessibilityHint("作成日時を編集")
     }
 }

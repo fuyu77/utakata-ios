@@ -6,7 +6,7 @@ struct PersonalPoems: View {
     let onReading: (Bool) -> Void
 
     var body: some View {
-        let poems = works.newestFirst
+        let poems = works.newestPoemsFirst
         Group {
             if poems.isEmpty {
                 Button("短歌を作る") { composing = true }
