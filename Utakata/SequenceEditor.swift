@@ -27,9 +27,7 @@ struct SequenceEditor: View {
             }
             .buttonStyle(ActionStyle(.emphasized))
 
-            SequencePoems(poems: works.poems(in: draft), ids: $draft.poemIDs,
-                          position: scroll.$position, geometry: scroll.$geometry,
-                          viewport: scroll.viewport, dismissKeyboard: scroll.dismissKeyboard)
+            SequencePoems(poems: works.poems(in: draft), ids: $draft.poemIDs, scroll: scroll)
             .fullScreenCover(isPresented: $composing) {
                 PoemEditor { body in
                     draft.poemIDs.append(works.create(body))

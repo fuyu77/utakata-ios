@@ -96,6 +96,13 @@ final class PersonalWorks {
         sequences.contains { $0.poemIDs.contains(id) }
     }
 
+    func label(for entry: BookEntry) -> String {
+        switch entry {
+        case .sequence(let id): sequence(id)?.title ?? ""
+        case .prose(let prose): prose.label
+        }
+    }
+
     func poem(_ id: Poem.ID) -> Poem? {
         poems.first { $0.id == id }
     }

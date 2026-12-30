@@ -41,56 +41,51 @@ struct BookEditor: View {
                 }
             }
 
-            VStack(spacing: 0) {
-                ForEach(draft.entries) { entry in
-                    HStack(spacing: 4) {
-                        switch entry {
-                        case .sequence(let id):
-                            if let sequence = works.sequence(id) {
-                                Button {
-                                    scroll.dismissKeyboard()
-                                    draft.entries.removeAll { $0 == entry }
-                                } label: {
-                                    Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
-                                }
-                                .buttonStyle(ActionStyle())
-                                .accessibilityLabel("歌集から外す")
-                                .accessibilityValue(sequence.title)
-                                SequenceLabel(sequence: sequence)
-                            }
-                        case .prose(let prose):
-                            Button {
-                                scroll.dismissKeyboard()
-                                deleteProse = { draft.entries.removeAll { $0.id == prose.id } }
-                                confirmingDeletion = true
-                            } label: { BarIcon.trash }
-                            .buttonStyle(ActionStyle())
-                            .accessibilityLabel("文章を削除")
-                            .accessibilityValue(prose.label)
-
-                            Button {
-                                scroll.dismissKeyboard()
-                                writing = prose
-                            } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    if !prose.title.isEmpty {
-                                        Text(prose.title)
-                                            .font(.custom(Typography.mincho, size: Typography.textSize))
-                                    }
-                                    Text(prose.text.trimmingCharacters(in: .whitespacesAndNewlines))
-                                        .lineLimit(3)
-                                        .lineSpacing(4)
-                                        .foregroundStyle(Ink.secondary)
-                                }
-                                .multilineTextAlignment(.leading)
-                                .secondaryActionLabel()
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(ActionStyle())
-                            .accessibilityHint("文章を編集")
+            OrderedRows(items: $draft.entries, scroll: scroll, label: works.label) { entry in
+                switch entry {
+                case .sequence(let id):
+                    if let sequence = works.sequence(id) {
+                        Button {
+                            scroll.dismissKeyboard()
+                            draft.entries.removeAll { $0 == entry }
+                        } label: {
+                            Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
                         }
+                        .buttonStyle(ActionStyle())
+                        .accessibilityLabel("歌集から外す")
+                        .accessibilityValue(sequence.title)
+                        SequenceLabel(sequence: sequence)
                     }
-                    .padding(.vertical, 20)
+                case .prose(let prose):
+                    Button {
+                        scroll.dismissKeyboard()
+                        deleteProse = { draft.entries.removeAll { $0.id == prose.id } }
+                        confirmingDeletion = true
+                    } label: { BarIcon.trash }
+                    .buttonStyle(ActionStyle())
+                    .accessibilityLabel("文章を削除")
+                    .accessibilityValue(prose.label)
+
+                    Button {
+                        scroll.dismissKeyboard()
+                        writing = prose
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if !prose.title.isEmpty {
+                                Text(prose.title)
+                                    .font(.custom(Typography.mincho, size: Typography.textSize))
+                            }
+                            Text(prose.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                                .lineLimit(3)
+                                .lineSpacing(4)
+                                .foregroundStyle(Ink.secondary)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .secondaryActionLabel()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(ActionStyle())
+                    .accessibilityHint("文章を編集")
                 }
             }
         }
