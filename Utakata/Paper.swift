@@ -407,7 +407,7 @@ struct Paper: UIViewRepresentable {
         h1 button:focus-visible { outline:1px solid currentColor }
         h1.book {
           font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em;
-          white-space:pre-wrap; overflow-wrap:anywhere;
+          margin-right:24px; white-space:pre-wrap; overflow-wrap:anywhere;
         }
         h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
