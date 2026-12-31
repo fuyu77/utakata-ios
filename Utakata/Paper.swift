@@ -443,6 +443,10 @@ struct Paper: UIViewRepresentable {
         header .book + .poet { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { flex:none }
+        header ~ section h1 {
+          max-height:calc(100svh - 92px - \(ControlLayout.barHeight)px);
+          white-space:pre-wrap; overflow-wrap:anywhere; text-wrap:balance;
+        }
         .prose {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
           overflow-wrap:anywhere; height:calc(100svh - 92px - \(ControlLayout.barHeight)px);

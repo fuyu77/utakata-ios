@@ -44,6 +44,7 @@
 		05EE7BC633254E4BB27D64C2 /* HorizontalPoem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C1CB5456AB45BCB86DCED8 /* HorizontalPoem.swift */; };
 		B932553409054EBB85678F31 /* PersonalPaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D48FEA8F26D42EBB5EAD6A0 /* PersonalPaper.swift */; };
 		1000000000000000000000F1 /* WorkHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000000F1 /* WorkHistory.swift */; };
+		100000000000000000002803 /* SampleSeaTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002803 /* SampleSeaTime.swift */; };
 		100000000000000000002801 /* SharedBookDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002801 /* SharedBookDetail.swift */; };
 		100000000000000000002802 /* SampleBooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002802 /* SampleBooks.swift */; };
 		100000000000000000002701 /* SharedWorkList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002701 /* SharedWorkList.swift */; };
@@ -90,6 +91,7 @@
 		18C1CB5456AB45BCB86DCED8 /* HorizontalPoem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontalPoem.swift; sourceTree = "<group>"; };
 		8D48FEA8F26D42EBB5EAD6A0 /* PersonalPaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalPaper.swift; sourceTree = "<group>"; };
 		2000000000000000000000F1 /* WorkHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkHistory.swift; sourceTree = "<group>"; };
+		200000000000000000002803 /* SampleSeaTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSeaTime.swift; sourceTree = "<group>"; };
 		200000000000000000002801 /* SharedBookDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedBookDetail.swift; sourceTree = "<group>"; };
 		200000000000000000002802 /* SampleBooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleBooks.swift; sourceTree = "<group>"; };
 		200000000000000000002701 /* SharedWorkList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWorkList.swift; sourceTree = "<group>"; };
@@ -156,6 +158,7 @@
 				18C1CB5456AB45BCB86DCED8 /* HorizontalPoem.swift */,
 				8D48FEA8F26D42EBB5EAD6A0 /* PersonalPaper.swift */,
 				2000000000000000000000F1 /* WorkHistory.swift */,
+				200000000000000000002803 /* SampleSeaTime.swift */,
 				200000000000000000002801 /* SharedBookDetail.swift */,
 				200000000000000000002802 /* SampleBooks.swift */,
 				200000000000000000002701 /* SharedWorkList.swift */,
@@ -283,6 +286,7 @@
 				05EE7BC633254E4BB27D64C2 /* HorizontalPoem.swift in Sources */,
 				B932553409054EBB85678F31 /* PersonalPaper.swift in Sources */,
 				1000000000000000000000F1 /* WorkHistory.swift in Sources */,
+				100000000000000000002803 /* SampleSeaTime.swift in Sources */,
 				100000000000000000002801 /* SharedBookDetail.swift in Sources */,
 				100000000000000000002802 /* SampleBooks.swift in Sources */,
 				100000000000000000002701 /* SharedWorkList.swift in Sources */,

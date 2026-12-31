@@ -45,7 +45,8 @@ struct BookContents: View {
                     .frame(width: 5, height: 5)
                     .opacity(current == id ? 1 : 0)
                 Text(label)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .lineSpacing(5)
                     .font(.custom(Typography.mincho, size: id == nil ? 22 : Typography.textSize))
                     .multilineTextAlignment(.leading)
             }
