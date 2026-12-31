@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct PoemDetail: View {
-    @State var poem: Poem
-    let inSequence: Bool
-    let save: (Poem) -> Void
+    let poem: Poem
     let delete: () -> Void
-    @Environment(\.dismiss) private var dismiss
+    @Environment(PersonalWorks.self) private var works
+    @Environment(WorkHistory.self) private var history
     @State private var revising = false
     @State private var editing = false
     @State private var editingDate = false
@@ -36,27 +35,26 @@ struct PoemDetail: View {
 
             WorkDetailBar(type: .poem, delete: { confirmingDeletion = true }, edit: { editing = true })
         }
-        .accessibilityAction(.escape) { dismiss() }
+        .accessibilityAction(.escape) { history.close() }
         .confirmationModal("この短歌を削除しますか？",
-                           message: inSequence ? "収録先の連作からも外れます。" : nil,
+                           message: works.containsInSequence(poem.id) ? "収録先の連作からも外れます。" : nil,
                            isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive, action: delete)
         .sheet(isPresented: $editingDate) {
             DateTimeEditor(label: "作成日時", date: poem.createdAt, action: "保存") { date in
-                poem.createdAt = date
-                save(poem)
+                var updated = poem
+                updated.createdAt = date
+                works.update(updated)
             }
         }
         .fullScreenCover(isPresented: $revising) {
-            PoemRevision(poem: poem) { updated in
-                poem = updated
-                save(updated)
-            }
+            PoemRevision(poem: poem, save: works.update)
         }
         .fullScreenCover(isPresented: $editing) {
             PoemEditor(parts: poem.body) { body in
-                poem.body = body
-                save(poem)
+                var updated = poem
+                updated.body = body
+                works.update(updated)
             }
         }
     }

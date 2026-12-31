@@ -3,13 +3,13 @@ import SwiftUI
 struct WorkList<Work: TitledWork>: View {
     let works: [Work]
     let createLabel: String
-    @Binding var isPresented: Bool
-    @Binding var selected: Work.ID?
+    let create: () -> Void
+    let open: (Work.ID) -> Void
 
     var body: some View {
         Group {
             if works.isEmpty {
-                Button(createLabel) { isPresented = true }
+                Button(createLabel, action: create)
                     .buttonStyle(ActionStyle(.emphasized))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -17,8 +17,7 @@ struct WorkList<Work: TitledWork>: View {
                     LazyVStack(spacing: 0) {
                         ForEach(works.sorted { $0.createdAt > $1.createdAt }) { work in
                             Button {
-                                selected = work.id
-                                isPresented = true
+                                open(work.id)
                             } label: {
                                 Text(work.title)
                                     .font(.custom(Typography.mincho, size: Typography.textSize))

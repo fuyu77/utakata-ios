@@ -42,11 +42,11 @@ struct WorkDetailBar: View {
     let delete: () -> Void
     let edit: () -> Void
     var contents: (() -> Void)?
-    @Environment(\.dismiss) private var dismiss
+    @Environment(WorkHistory.self) private var history
 
     var body: some View {
         CollapsibleBar(compact: compact) {
-            Button { dismiss() } label: { BarIcon.close }
+            Button { history.close() } label: { BarIcon.close }
                 .accessibilityLabel("閉じる")
         } center: {
             if let contents {

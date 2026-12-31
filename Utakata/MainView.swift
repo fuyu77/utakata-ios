@@ -6,9 +6,11 @@ struct MainView: View {
     @State private var selections: [Screen: ScreenTab] = [:]
     @State private var showingMenu = false
     @State private var composing = false
-    @State private var showingSequence = false
-    @State private var showingBook = false
+    @State private var history = WorkHistory()
+    @State private var creating: Creation?
     @State private var minimized = false
+
+    private enum Creation { case sequence, book }
 
     private var tab: ScreenTab? {
         selections[screen] ?? screen.tabs.first
@@ -34,9 +36,9 @@ struct MainView: View {
         case .personal(.poem):
             .init(label: "短歌を作る") { composing = true }
         case .personal(.sequence):
-            .init(label: "連作を作る") { showingSequence = true }
+            .init(label: "連作を作る") { creating = .sequence }
         case .personal(.collection):
-            .init(label: "歌集を作る") { showingBook = true }
+            .init(label: "歌集を作る") { creating = .book }
         default:
             nil
         }
@@ -54,10 +56,12 @@ struct MainView: View {
             }
             .visible(screen == .personal(.poem))
 
-            PersonalSequences(isPresented: $showingSequence)
+            WorkList(works: works.sequences, createLabel: "連作を作る",
+                     create: { creating = .sequence }, open: { history.open(.sequence($0)) })
                 .visible(screen == .personal(.sequence))
 
-            PersonalBooks(isPresented: $showingBook)
+            WorkList(works: works.books, createLabel: "歌集を作る",
+                     create: { creating = .book }, open: { history.open(.book($0)) })
                 .visible(screen == .personal(.collection))
         }
         .overlay(alignment: .bottom) {
@@ -74,6 +78,32 @@ struct MainView: View {
         .onChange(of: screen) { minimized = false }
         .onChange(of: tab) { minimized = false }
         .tint(.primary)
+        .fullScreenCover(isPresented: Binding(
+            get: { creating != nil || !history.visits.isEmpty },
+            set: { if !$0 { creating = nil } }
+        )) {
+            switch creating {
+            case .sequence:
+                SequenceEditor { draft in
+                    var sequence = draft
+                    sequence.createdAt = .now
+                    works.sequences.insert(sequence, at: 0)
+                    history.open(.sequence(sequence.id))
+                    creating = nil
+                }
+            case .book:
+                BookEditor { draft in
+                    var book = draft
+                    book.createdAt = .now
+                    works.books.insert(book, at: 0)
+                    history.open(.book(book.id))
+                    creating = nil
+                }
+            case nil:
+                WorkDetails()
+            }
+        }
+        .environment(history)
         .environment(works)
         .preferredColorScheme(colorScheme)
         .fullScreenCover(isPresented: $showingMenu) {
@@ -111,7 +141,7 @@ private struct SharedPoems: View {
     }
 }
 
-private extension View {
+extension View {
     // 開いた紙面を残し、横送り・縦スクロール・拡大の位置を保つ。
     func visible(_ active: Bool) -> some View {
         opacity(active ? 1 : 0)

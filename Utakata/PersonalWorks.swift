@@ -107,10 +107,10 @@ final class PersonalWorks {
         sequences.removeAll { $0.id == id }
     }
 
-    func delete(_ poem: Poem) {
+    func deletePoem(_ id: Poem.ID) {
         for index in sequences.indices {
-            sequences[index].poemIDs.removeAll { $0 == poem.id }
+            sequences[index].poemIDs.removeAll { $0 == id }
         }
-        poems.removeAll { $0.id == poem.id }
+        poems.removeAll { $0.id == id }
     }
 }

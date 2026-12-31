@@ -146,7 +146,8 @@ struct Paper: UIViewRepresentable {
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIScrollViewDelegate {
         var title: Title?
-        var bookHTML: String?
+        var detailHTML: String?
+        var pendingDetailHTML: String?
         var onOpenSequence: ((UUID) -> Void)?
         var previous: [Verse]?
         var liked = Set<Int>()
@@ -254,10 +255,19 @@ struct Paper: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            if let loading, let previous { render(previous, replacing: loading, in: webView) }
+            if let pendingDetailHTML {
+                replaceDetail(pendingDetailHTML, in: webView)
+                self.pendingDetailHTML = nil
+            } else if let loading, let previous { render(previous, replacing: loading, in: webView) }
             loading = nil
             revealCursor(in: webView)
             updateLikes(in: webView)
+        }
+
+        func replaceDetail(_ html: String, in web: WKWebView) {
+            web.callAsyncJavaScript("replaceDetail(html, scale)",
+                                    arguments: ["html": html, "scale": web.scrollView.zoomScale],
+                                    in: nil, in: .page)
         }
 
         // 紙面を読み込み直すと横送りや拡大位置が失われるため、変更した一首だけを更新する。
@@ -314,21 +324,22 @@ struct Paper: UIViewRepresentable {
         }
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
-        let titleChanged = context.coordinator.title?.html != title?.html
         context.coordinator.title = title
         context.coordinator.onOpenSequence = onOpenSequence
-        if let bookHTML, let previous = context.coordinator.bookHTML, context.coordinator.loading == nil {
-            if previous != bookHTML || titleChanged {
-                context.coordinator.bookHTML = bookHTML
-                web.callAsyncJavaScript("replaceBook(html)", arguments: ["html": (title?.html ?? "") + bookHTML], in: nil, in: .page)
+        if let title {
+            let html = title.html + (bookHTML ?? verses.map(\.html).joined())
+            let previous = context.coordinator.detailHTML
+            context.coordinator.detailHTML = html
+            if let previous {
+                guard previous != html else { return }
+                if context.coordinator.loading == nil {
+                    context.coordinator.replaceDetail(html, in: web)
+                } else {
+                    context.coordinator.pendingDetailHTML = html
+                }
+                return
             }
-            return
-        }
-        context.coordinator.bookHTML = bookHTML
-        if titleChanged || bookHTML != nil {
-            context.coordinator.previous = nil
-        }
-        if context.coordinator.previous == verses {
+        } else if context.coordinator.previous == verses {
             if cursorChanged && context.coordinator.loading == nil { context.coordinator.revealCursor(in: web) }
             if likesChanged { context.coordinator.updateLikes(in: web) }
             return
@@ -455,8 +466,7 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(previewCursor != nil ? "preview" : "")">
-        \(title?.html ?? "")\(bookHTML ?? "")
-        \(verses.map(\.html).joined())
+        \(context.coordinator.detailHTML ?? verses.map(\.html).joined())
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
         function fitCombined(root) {
@@ -474,7 +484,7 @@ struct Paper: UIViewRepresentable {
             }
         }
         fitCombined(document);
-        \(bookHTML == nil ? "" : Self.bookScript)
+        \(title == nil ? "" : Self.detailScript)
         \(previewCursor == nil ? "" : Self.previewScript)
         // iOSのWebKitでタッチによる :active を有効にする。
         document.addEventListener('touchstart', () => {}, {passive:true});
@@ -494,7 +504,7 @@ struct Paper: UIViewRepresentable {
         """, baseURL: nil)
     }
 
-    private static let bookScript = """
+    private static let detailScript = """
     // 連作内の一首と、歌集内のその連作を組にして追う。
     let opened;
     document.addEventListener('click', event => {
@@ -525,30 +535,47 @@ struct Paper: UIViewRepresentable {
         window.scrollTo(x, 0);
     }
 
-    function replaceBook(html) {
-        const section = currentSection();
-        const order = Array.from(document.querySelectorAll('section'), node => node.id);
-        const index = order.indexOf(section?.id);
-        const poem = opened?.dataset.item;
-        const offset = (opened ?? section)?.getBoundingClientRect().right;
+    function neighbors(order, id) {
+        const index = order.indexOf(id);
+        return order.slice(index + 1).concat(order.slice(0, index).reverse());
+    }
+
+    function replaceDetail(html, scale) {
+        const book = !!document.querySelector('h1.book');
+        const sections = Array.from(document.querySelectorAll('section'));
+        const center = visualViewport.offsetLeft + visualViewport.width / 2;
+        // タップした一首を優先し、紙面から直接編集したときは中央の行を追う。
+        const line = document.elementFromPoint(center, visualViewport.offsetTop + 40);
+        const poem = opened ?? (window.scrollX < 0 ? line?.closest('article') : null);
+        const section = poem?.closest('section') ?? currentSection();
+        const source = book ? section : document.body;
+        const order = Array.from(source?.querySelectorAll('article') ?? [], node => node.dataset.item);
+        const offset = (poem ?? source)?.getBoundingClientRect().right;
+        const y = window.scrollY;
+        document.querySelector('meta[name=viewport]').content = 'width=device-width,initial-scale=' + scale;
         const template = document.createElement('template');
         template.innerHTML = html;
         document.body.replaceChildren(template.content);
         fitCombined(document);
         opened = null;
-        if (!section) return goToSection('');
-        const entry = document.getElementById(section.id);
+        if (book && !section) return goToSection('');
+        const entry = book ? document.getElementById(section.id) : document.body;
         if (!entry) {
-            // 編集前の順で、後続を優先して残った項目を探す。
-            const neighbors = order.slice(index + 1).concat(order.slice(0, index).reverse());
-            return goToSection(neighbors.find(id => document.getElementById(id)) ?? '');
+            const ids = neighbors(sections.map(node => node.id), section.id);
+            return goToSection(ids.find(id => document.getElementById(id)) ?? '');
         }
-        const target = poem ? entry.querySelector('[data-item="' + poem + '"]') : entry;
-        if (!target) return goToSection(entry.id);
+        if (poem?.dataset.item) {
+            const id = poem.dataset.item;
+            const find = value => entry.querySelector('[data-item="' + value + '"]');
+            const target = find(id) ?? neighbors(order, id).map(find).find(Boolean);
+            if (!target) return goToSection(entry.id);
+            window.scrollTo(window.scrollX + target.getBoundingClientRect().right - offset, y);
+            return;
+        }
         // 長文の途中では見出しからの距離を保ち、短縮された場合だけ末尾に寄せる。
-        const rect = target.getBoundingClientRect();
+        const rect = entry.getBoundingClientRect();
         const right = Math.min(offset, rect.width + window.innerWidth * .72 - 20);
-        window.scrollBy(rect.right - right, 0);
+        window.scrollTo(window.scrollX + rect.right - right, y);
     }
     """
 

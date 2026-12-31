@@ -1,36 +1,10 @@
 import SwiftUI
 
-struct PersonalSequences: View {
-    @Binding var isPresented: Bool
-    @Environment(PersonalWorks.self) private var works
-    @State private var selected: PoemSequence.ID?
-
-    var body: some View {
-        WorkList(works: works.sequences, createLabel: "連作を作る",
-                 isPresented: $isPresented, selected: $selected)
-            .fullScreenCover(isPresented: $isPresented, onDismiss: { selected = nil }) { [selected] in
-                if let selected {
-                    SequenceDetail(id: selected) {
-                        isPresented = false
-                        works.deleteSequence(selected)
-                    }
-                } else {
-                    SequenceEditor { draft in
-                        var sequence = draft
-                        sequence.createdAt = .now
-                        works.sequences.insert(sequence, at: 0)
-                        self.selected = sequence.id
-                    }
-                }
-            }
-    }
-}
-
 struct SequenceDetail: View {
     let id: PoemSequence.ID
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
-    @Environment(\.dismiss) private var dismiss
+    @Environment(WorkHistory.self) private var history
     @State private var editing = false
     @State private var confirmingDeletion = false
     @State private var minimized = false
@@ -54,7 +28,7 @@ struct SequenceDetail: View {
                 WorkDetailBar(type: .sequence, compact: $minimized,
                               delete: { confirmingDeletion = true }, edit: edit)
             }
-            .accessibilityAction(.escape) { dismiss() }
+            .accessibilityAction(.escape) { history.close() }
             .confirmationModal("この連作を削除しますか？",
                                message: deletionMessage(sequence),
                                isPresented: $confirmingDeletion,
