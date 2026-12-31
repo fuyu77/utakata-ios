@@ -3,7 +3,7 @@ import SwiftUI
 struct MainView: View {
     @State private var works = PersonalWorks(poems: SamplePoems.personal)
     @State private var screen = Screen.shared(.poem)
-    @State private var selections: [Screen: ScreenTab] = [:]
+    @State private var selections: [WorkType: Feed] = [:]
     @State private var showingMenu = false
     @State private var composing = false
     @State private var history = WorkHistory()
@@ -12,18 +12,18 @@ struct MainView: View {
 
     private enum Creation { case sequence, book }
 
-    private var tab: ScreenTab? {
-        selections[screen] ?? screen.tabs.first
+    private var tab: Feed? {
+        guard case .shared(let type) = screen else { return nil }
+        return selectedFeed(type)
     }
 
     private var center: MainBar.Center {
-        guard let tab else { return .title(screen.barTitle) }
-        return .tabs(screen.tabs, selection: tab) { selections[screen] = $0 }
+        guard case .shared(let type) = screen else { return .title(screen.barTitle) }
+        return .tabs(Feed.allCases, selection: selectedFeed(type)) { selections[type] = $0 }
     }
 
     private func selectedFeed(_ type: WorkType) -> Feed {
-        if case .feed(let feed) = selections[.shared(type)] { return feed }
-        return .featured
+        selections[type] ?? .featured
     }
 
     private var colorScheme: ColorScheme? {
