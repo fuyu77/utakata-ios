@@ -433,9 +433,8 @@ struct Paper: UIViewRepresentable {
           letter-spacing:clamp(0px, var(--pitch) - var(--size), var(--spacing));
         }
         header .poet {
-          direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap;
-          overflow-wrap:anywhere; line-break:strict; text-wrap:balance;
-          font-size:17px; letter-spacing:.1em; line-height:1.7; max-height:36svh;
+          direction:ltr; writing-mode:vertical-rl; white-space:pre;
+          font-size:17px; letter-spacing:.1em; line-height:1.7;
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
