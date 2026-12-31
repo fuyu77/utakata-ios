@@ -1,5 +1,10 @@
 import SwiftUI
 
+struct PoemLocation {
+    let poemID: Poem.ID
+    var sequenceID: PoemSequence.ID?
+}
+
 @Observable
 final class WorkHistory {
     enum Work: Equatable {
@@ -11,12 +16,13 @@ final class WorkHistory {
     struct Visit: Identifiable {
         let id = UUID()
         let work: Work
+        let start: PoemLocation?
     }
 
     private(set) var visits: [Visit] = []
 
-    func open(_ work: Work) {
-        visits.append(Visit(work: work))
+    func open(_ work: Work, at start: PoemLocation? = nil) {
+        visits.append(Visit(work: work, start: start))
     }
 
     func close() {
@@ -56,9 +62,9 @@ struct WorkDetails: View {
                 PoemDetail(poem: poem, delete: delete)
             }
         case .sequence(let id):
-            SequenceDetail(id: id, delete: delete)
+            SequenceDetail(id: id, start: visit.start, delete: delete)
         case .book(let id):
-            BookDetail(id: id, delete: delete)
+            BookDetail(id: id, start: visit.start, delete: delete)
         }
     }
 }

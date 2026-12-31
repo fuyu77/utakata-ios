@@ -81,8 +81,20 @@ final class PersonalWorks {
         poems[index] = poem
     }
 
-    func containsInSequence(_ id: Poem.ID) -> Bool {
-        sequences.contains { $0.poemIDs.contains(id) }
+    struct Inclusion: Identifiable {
+        let sequence: PoemSequence
+        let books: [Book]
+        var id: PoemSequence.ID { sequence.id }
+    }
+
+    func inclusions(of id: Poem.ID) -> [Inclusion] {
+        let containing = newestSequencesFirst.filter { $0.poemIDs.contains(id) }
+        let newestBooksFirst = books.sorted { $0.createdAt > $1.createdAt }
+        return containing.map { sequence in
+            Inclusion(sequence: sequence, books: newestBooksFirst.filter {
+                $0.entries.contains(.sequence(sequence.id))
+            })
+        }
     }
 
     func label(for entry: BookEntry) -> String {

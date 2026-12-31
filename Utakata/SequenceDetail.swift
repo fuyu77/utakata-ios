@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SequenceDetail: View {
     let id: PoemSequence.ID
+    let start: PoemLocation?
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(WorkHistory.self) private var history
@@ -22,7 +23,8 @@ struct SequenceDetail: View {
         if let sequence = works.sequence(id) {
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
-                PersonalPaper(poems: works.poems(in: sequence), title: .init(text: sequence.title, edit: edit)) { reading in
+                PersonalPaper(poems: works.poems(in: sequence),
+                              title: .init(text: sequence.title, edit: edit), start: start) { reading in
                     minimized = reading
                 }
                 WorkDetailBar(type: .sequence, compact: $minimized,

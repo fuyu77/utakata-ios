@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BookDetail: View {
     let id: Book.ID
+    let start: PoemLocation?
     let delete: () -> Void
     @Environment(PersonalWorks.self) private var works
     @Environment(WorkHistory.self) private var history
@@ -35,7 +36,7 @@ struct BookDetail: View {
                 let edit = { editing = true }
                 Paper(verses: [], liked: .constant([]), onReading: { minimized = $0 },
                       title: .init(text: book.title, edit: edit, isBook: true),
-                      bookHTML: works.paperHTML(for: book), navigation: navigation,
+                      start: start, bookHTML: works.paperHTML(for: book), navigation: navigation,
                       onOpenSequence: { history.open(.sequence($0)) },
                       onOpenItem: { history.open(.poem($0)) })
                 WorkDetailBar(type: .collection, compact: $minimized,

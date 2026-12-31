@@ -136,6 +136,7 @@ struct Paper: UIViewRepresentable {
     }
 
     var title: Title?
+    var start: PoemLocation?
     var bookHTML: String?
     var navigation: BookNavigation?
     var onOpenSequence: ((UUID) -> Void)?
@@ -270,16 +271,20 @@ struct Paper: UIViewRepresentable {
                                     in: nil, in: .page)
         }
 
-        // 紙面を読み込み直すと横送りや拡大位置が失われるため、変更した一首だけを更新する。
-        func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView) {
-            for (index, verse) in verses.enumerated() where verse != old[index] {
-                web.callAsyncJavaScript("""
-                    const articles = document.getElementsByTagName('article');
-                    articles[index].outerHTML = html;
-                    fitCombined(articles[index]);
-                    """,
-                    arguments: ["index": index, "html": verse.html], in: nil, in: .page)
+        // 紙面を読み込み直さず、変更された箇所を新しい順序と内容に揃える。
+        func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView, scrollTo index: Int? = nil) {
+            let changes = verses.enumerated().compactMap { index, verse -> [String: Any]? in
+                guard verse != old[index] else { return nil }
+                return ["index": index, "html": verse.html]
             }
+            web.callAsyncJavaScript("""
+                const articles = document.getElementsByTagName('article');
+                for (const change of changes) {
+                    articles[change.index].outerHTML = change.html;
+                    fitCombined(articles[change.index]);
+                }
+                if (index >= 0) articles[index].scrollIntoView({block: 'start', inline: 'center'});
+                """, arguments: ["changes": changes, "index": index ?? -1], in: nil, in: .page)
         }
 
         func updateLikes(in web: WKWebView) {
@@ -348,22 +353,17 @@ struct Paper: UIViewRepresentable {
         context.coordinator.previous = verses
         if let old, old.count == verses.count {
             if context.coordinator.loading == nil {
-                // 日時編集で移動した一首は、紙面の倍率を変えずに移動先で見せる。
+                // 一覧から開いた短歌の位置が変わっても、復帰時に同じ一首を読めるようにする。
+                let scrollTo: Int?
                 if let selectedPoemID,
                    let from = old.firstIndex(where: { $0.itemID == selectedPoemID }),
                    let to = verses.firstIndex(where: { $0.itemID == selectedPoemID }),
                    from != to {
-                    web.callAsyncJavaScript("""
-                        const articles = document.getElementsByTagName('article');
-                        const poem = articles[from];
-                        const target = articles[to];
-                        if (from < to) target.after(poem);
-                        else target.before(poem);
-                        poem.scrollIntoView({block: 'start', inline: 'center'});
-                        """, arguments: ["from": from, "to": to], in: nil, in: .page)
-                    return
+                    scrollTo = to
+                } else {
+                    scrollTo = nil
                 }
-                context.coordinator.render(verses, replacing: old, in: web)
+                context.coordinator.render(verses, replacing: old, in: web, scrollTo: scrollTo)
                 context.coordinator.revealCursor(in: web)
                 if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
             }
@@ -485,6 +485,7 @@ struct Paper: UIViewRepresentable {
         }
         fitCombined(document);
         \(title == nil ? "" : Self.detailScript)
+        \(start?.initialScrollScript ?? "")
         \(previewCursor == nil ? "" : Self.previewScript)
         // iOSのWebKitでタッチによる :active を有効にする。
         document.addEventListener('touchstart', () => {}, {passive:true});
@@ -507,10 +508,18 @@ struct Paper: UIViewRepresentable {
     private static let detailScript = """
     // 連作内の一首と、歌集内のその連作を組にして追う。
     let opened;
+    let openedX;
+    function remember(poem) {
+        opened = poem;
+        openedX = window.scrollX;
+    }
     document.addEventListener('click', event => {
-        opened = event.target.closest('article, section h1');
+        remember(event.target.closest('article, section h1'));
     });
-    window.addEventListener('scroll', () => { opened = null; });
+    // 初期位置への移動では、端で中央に寄せきれない一首もそのまま追う。
+    window.addEventListener('scroll', () => {
+        if (opened && window.scrollX !== openedX) opened = null;
+    });
 
     function currentSection() {
         if (opened) return opened.closest('section');
@@ -566,10 +575,11 @@ struct Paper: UIViewRepresentable {
         }
         if (poem?.dataset.item) {
             const id = poem.dataset.item;
-            const find = value => entry.querySelector('[data-item="' + value + '"]');
-            const target = find(id) ?? neighbors(order, id).map(find).find(Boolean);
+            const remaining = new Map(Array.from(entry.querySelectorAll('article'), node => [node.dataset.item, node]));
+            const target = remaining.get(id) ?? remaining.get(neighbors(order, id).find(key => remaining.has(key)));
             if (!target) return goToSection(entry.id);
             window.scrollTo(window.scrollX + target.getBoundingClientRect().right - offset, y);
+            remember(target);
             return;
         }
         // 長文の途中では見出しからの距離を保ち、短縮された場合だけ末尾に寄せる。
@@ -614,4 +624,19 @@ struct Paper: UIViewRepresentable {
     }
     window.addEventListener('resize', () => revealCursor(position));
     """
+}
+
+private extension PoemLocation {
+    // 初回の組版中にだけ位置を合わせ、両端の余白は既存のスクロール範囲に収める。
+    var initialScrollScript: String {
+        let root = sequenceID.map { "document.getElementById('\($0)')" } ?? "document"
+        return """
+        const initial = \(root)?.querySelector('[data-item="\(poemID)"]');
+        if (initial) {
+            const rect = initial.getBoundingClientRect();
+            window.scrollTo(window.scrollX + rect.left + rect.width / 2 - window.innerWidth / 2, 0);
+            remember(initial);
+        }
+        """
+    }
 }
