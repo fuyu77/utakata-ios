@@ -14,13 +14,13 @@ enum Feed: String, CaseIterable {
 enum ScreenTab: Hashable {
     case feed(Feed)
     case work(WorkType)
-    case poet
+    case user
 
     var label: String {
         switch self {
         case .feed(let feed): feed.rawValue
         case .work(let type): type.rawValue
-        case .poet: "歌人"
+        case .user: "ユーザー"
         }
     }
 }
@@ -33,7 +33,7 @@ enum Screen: Hashable {
         switch self {
         case .shared: Feed.allCases.map(ScreenTab.feed)
         case .likes, .profile: WorkType.allCases.map(ScreenTab.work)
-        case .search: WorkType.allCases.map(ScreenTab.work) + [.poet]
+        case .search: WorkType.allCases.map(ScreenTab.work) + [.user]
         case .personal, .notifications, .settings: []
         }
     }
