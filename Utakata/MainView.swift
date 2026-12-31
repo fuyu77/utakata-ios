@@ -21,8 +21,8 @@ struct MainView: View {
         return .tabs(screen.tabs, selection: tab) { selections[screen] = $0 }
     }
 
-    private var selectedFeed: Feed {
-        if case .feed(let feed) = selections[.shared(.poem)] { return feed }
+    private func selectedFeed(_ type: WorkType) -> Feed {
+        if case .feed(let feed) = selections[.shared(type)] { return feed }
         return .featured
     }
 
@@ -46,10 +46,18 @@ struct MainView: View {
 
     var body: some View {
         ZStack {
-            SharedPoems(selection: selectedFeed) { reading in
+            SharedPoems(selection: selectedFeed(.poem)) { reading in
                 if screen == .shared(.poem) { minimized = reading }
             }
             .visible(screen == .shared(.poem))
+
+            SharedWorkList(selection: selectedFeed(.sequence), works: SampleSequences.works) { work, liked in
+                SharedDetail(type: .sequence, publication: work.publication, liked: liked) { reading in
+                    Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
+                          onReading: reading, title: .init(text: work.title, poet: work.publication.poet.name))
+                }
+            }
+            .visible(screen == .shared(.sequence))
 
             PersonalPoems(composing: $composing) { reading in
                 if screen == .personal(.poem) { minimized = reading }
@@ -117,7 +125,6 @@ private struct SharedPoems: View {
     let onReading: (Bool) -> Void
     @State private var liked = Set<Int>()
     @State private var opened: Publication?
-    @State private var visited: [Feed] = [.featured]
 
     private func verses(for tab: Feed) -> [Verse] {
         switch tab {
@@ -128,16 +135,13 @@ private struct SharedPoems: View {
     }
 
     var body: some View {
-        ZStack {
-            ForEach(visited, id: \.self) { tab in
-                let verses = verses(for: tab)
-                Paper(verses: verses, liked: $liked, onReading: { reading in
-                    if selection == tab { onReading(reading) }
-                }, onOpenPoem: { id in
-                    opened = verses.first { $0.publication?.id == id }?.publication
-                })
-                .visible(selection == tab)
-            }
+        FeedPages(selection: selection) { tab in
+            let verses = verses(for: tab)
+            Paper(verses: verses, liked: $liked, onReading: { reading in
+                if selection == tab { onReading(reading) }
+            }, onOpenPoem: { id in
+                opened = verses.first { $0.publication?.id == id }?.publication
+            })
         }
         .fullScreenCover(item: $opened) { publication in
             if let verse = verses(for: selection).first(where: { $0.publication == publication }) {
@@ -145,6 +149,20 @@ private struct SharedPoems: View {
                     Paper(verses: [Verse(parts: verse.parts)], liked: .constant([]),
                           onReading: reading, byline: publication.poet)
                 }
+            }
+        }
+    }
+}
+
+struct FeedPages<Content: View>: View {
+    let selection: Feed
+    @ViewBuilder let page: (Feed) -> Content
+    @State private var visited: [Feed] = [.featured]
+
+    var body: some View {
+        ZStack {
+            ForEach(visited, id: \.self) { tab in
+                page(tab).visible(selection == tab)
             }
         }
         .onChange(of: selection) { _, tab in
