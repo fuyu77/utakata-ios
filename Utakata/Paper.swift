@@ -423,7 +423,8 @@ struct Paper: UIViewRepresentable {
         /* タイトルは一行を保ち、字間、文字サイズの順に詰める。下限を超える長さは縦に読む。 */
         h1 {
           --size:\(Typography.sequenceTitleSize)px; --minimum:19px; --spacing:.08em;
-          --pitch:calc((100svh - 66px - \(ControlLayout.barHeight)px) / var(--length));
+          --available:calc(100svh - 66px - \(ControlLayout.barHeight)px);
+          --pitch:calc((var(--available) - var(--signature, 0px)) / var(--length));
           direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0; flex:none;
           font-size:clamp(var(--minimum), var(--pitch), var(--size));
           font-weight:normal; line-height:1.65;
@@ -431,10 +432,10 @@ struct Paper: UIViewRepresentable {
         }
         h1.book { --size:\(Typography.bookTitleSize)px; --minimum:20px; --spacing:.14em }
         header {
-          display:flex; flex-direction:column; align-items:center; flex:none;
-          gap:40px; margin:16px 16px 0 42px;
+          display:grid; justify-items:center; flex:none;
+          --gap:40px; gap:var(--gap); margin:16px 16px 0 42px;
         }
-        header h1 { margin:0 }
+        header h1 { --signature:calc(var(--poet-height) + var(--gap)); margin:0 }
         header .poet {
           direction:ltr; writing-mode:vertical-rl; white-space:pre;
           font-size:17px; letter-spacing:.1em; line-height:1.7;
@@ -442,7 +443,7 @@ struct Paper: UIViewRepresentable {
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
         body > h1.book { margin-right:24px }
-        header:has(.book) { margin:16px 30px 0 0; gap:56px }
+        header:has(.book) { margin:16px 30px 0 0; --gap:56px }
         header .book + .poet { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { line-height:63px }
@@ -515,7 +516,14 @@ struct Paper: UIViewRepresentable {
                 text.style.transform = 'scaleX(' + Math.min(1, em / text.offsetWidth) + ')';
             }
         }
-        fitCombined(document);
+        function layoutPaper() {
+            const poet = document.querySelector('header .poet');
+            if (poet) {
+                poet.parentElement.style.setProperty('--poet-height', poet.getBoundingClientRect().height + 'px');
+            }
+            fitCombined(document);
+        }
+        layoutPaper();
         \(title == nil ? "" : Self.detailScript)
         \(start?.initialScrollScript ?? "")
         \(previewCursor == nil ? "" : Self.previewScript)
@@ -602,7 +610,7 @@ struct Paper: UIViewRepresentable {
         const template = document.createElement('template');
         template.innerHTML = html;
         document.body.replaceChildren(template.content);
-        fitCombined(document);
+        layoutPaper();
         opened = null;
         if (book && !section) return goToSection('');
         const entry = book ? document.getElementById(section.id) : document.body;
