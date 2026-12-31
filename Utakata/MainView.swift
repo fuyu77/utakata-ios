@@ -54,7 +54,7 @@ struct MainView: View {
             SharedWorkList(selection: selectedFeed(.sequence), works: SampleSequences.works) { work, liked in
                 SharedDetail(type: .sequence, publication: work.publication, liked: liked) { reading in
                     Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
-                          onReading: reading, title: .init(text: work.title, poet: work.publication.poet.name))
+                          onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
                 }
             }
             .visible(screen == .shared(.sequence))
@@ -152,7 +152,7 @@ private struct SharedPoems: View {
             if let verse = verses(for: selection).first(where: { $0.publication == publication }) {
                 SharedDetail(type: .poem, publication: publication, liked: $liked) { reading in
                     Paper(verses: [Verse(parts: verse.parts)], liked: .constant([]),
-                          onReading: reading, byline: publication.poet)
+                          onReading: reading, byline: publication.author)
                 }
             }
         }

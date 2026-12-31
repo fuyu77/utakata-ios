@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-struct Poet: Equatable {
+struct User: Equatable {
     let name: String
     let avatar: ImageResource
 
@@ -9,7 +9,7 @@ struct Poet: Equatable {
         let data = UIImage(resource: avatar).pngData()?.base64EncodedString() ?? ""
         let alt = showName ? escapeHTML(name).replacingOccurrences(of: "\"", with: "&quot;") : ""
         return """
-        <img class="author" src="data:image/png;base64,\(data)" width="22" height="22" alt="\(alt)">
+        <img class="author-avatar" src="data:image/png;base64,\(data)" width="22" height="22" alt="\(alt)">
         """
     }
 }
@@ -22,7 +22,7 @@ func escapeHTML(_ value: String) -> String {
 
 struct Publication: Identifiable, Equatable {
     let id: Int
-    let poet: Poet
+    let author: User
     let likes: Int
 }
 
@@ -49,7 +49,7 @@ struct Verse: Equatable {
         let body = bodyHTML
         let footer: String
         if let publication {
-            let poet = publication.poet
+            let author = publication.author
             footer = """
             <footer class="publication">
               <button type="button" aria-pressed="false" aria-labelledby="like-\(publication.id) poem-\(publication.id)"
@@ -59,7 +59,7 @@ struct Verse: Equatable {
                 </svg>
                 <span>\(publication.likes)</span>
               </button>
-              \(poet.avatarHTML(showName: true))
+              \(author.avatarHTML(showName: true))
             </footer>
             """
             return """
@@ -105,12 +105,12 @@ struct Paper: UIViewRepresentable {
         var edit: (() -> Void)? = nil
 
         var isBook = false
-        var poet: String?
+        var authorName: String?
 
         var html: String {
             let title = headingHTML(actionDescription: edit == nil ? nil : "編集する")
-            guard let poet else { return title }
-            return "<header>\(title)<div class='poet'>\(escapeHTML(poet))</div></header>"
+            guard let authorName else { return title }
+            return "<header>\(title)<div class='author-name'>\(escapeHTML(authorName))</div></header>"
         }
 
         func headingHTML(actionDescription: String? = nil) -> String {
@@ -121,7 +121,7 @@ struct Paper: UIViewRepresentable {
         }
     }
 
-    var byline: Poet?
+    var byline: User?
     var onOpenPoem: ((Int) -> Void)?
     var title: Title?
     var start: PoemLocation?
@@ -435,8 +435,8 @@ struct Paper: UIViewRepresentable {
           display:grid; justify-items:center; flex:none;
           --gap:40px; gap:var(--gap); margin:16px 16px 0 42px;
         }
-        header h1 { --signature:calc(var(--poet-height) + var(--gap)); margin:0 }
-        header .poet {
+        header h1 { --signature:calc(var(--author-name-height) + var(--gap)); margin:0 }
+        header .author-name {
           direction:ltr; writing-mode:vertical-rl; white-space:pre;
           font-size:17px; letter-spacing:.1em; line-height:1.7;
         }
@@ -444,7 +444,7 @@ struct Paper: UIViewRepresentable {
         h1 button:focus-visible { outline:1px solid currentColor }
         body > h1.book { margin-right:24px }
         header:has(.book) { margin:16px 30px 0 0; --gap:56px }
-        header .book + .poet { font-size:19px }
+        header .book + .author-name { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { line-height:63px }
         .prose {
@@ -482,8 +482,8 @@ struct Paper: UIViewRepresentable {
           padding-top:40px; max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap;
         }
         .byline span { min-width:0; text-align:start; text-wrap:balance }
-        .byline .author { flex:none }
-        .author { border-radius:7px }
+        .byline .author-avatar { flex:none }
+        .author-avatar { border-radius:7px }
         .publication button {
           -webkit-tap-highlight-color:transparent;
           -webkit-user-select:none; user-select:none;
@@ -517,9 +517,9 @@ struct Paper: UIViewRepresentable {
             }
         }
         function layoutPaper() {
-            const poet = document.querySelector('header .poet');
-            if (poet) {
-                poet.parentElement.style.setProperty('--poet-height', poet.getBoundingClientRect().height + 'px');
+            const authorName = document.querySelector('header .author-name');
+            if (authorName) {
+                authorName.parentElement.style.setProperty('--author-name-height', authorName.getBoundingClientRect().height + 'px');
             }
             fitCombined(document);
         }

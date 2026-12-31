@@ -23,7 +23,7 @@ struct SharedWorkList<Content, Detail: View>: View {
                 VStack(alignment: .leading, spacing: 10) {
                     WorkTitle(title: work.title)
                     HStack(spacing: 12) {
-                        PoetLabel(poet: work.publication.poet)
+                        AuthorLabel(author: work.publication.author)
                         Spacer(minLength: 0)
                         LikeCount(count: work.publication.likeCount(liked: liked.contains(work.id)))
                             .fixedSize()
@@ -38,15 +38,15 @@ struct SharedWorkList<Content, Detail: View>: View {
     }
 }
 
-private struct PoetLabel: View {
-    let poet: Poet
+private struct AuthorLabel: View {
+    let author: User
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(poet.avatar)
+            Image(author.avatar)
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .accessibilityHidden(true)
-            Text(poet.name)
+            Text(author.name)
                 .font(Typography.note)
                 .fixedSize(horizontal: false, vertical: true)
         }
