@@ -25,6 +25,8 @@ enum SamplePoems {
               publication: .init(id: 1, poet: .kozue, likes: 0)),
         Verse(parts: [.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")],
               publication: .init(id: 2, poet: .nagi, likes: 3)),
+        Verse(parts: [.text("借りた本ひらけば海の砂すこし　前に借りたのもわたしだった")],
+              publication: .init(id: 19, poet: .library, likes: 9)),
         Verse(parts: [.text("母の字のままのわたしの名をつけて春のひかりに傘をひらいた")],
               publication: .init(id: 3, poet: .aya, likes: 108)),
         Verse(parts: [.text("雪の日の電話のむこう側にまで雪が降ること言ひあひてゐる　受話器を置いてもしばらくは耳の奥に降りつづく雪")],
@@ -67,6 +69,7 @@ enum SamplePoems {
 }
 
 extension Poet {
+    static let library = Poet(name: "海辺の小さな移動図書館で水曜日の午後だけ貸出係をしているひと", avatar: .avatarLeaf)
     static let mio = Poet(name: "水原 澪", avatar: .avatarSea)
     static let kozue = Poet(name: "小野 梢", avatar: .avatarHills)
     static let nagi = Poet(name: "日野 凪", avatar: .avatarSunset)

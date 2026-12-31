@@ -111,8 +111,9 @@ struct Paper: UIViewRepresentable {
             let escaped = escapeHTML(text)
             let style = isBook ? " class='book'" : ""
             let heading = edit == nil ? escaped : "<button aria-description='編集する'>\(escaped)</button>"
-            let author = poet.map { "<div class='poet'>\(escapeHTML($0))</div>" } ?? ""
-            return "<h1\(style)>\(heading)</h1>" + author
+            let title = "<h1\(style)>\(heading)</h1>"
+            guard let poet else { return title }
+            return "<header>\(title)<div class='poet'>\(escapeHTML(poet))</div></header>"
         }
     }
 
@@ -419,10 +420,16 @@ struct Paper: UIViewRepresentable {
           direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0;
           font-size:\(Typography.sequenceTitleSize)px; font-weight:normal; letter-spacing:.08em; line-height:63px;
         }
-        .poet {
-          direction:ltr; writing-mode:vertical-rl; white-space:pre;
-          margin:64px 0 0 58px; line-height:46px; flex:none;
+        header {
+          display:flex; flex-direction:column; align-items:center; flex:none;
+          gap:40px; margin:16px 16px 0 42px;
         }
+        header h1, header .poet {
+          direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap;
+          overflow-wrap:anywhere; line-break:strict; text-wrap:balance;
+        }
+        header h1 { margin:0; max-height:min(48svh, 12em); line-height:1.65 }
+        header .poet { font-size:17px; letter-spacing:.1em; line-height:1.7; max-height:36svh }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
         h1.book {
@@ -431,7 +438,9 @@ struct Paper: UIViewRepresentable {
           white-space:pre-wrap; overflow-wrap:anywhere;
         }
         h1.book button { display:block; max-height:inherit }
-        h1.book + .poet { margin-left:0 }
+        header:has(.book) { margin:16px 30px 0 0; gap:56px }
+        header h1.book { margin:0; max-height:min(48svh, 12em) }
+        header .book + .poet { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { flex:none }
         .prose {
@@ -468,6 +477,7 @@ struct Paper: UIViewRepresentable {
           display:flex; align-items:center; gap:10px; font-size:15px; line-height:1.6;
           padding-top:40px; max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap;
         }
+        .byline span { min-width:0; text-align:start; text-wrap:balance }
         .byline .author { flex:none }
         .author { border-radius:7px }
         .publication button {

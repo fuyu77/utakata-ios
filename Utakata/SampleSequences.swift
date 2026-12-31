@@ -18,6 +18,10 @@ enum SampleSequences {
             [.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")],
             [.text("きみのゐた椅子を窓辺に移し終へ海の広さにすこし驚く")],
             [.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")],
+            [.text("ふたりしてしばらく黙る　魚屋の氷を砕く音の涼しさ")],
+            [.text("あの角を曲がれば家といふところまで来て海の方へ折れたり")],
+            [.text("風のなか海図を畳む人の手にいくたびも島あらはれて消ゆ")],
+            [.text("防波堤の端に腰掛け父の靴よりも大きくなりし靴脱ぐ")],
             [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")]
         ])),
         Work(publication: .init(id: 2, poet: .ritsu, likes: 0), title: "受話器の雪", content: .init(poems: [
@@ -28,9 +32,17 @@ enum SampleSequences {
             [.text("ゆうぐれの団地のどこかで卵割る　音がしたかと思えば小雨")],
             [.text("傘の骨一本折れたまま帰る川の匂ひを連れ帰る道")]
         ])),
-        Work(publication: .init(id: 4, poet: .aya, likes: 6), title: "窓に映ったわたしにも栞をはさむところが見える", content: .init(poems: [
+        Work(publication: .init(id: 4, poet: .aya, likes: 6), title: "図書館の窓に映ったわたしにも栞をはさむところが見える日の暮れどきに", content: .init(poems: [
             [.text("返却の本を抱へて坂のぼる借りた日よりも軽くなりたり")],
             [.text("図書館の窓に映ったわたしにも栞をはさむところが見える")]
+        ])),
+        Work(publication: .init(id: 13, poet: .library, likes: 9), title: "貸出日", content: .init(poems: [
+            [.text("借りた本ひらけば海の砂すこし　前に借りたのもわたしだった")],
+            [.text("返す日を鉛筆で書く　来月もこの町にいることにしておく")]
+        ])),
+        Work(publication: .init(id: 14, poet: .library, likes: 109), title: "水曜日の午後に一度だけ海を見に行った移動図書館の古いバスについて", content: .init(poems: [
+            [.text("一冊も借りるひとのいない午後バスの扉を海へとひらく")],
+            [.text("横書きの本だけ逆に傾いて海へ下ってゆく坂の道")]
         ])),
         Work(publication: .init(id: 5, poet: .mio, likes: 24), title: "埠頭", content: .init(poems: [
             [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
