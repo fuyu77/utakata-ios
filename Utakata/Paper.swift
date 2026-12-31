@@ -1,10 +1,7 @@
 import SwiftUI
 import WebKit
 
-struct User: Equatable {
-    let name: String
-    let avatar: ImageResource
-
+private extension User {
     func avatarHTML(showName: Bool) -> String {
         let data = UIImage(resource: avatar).pngData()?.base64EncodedString() ?? ""
         let alt = showName ? escapeHTML(name).replacingOccurrences(of: "\"", with: "&quot;") : ""
@@ -18,12 +15,6 @@ func escapeHTML(_ value: String) -> String {
     value.replacingOccurrences(of: "&", with: "&amp;")
         .replacingOccurrences(of: "<", with: "&lt;")
         .replacingOccurrences(of: ">", with: "&gt;")
-}
-
-struct Publication: Identifiable, Equatable {
-    let id: Int
-    let author: User
-    let likes: Int
 }
 
 struct Verse: Equatable {

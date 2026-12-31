@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MainView: View {
+    @State private var sharing = Sharing.sample()
     @State private var works = PersonalWorks(poems: SamplePoems.personal)
     @State private var screen = Screen.shared(.poem)
     @State private var selections: [WorkType: Feed] = [:]
@@ -51,16 +52,16 @@ struct MainView: View {
             }
             .visible(screen == .shared(.poem))
 
-            SharedWorkList(selection: selectedFeed(.sequence), works: SampleSequences.works) { work, liked in
-                SharedDetail(type: .sequence, publication: work.publication, liked: liked) { reading in
+            SharedWorkList(selection: selectedFeed(.sequence), type: .sequence, works: sharing.sequences) { work in
+                SharedDetail(type: .sequence, publication: work.publication) { reading in
                     Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
                           onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
                 }
             }
             .visible(screen == .shared(.sequence))
 
-            SharedWorkList(selection: selectedFeed(.collection), works: SampleBooks.works) { work, liked in
-                SharedBookDetail(book: work, liked: liked)
+            SharedWorkList(selection: selectedFeed(.collection), type: .collection, works: sharing.books) { work in
+                SharedBookDetail(book: work)
             }
             .visible(screen == .shared(.collection))
 
@@ -118,6 +119,7 @@ struct MainView: View {
         }
         .environment(history)
         .environment(works)
+        .environment(sharing)
         .preferredColorScheme(colorScheme)
         .fullScreenCover(isPresented: $showingMenu) {
             MainMenu(screen: $screen)
@@ -128,32 +130,23 @@ struct MainView: View {
 private struct SharedPoems: View {
     let selection: Feed
     let onReading: (Bool) -> Void
-    @State private var liked = Set<Int>()
-    @State private var opened: Publication?
-
-    private func verses(for tab: Feed) -> [Verse] {
-        switch tab {
-        case .recent: SamplePoems.recent
-        case .following: SamplePoems.following
-        case .featured: SamplePoems.featured
-        }
-    }
+    @Environment(Sharing.self) private var sharing
+    @State private var opened: PublishedPoem?
 
     var body: some View {
+        @Bindable var sharing = sharing
         FeedPages(selection: selection) { tab in
-            let verses = verses(for: tab)
-            Paper(verses: verses, liked: $liked, onReading: { reading in
+            let poems = sharing.works(sharing.poems, in: tab)
+            Paper(verses: poems.map(\.verse), liked: $sharing[likes: .poem], onReading: { reading in
                 if selection == tab { onReading(reading) }
             }, onOpenPoem: { id in
-                opened = verses.first { $0.publication?.id == id }?.publication
+                opened = poems.first { $0.id == id }
             })
         }
-        .fullScreenCover(item: $opened) { publication in
-            if let verse = verses(for: selection).first(where: { $0.publication == publication }) {
-                SharedDetail(type: .poem, publication: publication, liked: $liked) { reading in
-                    Paper(verses: [Verse(parts: verse.parts)], liked: .constant([]),
-                          onReading: reading, byline: publication.author)
-                }
+        .fullScreenCover(item: $opened) { poem in
+            SharedDetail(type: .poem, publication: poem.publication) { reading in
+                Paper(verses: [Verse(parts: poem.parts)], liked: .constant([]),
+                      onReading: reading, byline: poem.publication.author)
             }
         }
     }
