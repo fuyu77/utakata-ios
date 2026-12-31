@@ -8,7 +8,7 @@ struct MainBar: View {
 
     enum Center {
         case title(String)
-        case tabs([ScreenTab], selection: ScreenTab, select: (ScreenTab) -> Void)
+        case tabs([Feed], selection: Feed, select: (Feed) -> Void)
     }
 
     struct CreateAction {
@@ -23,7 +23,7 @@ struct MainBar: View {
         } center: {
             switch center {
             case let .tabs(tabs, selection, select):
-                BarTabs(tabs: tabs, selection: selection, select: select)
+                BarTabs(tabs: tabs, selection: selection, label: { $0.rawValue }, select: select)
             case .title(let title):
                 BarTitle(title: title)
             }

@@ -1,14 +1,15 @@
 import SwiftUI
 
-struct BarTabs: View {
-    let tabs: [ScreenTab]
-    let selection: ScreenTab
-    let select: (ScreenTab) -> Void
-    @State private var labelWidths: [ScreenTab: CGFloat] = [:]
+struct BarTabs<Tab: Hashable>: View {
+    let tabs: [Tab]
+    let selection: Tab
+    let label: (Tab) -> String
+    let select: (Tab) -> Void
+    @State private var labelWidths: [Tab: CGFloat] = [:]
     @State private var tabWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private func labelOffset(for tab: ScreenTab) -> CGFloat {
+    private func labelOffset(for tab: Tab) -> CGFloat {
         guard tabs.count == 3, tab != tabs[1],
               let left = labelWidths[tabs[0]], let middle = labelWidths[tabs[1]],
               let right = labelWidths[tabs[2]] else { return 0 }
@@ -33,7 +34,7 @@ struct BarTabs: View {
                 Button {
                     select(tab)
                 } label: {
-                    Text(tab.label)
+                    Text(label(tab))
                         .font(Typography.tab)
                         .tracking(1.2)
                         .lineLimit(1)
