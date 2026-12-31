@@ -76,3 +76,13 @@ extension Poet {
 
     var isFollowed: Bool { [Self.mio, .nagi, .ritsu].contains(self) }
 }
+
+extension Feed {
+    func works<Content>(from featured: [PublishedWork<Content>]) -> [PublishedWork<Content>] {
+        switch self {
+        case .featured: featured
+        case .recent: featured.reversed()
+        case .following: featured.filter { $0.publication.poet.isFollowed }
+        }
+    }
+}

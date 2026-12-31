@@ -109,12 +109,10 @@ struct Paper: UIViewRepresentable {
 
         var html: String {
             let escaped = escapeHTML(text)
-            if edit != nil {
-                let style = isBook ? " class='book'" : ""
-                return "<h1\(style)><button aria-description='編集する'>\(escaped)</button></h1>"
-            }
+            let style = isBook ? " class='book'" : ""
+            let heading = edit == nil ? escaped : "<button aria-description='編集する'>\(escaped)</button>"
             let author = poet.map { "<div class='poet'>\(escapeHTML($0))</div>" } ?? ""
-            return "<h1>\(escaped)</h1>" + author
+            return "<h1\(style)>\(heading)</h1>" + author
         }
     }
 
@@ -429,9 +427,11 @@ struct Paper: UIViewRepresentable {
         h1 button:focus-visible { outline:1px solid currentColor }
         h1.book {
           font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em;
-          margin-right:24px; white-space:pre-wrap; overflow-wrap:anywhere;
+          margin-right:24px; max-height:calc(75svh - \(ControlLayout.barHeight)px);
+          white-space:pre-wrap; overflow-wrap:anywhere;
         }
-        h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
+        h1.book button { display:block; max-height:inherit }
+        h1.book + .poet { margin-left:0 }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { flex:none }
         .prose {
@@ -535,7 +535,8 @@ struct Paper: UIViewRepresentable {
         openedX = window.scrollX;
     }
     document.addEventListener('click', event => {
-        remember(event.target.closest('article, section h1'));
+        const target = event.target.closest('[data-item], section h1:has(button)');
+        if (target) remember(target);
     });
     // 初期位置への移動では、端で中央に寄せきれない一首もそのまま追う。
     window.addEventListener('scroll', () => {
@@ -563,6 +564,8 @@ struct Paper: UIViewRepresentable {
         const section = document.getElementById(id);
         const x = section ? window.scrollX + section.getBoundingClientRect().right - window.innerWidth + 24 : 0;
         window.scrollTo(x, 0);
+        // 終端付近で先頭を右端に寄せきれない場合も、選んだ項目を記憶する。
+        if (section) remember(section);
     }
 
     function neighbors(order, id) {

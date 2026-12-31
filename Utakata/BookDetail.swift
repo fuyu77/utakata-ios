@@ -7,7 +7,6 @@ struct BookDetail: View {
     @Environment(PersonalWorks.self) private var works
     @Environment(WorkHistory.self) private var history
     @State private var navigation = BookNavigation()
-    @State private var contentsLocation: BookContents.Location?
     @State private var editing = false
     @State private var confirmingDeletion = false
     @State private var minimized = false
@@ -23,20 +22,15 @@ struct BookDetail: View {
         return messages.isEmpty ? nil : messages.joined(separator: "\n")
     }
 
-    private func openContents() {
-        navigation.current { id in
-            contentsLocation = BookContents.Location(id: id)
-        }
-    }
-
     var body: some View {
         if let book = works.books.first(where: { $0.id == id }) {
-            let contents: (() -> Void)? = book.entries.isEmpty ? nil : { openContents() }
+            let sections = works.sections(for: book)
+            let contents: (() -> Void)? = book.entries.isEmpty ? nil : { navigation.openContents() }
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
                 Paper(verses: [], liked: .constant([]), onReading: { minimized = $0 },
                       title: .init(text: book.title, edit: edit, isBook: true),
-                      start: start, bookHTML: works.paperHTML(for: book), navigation: navigation,
+                      start: start, bookHTML: sections.map(\.html).joined(), navigation: navigation,
                       onOpenSequence: { history.open(.sequence($0)) },
                       onOpenItem: { history.open(.poem($0)) })
                 WorkDetailBar(type: .collection, compact: $minimized,
@@ -47,12 +41,7 @@ struct BookDetail: View {
                                message: deletionMessage(book),
                                isPresented: $confirmingDeletion,
                                confirm: "削除する", role: .destructive, action: delete)
-            .fullScreenCover(item: $contentsLocation) { location in
-                BookContents(book: book, current: location.id) { id in
-                    navigation.go(to: id)
-                    contentsLocation = nil
-                }
-            }
+            .bookContents(title: book.title, sections: sections, navigation: navigation)
             .fullScreenCover(isPresented: $editing) {
                 BookEditor(original: book) { updated in
                     if let index = works.books.firstIndex(where: { $0.id == id }) {

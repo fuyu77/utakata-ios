@@ -5,10 +5,10 @@ struct BookContents: View {
         let id: UUID?
     }
 
-    let book: Book
+    let title: String
+    let sections: [BookSection]
     let current: UUID?
     let select: (UUID?) -> Void
-    @Environment(PersonalWorks.self) private var works
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -16,9 +16,9 @@ struct BookContents: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 0) {
-                        row(book.title, id: nil, position: 0)
-                        ForEach(Array(book.entries.enumerated()), id: \.element.id) { index, entry in
-                            row(works.label(for: entry), id: entry.id, position: index + 1)
+                        row(title, id: nil, position: 0)
+                        ForEach(Array(sections.enumerated()), id: \.element.id) { index, entry in
+                            row(entry.label, id: entry.id, position: index + 1)
                         }
                     }
                     .frame(maxWidth: 520)
@@ -56,6 +56,17 @@ struct BookContents: View {
         .buttonStyle(ActionStyle())
         .accessibilityLabel(position == 0 ? "タイトル、\(label)" : "\(position)番目、\(label)")
         .accessibilityAddTraits(current == id ? .isSelected : [])
-        .id(id ?? book.id)
+    }
+}
+
+extension View {
+    func bookContents(title: String, sections: [BookSection], navigation: BookNavigation) -> some View {
+        @Bindable var navigation = navigation
+        return fullScreenCover(item: $navigation.contentsLocation) { location in
+            BookContents(title: title, sections: sections, current: location.id) { id in
+                navigation.go(to: id)
+                navigation.contentsLocation = nil
+            }
+        }
     }
 }
