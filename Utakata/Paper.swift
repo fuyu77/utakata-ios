@@ -3,41 +3,14 @@ import WebKit
 
 struct Poet: Equatable {
     let name: String
-    let avatar: Avatar
+    let avatar: ImageResource
 
-    enum Avatar {
-        case sea, hills, sunset, flower, moon, leaf
-
-        func svg(escapedName: String) -> String {
-            let sky: String
-            let motif: String
-            switch self {
-            case .sea:
-                sky = "#b8dbe3"
-                motif = ##"<path fill="#387891" d="M0 12Q5 9 11 12T22 12V22H0Z"/><path fill="white" d="M6 11L12 3V11Z"/>"##
-            case .hills:
-                sky = "#eee2bd"
-                motif = ##"<path fill="#739575" d="M0 18L8 5L22 22H0Z"/><path fill="#395f51" d="M3 22L18 7L22 12V22Z"/>"##
-            case .sunset:
-                sky = "#f6ceb1"
-                motif = ##"<circle fill="#d35b38" cx="14" cy="10" r="6"/><path fill="#9b6266" d="M0 14H22V22H0Z"/>"##
-            case .flower:
-                sky = "#bd7187"
-                motif = ##"<path fill="#ffe4dc" d="M11 9C2 0 1 14 9 11C0 20 14 21 11 13C20 22 21 8 13 11C22 2 8 1 11 9Z"/>"##
-            case .moon:
-                sky = "#343f66"
-                motif = ##"<path fill="#fff1bd" d="M15 4A8 8 0 1 0 18 15A8 8 0 0 1 15 4Z"/>"##
-            case .leaf:
-                sky = "#d4deae"
-                motif = ##"<path fill="#4b7954" d="M4 18Q2 4 18 4Q18 20 4 18L13 9Z"/>"##
-            }
-            return """
-            <svg class="author" role="img" viewBox="0 0 22 22" width="22" height="22">
-              <title>\(escapedName)</title>
-              <rect width="22" height="22" fill="\(sky)"/>\(motif)
-            </svg>
-            """
-        }
+    func avatarHTML(showName: Bool) -> String {
+        let data = UIImage(resource: avatar).pngData()?.base64EncodedString() ?? ""
+        let alt = showName ? escapeHTML(name).replacingOccurrences(of: "\"", with: "&quot;") : ""
+        return """
+        <img class="author" src="data:image/png;base64,\(data)" width="22" height="22" alt="\(alt)">
+        """
     }
 }
 
@@ -86,7 +59,7 @@ struct Verse: Equatable {
                 </svg>
                 <span>\(publication.likes)</span>
               </button>
-              \(poet.avatar.svg(escapedName: escapeHTML(poet.name)))
+              \(poet.avatarHTML(showName: true))
             </footer>
             """
             return """
@@ -132,6 +105,7 @@ struct Paper: UIViewRepresentable {
         var edit: (() -> Void)? = nil
 
         var isBook = false
+        var poet: String?
 
         var html: String {
             let escaped = escapeHTML(text)
@@ -139,7 +113,8 @@ struct Paper: UIViewRepresentable {
                 let style = isBook ? " class='book'" : ""
                 return "<h1\(style)><button aria-description='編集する'>\(escaped)</button></h1>"
             }
-            return "<h1>\(escaped)</h1>"
+            let author = poet.map { "<div class='poet'>\(escapeHTML($0))</div>" } ?? ""
+            return "<h1>\(escaped)</h1>" + author
         }
     }
 
@@ -421,7 +396,7 @@ struct Paper: UIViewRepresentable {
             content = """
             <article><div>\(verse.bodyHTML)</div>
               <footer class="byline">
-                \(byline.avatar.svg(escapedName: ""))
+                \(byline.avatarHTML(showName: false))
                 <span>\(escapeHTML(byline.name))</span>
               </footer>
             </article>
@@ -445,6 +420,10 @@ struct Paper: UIViewRepresentable {
         h1 {
           direction:ltr; writing-mode:vertical-rl; white-space:pre; margin:16px 0 0;
           font-size:\(Typography.sequenceTitleSize)px; font-weight:normal; letter-spacing:.08em; line-height:63px;
+        }
+        .poet {
+          direction:ltr; writing-mode:vertical-rl; white-space:pre;
+          margin:64px 0 0 58px; line-height:46px; flex:none;
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
