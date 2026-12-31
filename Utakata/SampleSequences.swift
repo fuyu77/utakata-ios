@@ -6,11 +6,7 @@ enum SampleSequences {
     typealias Work = PublishedWork<SequenceText>
 
     static func works(_ feed: Feed) -> [Work] {
-        switch feed {
-        case .featured: featured
-        case .recent: featured.reversed()
-        case .following: featured.filter { $0.publication.poet.isFollowed }
-        }
+        feed.works(from: featured)
     }
 
     private static let featured = [

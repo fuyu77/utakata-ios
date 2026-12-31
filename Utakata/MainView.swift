@@ -59,6 +59,11 @@ struct MainView: View {
             }
             .visible(screen == .shared(.sequence))
 
+            SharedWorkList(selection: selectedFeed(.collection), works: SampleBooks.works) { work, liked in
+                SharedBookDetail(book: work, liked: liked)
+            }
+            .visible(screen == .shared(.collection))
+
             PersonalPoems(composing: $composing) { reading in
                 if screen == .personal(.poem) { minimized = reading }
             }

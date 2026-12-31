@@ -26,6 +26,7 @@ struct SharedDetail<Content: View>: View {
     let type: WorkType
     let publication: Publication
     @Binding var liked: Set<Int>
+    var contents: (() -> Void)?
     @ViewBuilder let paper: (@escaping (Bool) -> Void) -> Content
     @Environment(\.dismiss) private var dismiss
     @State private var minimized = false
@@ -39,7 +40,11 @@ struct SharedDetail<Content: View>: View {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
             } center: {
-                BarTitle(title: type.rawValue)
+                if let contents {
+                    Button("目次", action: contents).buttonStyle(ActionStyle(.secondary))
+                } else {
+                    BarTitle(title: type.rawValue)
+                }
             } trailing: {
                 Button {
                     if selected { liked.remove(publication.id) }

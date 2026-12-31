@@ -425,10 +425,10 @@ struct Paper: UIViewRepresentable {
           gap:40px; margin:16px 16px 0 42px;
         }
         /* 題は一行のまま、字間、文字サイズの順に詰める。下限を超える長さは縦に読む。 */
-        header h1 {
+        header h1 { margin:0; line-height:1.65 }
+        header h1, header ~ section h1 {
           --size:\(Typography.sequenceTitleSize)px; --minimum:19px; --spacing:.08em;
           --pitch:calc((100svh - 66px - \(ControlLayout.barHeight)px) / var(--length));
-          margin:0; line-height:1.65;
           font-size:clamp(var(--minimum), var(--pitch), var(--size));
           letter-spacing:clamp(0px, var(--pitch) - var(--size), var(--spacing));
         }
@@ -438,11 +438,15 @@ struct Paper: UIViewRepresentable {
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
-        h1.book {
+        body > h1.book {
           font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em;
-          margin-right:24px; white-space:pre-wrap; overflow-wrap:anywhere;
+          margin-right:24px; max-height:calc(75svh - \(ControlLayout.barHeight)px);
+          white-space:pre-wrap; overflow-wrap:anywhere;
         }
-        h1.book button { display:block; max-height:calc(75svh - \(ControlLayout.barHeight)px) }
+        h1.book button { display:block; max-height:inherit }
+        header:has(.book) { margin:16px 30px 0 0; gap:56px }
+        header h1.book { --size:\(Typography.bookTitleSize)px; --minimum:20px; --spacing:.14em }
+        header .book + .poet { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { flex:none }
         .prose {
@@ -547,7 +551,8 @@ struct Paper: UIViewRepresentable {
         openedX = window.scrollX;
     }
     document.addEventListener('click', event => {
-        remember(event.target.closest('article, section h1'));
+        const target = event.target.closest('[data-item], section h1:has(button)');
+        if (target) remember(target);
     });
     // 初期位置への移動では、端で中央に寄せきれない一首もそのまま追う。
     window.addEventListener('scroll', () => {
@@ -575,6 +580,8 @@ struct Paper: UIViewRepresentable {
         const section = document.getElementById(id);
         const x = section ? window.scrollX + section.getBoundingClientRect().right - window.innerWidth + 24 : 0;
         window.scrollTo(x, 0);
+        // 終端付近で先頭を右端に寄せきれない場合も、選んだ項目を記憶する。
+        if (section) remember(section);
     }
 
     function neighbors(order, id) {
