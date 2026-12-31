@@ -116,6 +116,7 @@ private struct SharedPoems: View {
     let selection: Feed
     let onReading: (Bool) -> Void
     @State private var liked = Set<Int>()
+    @State private var opened: Publication?
     @State private var visited: [Feed] = [.featured]
 
     private func verses(for tab: Feed) -> [Verse] {
@@ -129,10 +130,21 @@ private struct SharedPoems: View {
     var body: some View {
         ZStack {
             ForEach(visited, id: \.self) { tab in
-                Paper(verses: verses(for: tab), liked: $liked) { reading in
+                let verses = verses(for: tab)
+                Paper(verses: verses, liked: $liked, onReading: { reading in
                     if selection == tab { onReading(reading) }
-                }
+                }, onOpenPoem: { id in
+                    opened = verses.first { $0.publication?.id == id }?.publication
+                })
                 .visible(selection == tab)
+            }
+        }
+        .fullScreenCover(item: $opened) { publication in
+            if let verse = verses(for: selection).first(where: { $0.publication == publication }) {
+                SharedDetail(type: .poem, publication: publication, liked: $liked) { reading in
+                    Paper(verses: [Verse(parts: verse.parts)], liked: .constant([]),
+                          onReading: reading, byline: publication.poet)
+                }
             }
         }
         .onChange(of: selection) { _, tab in

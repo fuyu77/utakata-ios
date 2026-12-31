@@ -47,20 +47,20 @@ func escapeHTML(_ value: String) -> String {
         .replacingOccurrences(of: ">", with: "&gt;")
 }
 
+struct Publication: Identifiable, Equatable {
+    let id: Int
+    let poet: Poet
+    let likes: Int
+}
+
 struct Verse: Equatable {
     let parts: [Poem.Part]
     var publication: Publication?
     var itemID: UUID?
     var isCurrent = false
 
-    struct Publication: Equatable {
-        let id: Int
-        let poet: Poet
-        let likes: Int
-    }
-
-    var html: String {
-        let body = parts.map { part in
+    var bodyHTML: String {
+        parts.map { part in
             let base = part.runs.map { run in
                 switch run {
                 case .text(let text): escapeHTML(text)
@@ -70,12 +70,17 @@ struct Verse: Equatable {
             guard let rubyText = part.rubyText else { return base }
             return "<ruby>\(base)<rt>\(escapeHTML(rubyText))</rt></ruby>"
         }.joined()
+    }
+
+    var html: String {
+        let body = bodyHTML
         let footer: String
         if let publication {
             let poet = publication.poet
             footer = """
             <footer class="publication">
-              <button type="button" aria-pressed="false" data-id="\(publication.id)" data-count="\(publication.likes)">
+              <button type="button" aria-pressed="false" aria-labelledby="like-\(publication.id) poem-\(publication.id)"
+                      id="like-\(publication.id)" data-id="\(publication.id)" data-count="\(publication.likes)">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
                   <path d="M8 14C6 12 1 9 1 5.5A3.8 3.8 0 0 1 8 3.5A3.8 3.8 0 0 1 15 5.5C15 9 10 12 8 14Z"/>
                 </svg>
@@ -83,6 +88,9 @@ struct Verse: Equatable {
               </button>
               \(poet.avatar.svg(escapedName: escapeHTML(poet.name)))
             </footer>
+            """
+            return """
+            <article><div><span role="button" tabindex="0" id="poem-\(publication.id)" data-poem="\(publication.id)">\(body)</span></div>\(footer)</article>
             """
         } else if isCurrent {
             let flower = "M0 -7 3 -4 1.4 -1.5 4 -3 6 0 4 2 1.4 1 1.4 4H-1.4V1L-4 2 -6 0 -4 -3 -1.4 -1.5 -3 -4Z"
@@ -135,6 +143,8 @@ struct Paper: UIViewRepresentable {
         }
     }
 
+    var byline: Poet?
+    var onOpenPoem: ((Int) -> Void)?
     var title: Title?
     var start: PoemLocation?
     var bookHTML: String?
@@ -154,6 +164,7 @@ struct Paper: UIViewRepresentable {
         var liked = Set<Int>()
         var onOpenItem: ((UUID) -> Void)?
         var loading: [Verse]?
+        var onOpenPoem: ((Int) -> Void)?
         var onLike: ((Int) -> Void)?
 
         private enum ScrollLock {
@@ -252,7 +263,13 @@ struct Paper: UIViewRepresentable {
                 onReading?(false)
                 return
             }
-            if let id = message.body as? Int { onLike?(id) }
+            if let id = message.body as? Int {
+                switch message.name {
+                case "openPoem": onOpenPoem?(id)
+                case "like": onLike?(id)
+                default: break
+                }
+            }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -310,6 +327,7 @@ struct Paper: UIViewRepresentable {
         web.configuration.userContentController.add(context.coordinator, name: "openItem")
         web.configuration.userContentController.add(context.coordinator, name: "editTitle")
         web.configuration.userContentController.add(context.coordinator, name: "openSequence")
+        web.configuration.userContentController.add(context.coordinator, name: "openPoem")
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.delegate = context.coordinator
@@ -322,6 +340,7 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onPreviewInteraction = onPreviewInteraction
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
+        context.coordinator.onOpenPoem = onOpenPoem
         context.coordinator.onOpenItem = onOpenItem
         context.coordinator.onReading = onReading
         context.coordinator.onLike = { id in
@@ -397,6 +416,19 @@ struct Paper: UIViewRepresentable {
             return
         }
         context.coordinator.loading = verses
+        let content: String
+        if let byline, let verse = verses.first {
+            content = """
+            <article><div>\(verse.bodyHTML)</div>
+              <footer class="byline">
+                \(byline.avatar.svg(escapedName: ""))
+                <span>\(escapeHTML(byline.name))</span>
+              </footer>
+            </article>
+            """
+        } else {
+            content = context.coordinator.detailHTML ?? verses.map(\.html).joined()
+        }
         web.loadHTMLString("""
         <!doctype html>
         <html lang="ja" dir="rtl">
@@ -450,6 +482,14 @@ struct Paper: UIViewRepresentable {
         .compressed > span { display:inline-block; transform-origin:left center }
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
+        [data-poem] { cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
+        body:has(.byline) { width:100%; padding-inline:28px }
+        article:has(.byline) { flex:1 }
+        .byline {
+          display:flex; align-items:center; gap:10px; font-size:15px; line-height:1.6;
+          padding-top:40px; max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap;
+        }
+        .byline .author { flex:none }
         .author { border-radius:7px }
         .publication button {
           -webkit-tap-highlight-color:transparent;
@@ -459,14 +499,14 @@ struct Paper: UIViewRepresentable {
           font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
-        h1 button:active,
+        [data-poem]:active, h1 button:active,
         article[data-item]:has(> div:active, > footer:active),
         .publication button:active { opacity:\(ControlLayout.pressedOpacity) }
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(previewCursor != nil ? "preview" : "")">
-        \(context.coordinator.detailHTML ?? verses.map(\.html).joined())
+        \(content)
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
         function fitCombined(root) {
@@ -493,10 +533,12 @@ struct Paper: UIViewRepresentable {
             const handlers = window.webkit.messageHandlers;
             const item = event.target.closest('[data-item]');
             const button = event.target.closest('.publication button');
+            const poem = event.target.closest('[data-poem]');
             const heading = event.target.closest('section h1 button');
             if (heading) handlers.openSequence.postMessage(heading.closest('section').id);
             else if (item && (item !== event.target || event.detail === 0)) handlers.openItem.postMessage(item.dataset.item);
             else if (event.target.closest('h1 button')) handlers.editTitle.postMessage(null);
+            else if (poem) handlers.openPoem.postMessage(Number(poem.dataset.poem));
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });

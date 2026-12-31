@@ -65,7 +65,7 @@ struct WorkDetailBar: View {
     }
 }
 
-private struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
+struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
     @Binding var compact: Bool
     @ViewBuilder let leading: () -> Leading
     @ViewBuilder let center: () -> Center
