@@ -111,7 +111,7 @@ struct Paper: UIViewRepresentable {
             let escaped = escapeHTML(text)
             let style = isBook ? " class='book'" : ""
             let heading = edit == nil ? escaped : "<button aria-description='編集する'>\(escaped)</button>"
-            let title = "<h1\(style)>\(heading)</h1>"
+            let title = "<h1\(style) style='--length:\(max(1, text.count))'>\(heading)</h1>"
             guard let poet else { return title }
             return "<header>\(title)<div class='poet'>\(escapeHTML(poet))</div></header>"
         }
@@ -424,12 +424,19 @@ struct Paper: UIViewRepresentable {
           display:flex; flex-direction:column; align-items:center; flex:none;
           gap:40px; margin:16px 16px 0 42px;
         }
-        header h1, header .poet {
+        /* 題は一行のまま、字間、文字サイズの順に詰める。下限を超える長さは縦に読む。 */
+        header h1 {
+          --size:\(Typography.sequenceTitleSize)px; --minimum:19px; --spacing:.08em;
+          --pitch:calc((100svh - 66px - \(ControlLayout.barHeight)px) / var(--length));
+          margin:0; line-height:1.65;
+          font-size:clamp(var(--minimum), var(--pitch), var(--size));
+          letter-spacing:clamp(0px, var(--pitch) - var(--size), var(--spacing));
+        }
+        header .poet {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap;
           overflow-wrap:anywhere; line-break:strict; text-wrap:balance;
+          font-size:17px; letter-spacing:.1em; line-height:1.7; max-height:36svh;
         }
-        header h1 { margin:0; max-height:min(48svh, 12em); line-height:1.65 }
-        header .poet { font-size:17px; letter-spacing:.1em; line-height:1.7; max-height:36svh }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
         h1.book {
