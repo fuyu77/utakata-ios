@@ -46,12 +46,11 @@ struct BookSection: Identifiable {
         let body: String
         switch content {
         case .prose(let prose):
-            let heading = prose.title.isEmpty ? "" : "<h1>\(escapeHTML(prose.title))</h1>"
+            let heading = prose.title.isEmpty ? "" : Paper.Title(text: prose.title).html
             body = heading + "<div class='prose'>\(escapeHTML(prose.text))</div>"
         case .sequence(let title, let verses, let canOpen):
-            let text = escapeHTML(title)
-            let heading = canOpen ? "<button>\(text)</button>" : text
-            body = "<h1>\(heading)</h1>" + verses.map(\.html).joined()
+            let heading = canOpen ? "<h1><button>\(escapeHTML(title))</button></h1>" : Paper.Title(text: title).html
+            body = heading + verses.map(\.html).joined()
         }
         return "<section id='\(id)'>\(body)</section>"
     }

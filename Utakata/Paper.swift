@@ -425,10 +425,10 @@ struct Paper: UIViewRepresentable {
           gap:40px; margin:16px 16px 0 42px;
         }
         /* 題は一行のまま、字間、文字サイズの順に詰める。下限を超える長さは縦に読む。 */
-        header h1 {
+        header h1 { margin:0; line-height:1.65 }
+        header h1, header ~ section h1 {
           --size:\(Typography.sequenceTitleSize)px; --minimum:19px; --spacing:.08em;
           --pitch:calc((100svh - 66px - \(ControlLayout.barHeight)px) / var(--length));
-          margin:0; line-height:1.65;
           font-size:clamp(var(--minimum), var(--pitch), var(--size));
           letter-spacing:clamp(0px, var(--pitch) - var(--size), var(--spacing));
         }
@@ -439,21 +439,17 @@ struct Paper: UIViewRepresentable {
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
         h1 button:focus-visible { outline:1px solid currentColor }
-        h1.book {
+        body > h1.book {
           font-size:\(Typography.bookTitleSize)px; letter-spacing:.14em;
           margin-right:24px; max-height:calc(75svh - \(ControlLayout.barHeight)px);
           white-space:pre-wrap; overflow-wrap:anywhere;
         }
         h1.book button { display:block; max-height:inherit }
         header:has(.book) { margin:16px 30px 0 0; gap:56px }
-        header h1.book { margin:0; max-height:min(48svh, 12em) }
+        header h1.book { --size:\(Typography.bookTitleSize)px; --minimum:20px; --spacing:.14em }
         header .book + .poet { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
         section h1 { flex:none }
-        header ~ section h1 {
-          max-height:calc(100svh - 92px - \(ControlLayout.barHeight)px);
-          white-space:pre-wrap; overflow-wrap:anywhere; text-wrap:balance;
-        }
         .prose {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
           overflow-wrap:anywhere; height:calc(100svh - 92px - \(ControlLayout.barHeight)px);
