@@ -41,7 +41,7 @@ enum SamplePoems {
               publication: .init(id: 8, author: .mio, likes: 26, daysAgo: 21)),
         PublishedPoem(parts: [.text("バス停の名前にのこる造船所ひとり降りれば風ばかり吹く")],
               publication: .init(id: 9, author: .mio, likes: 4, daysAgo: 20)),
-        PublishedPoem(parts: [.text("まつすぐに水を引きたる跡のあり朝の埠頭に犬とわたしと")],
+        PublishedPoem(parts: [.text("まつすぐに水を引きたる跡のあり朝の"), .ruby("埠頭", "ふとう"), .text("に犬とわたしと")],
               publication: .init(id: 10, author: .mio, likes: 19, daysAgo: 19)),
         PublishedPoem(parts: [.text("夜の海ひとつの窓を消すやうに遠くの船の灯の消えてゆく")],
               publication: .init(id: 11, author: .mio, likes: 2, daysAgo: 18)),

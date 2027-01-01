@@ -132,23 +132,26 @@ private struct SharedPoems: View {
     let onReading: (Bool) -> Void
     @Environment(Sharing.self) private var sharing
     @State private var opened: PublishedPoem?
+    @State private var author: User?
 
     var body: some View {
         @Bindable var sharing = sharing
         FeedPages(selection: selection) { tab in
             let poems = sharing.works(sharing.poems, in: tab)
-            Paper(verses: poems.map(\.verse), liked: $sharing[likes: .poem], onReading: { reading in
-                if selection == tab { onReading(reading) }
-            }, onOpenPoem: { id in
-                opened = poems.first { $0.id == id }
-            })
-        }
-        .fullScreenCover(item: $opened) { poem in
-            SharedDetail(type: .poem, publication: poem.publication) { reading in
-                Paper(verses: [Verse(parts: poem.parts)], liked: .constant([]),
-                      onReading: reading, byline: poem.publication.author)
+            if poems.isEmpty {
+                Text("まだ短歌がありません").font(Typography.action).foregroundStyle(Ink.secondary)
+            } else {
+                Paper(verses: poems.map(\.verse), liked: $sharing[likes: .poem], onReading: { reading in
+                    if selection == tab { onReading(reading) }
+                }, onOpenPoem: { id in
+                    opened = poems.first { $0.id == id }
+                }, onOpenAuthor: { author = $0 })
             }
         }
+        .fullScreenCover(item: $opened) { poem in
+            SharedPoemDetail(poem: poem, fromProfile: false)
+        }
+        .fullScreenCover(item: $author) { Profile(user: $0) }
     }
 }
 

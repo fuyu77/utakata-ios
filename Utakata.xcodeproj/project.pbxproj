@@ -50,6 +50,7 @@
 		100000000000000000002701 /* SharedWorkList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002701 /* SharedWorkList.swift */; };
 		100000000000000000002702 /* SampleSequences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002702 /* SampleSequences.swift */; };
 		100000000000000000002601 /* SharedDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000002601 /* SharedDetail.swift */; };
+		100000000000000000009801 /* Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000009801 /* Profile.swift */; };
 		100000000000000000009702 /* SampleSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000009702 /* SampleSharing.swift */; };
 		100000000000000000009701 /* Publications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000009701 /* Publications.swift */; };
 /* End PBXBuildFile section */
@@ -99,6 +100,7 @@
 		200000000000000000002701 /* SharedWorkList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWorkList.swift; sourceTree = "<group>"; };
 		200000000000000000002702 /* SampleSequences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSequences.swift; sourceTree = "<group>"; };
 		200000000000000000002601 /* SharedDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedDetail.swift; sourceTree = "<group>"; };
+		200000000000000000009801 /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
 		200000000000000000009702 /* SampleSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleSharing.swift; sourceTree = "<group>"; };
 		200000000000000000009701 /* Publications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Publications.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -168,6 +170,7 @@
 				200000000000000000002701 /* SharedWorkList.swift */,
 				200000000000000000002702 /* SampleSequences.swift */,
 				200000000000000000002601 /* SharedDetail.swift */,
+				200000000000000000009801 /* Profile.swift */,
 				200000000000000000009702 /* SampleSharing.swift */,
 				200000000000000000009701 /* Publications.swift */,
 			);
@@ -298,6 +301,7 @@
 				100000000000000000002701 /* SharedWorkList.swift in Sources */,
 				100000000000000000002702 /* SampleSequences.swift in Sources */,
 				100000000000000000002601 /* SharedDetail.swift in Sources */,
+				100000000000000000009801 /* Profile.swift in Sources */,
 				100000000000000000009702 /* SampleSharing.swift in Sources */,
 				100000000000000000009701 /* Publications.swift in Sources */,
 			);

@@ -2,11 +2,11 @@ import SwiftUI
 import WebKit
 
 private extension User {
-    func avatarHTML(showName: Bool) -> String {
+    var avatarHTML: String {
         let data = UIImage(resource: avatar).pngData()?.base64EncodedString() ?? ""
-        let alt = showName ? escapeHTML(name).replacingOccurrences(of: "\"", with: "&quot;") : ""
+        let alt = escapeHTML(name).replacingOccurrences(of: "\"", with: "&quot;")
         return """
-        <img class="author-avatar" src="data:image/png;base64,\(data)" width="22" height="22" alt="\(alt)">
+        <button data-author="\(id)" aria-label="\(alt)のプロフィール"><img class="author-avatar" src="data:image/png;base64,\(data)" width="22" height="22" alt=""></button>
         """
     }
 }
@@ -22,6 +22,7 @@ struct Verse: Equatable {
     var publication: Publication?
     var itemID: UUID?
     var isCurrent = false
+    var showsAuthor = true
 
     var bodyHTML: String {
         parts.map { part in
@@ -50,7 +51,7 @@ struct Verse: Equatable {
                 </svg>
                 <span>\(publication.likes)</span>
               </button>
-              \(author.avatarHTML(showName: true))
+              \(showsAuthor ? author.avatarHTML : "")
             </footer>
             """
             return """
@@ -112,8 +113,9 @@ struct Paper: UIViewRepresentable {
         }
     }
 
-    var byline: User?
+    var single = false
     var onOpenPoem: ((Int) -> Void)?
+    var onOpenAuthor: ((User) -> Void)?
     var title: Title?
     var start: PoemLocation?
     var bookHTML: String?
@@ -134,6 +136,7 @@ struct Paper: UIViewRepresentable {
         var onOpenItem: ((UUID) -> Void)?
         var loading: [Verse]?
         var onOpenPoem: ((Int) -> Void)?
+        var onOpenAuthor: ((User) -> Void)?
         var onLike: ((Int) -> Void)?
 
         private enum ScrollLock {
@@ -235,6 +238,10 @@ struct Paper: UIViewRepresentable {
             if let id = message.body as? Int {
                 switch message.name {
                 case "openPoem": onOpenPoem?(id)
+                case "openAuthor":
+                    if let author = previous?.compactMap(\.publication?.author).first(where: { $0.id == id }) {
+                        onOpenAuthor?(author)
+                    }
                 case "like": onLike?(id)
                 default: break
                 }
@@ -245,7 +252,10 @@ struct Paper: UIViewRepresentable {
             if let pendingDetailHTML {
                 replaceDetail(pendingDetailHTML, in: webView)
                 self.pendingDetailHTML = nil
-            } else if let loading, let previous { render(previous, replacing: loading, in: webView) }
+            } else if let loading, let previous, loading != previous {
+                if onOpenAuthor != nil { replaceFeed(previous, in: webView) }
+                else { render(previous, replacing: loading, in: webView) }
+            }
             loading = nil
             revealCursor(in: webView)
             updateLikes(in: webView)
@@ -273,9 +283,33 @@ struct Paper: UIViewRepresentable {
                 """, arguments: ["changes": changes, "index": index ?? -1], in: nil, in: .page)
         }
 
+        // フォロー変更前に開いた一首（未操作なら右端の一首）を基準に、残った歌を同じ位置に置く。
+        func replaceFeed(_ verses: [Verse], in web: WKWebView) {
+            web.callAsyncJavaScript("""
+                const poems = [...document.querySelectorAll('[data-poem]')];
+                const edge = visualViewport.offsetLeft + visualViewport.width;
+                const current = tapped ?? poems.find(p => p.getBoundingClientRect().left < edge) ?? poems[0];
+                const index = poems.indexOf(current);
+                const order = poems.slice(index).concat(poems.slice(0, index).reverse());
+                const right = current.getBoundingClientRect().right;
+                const y = window.scrollY;
+                document.querySelector('meta[name=viewport]').content = 'width=device-width,initial-scale=' + scale;
+                document.body.innerHTML = html;
+                fitCombined(document);
+                tapped = null;
+                for (const poem of order) {
+                    const target = document.getElementById(poem.id);
+                    if (!target) continue;
+                    window.scrollTo(window.scrollX + target.getBoundingClientRect().right - right, y);
+                    break;
+                }
+                """, arguments: ["html": verses.map(\.html).joined(), "scale": web.scrollView.zoomScale],
+                in: nil, in: .page)
+        }
+
         func updateLikes(in web: WKWebView) {
             web.callAsyncJavaScript("""
-                for (const button of document.querySelectorAll('.publication button')) {
+                for (const button of document.querySelectorAll('.publication button[data-id]')) {
                     const pressed = liked.includes(Number(button.dataset.id));
                     const count = Number(button.dataset.count) + Number(pressed);
                     button.setAttribute('aria-pressed', String(pressed));
@@ -290,6 +324,7 @@ struct Paper: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
+        web.configuration.userContentController.add(context.coordinator, name: "openAuthor")
         navigation?.web = web
         web.configuration.userContentController.add(context.coordinator, name: "like")
         web.configuration.userContentController.add(context.coordinator, name: "showBar")
@@ -309,6 +344,7 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onPreviewInteraction = onPreviewInteraction
         let cursorChanged = context.coordinator.previewCursor != previewCursor
         context.coordinator.previewCursor = previewCursor
+        context.coordinator.onOpenAuthor = onOpenAuthor
         context.coordinator.onOpenPoem = onOpenPoem
         context.coordinator.onOpenItem = onOpenItem
         context.coordinator.onReading = onReading
@@ -339,6 +375,13 @@ struct Paper: UIViewRepresentable {
         }
         let old = context.coordinator.previous
         context.coordinator.previous = verses
+        if old != nil, onOpenAuthor != nil {
+            if context.coordinator.loading == nil {
+                context.coordinator.replaceFeed(verses, in: web)
+                context.coordinator.updateLikes(in: web)
+            }
+            return
+        }
         if let old, old.count == verses.count {
             if context.coordinator.loading == nil {
                 // 一覧から開いた短歌の位置が変わっても、復帰時に同じ一首を読めるようにする。
@@ -385,19 +428,8 @@ struct Paper: UIViewRepresentable {
             return
         }
         context.coordinator.loading = verses
-        let content: String
-        if let byline, let verse = verses.first {
-            content = """
-            <article><div>\(verse.bodyHTML)</div>
-              <footer class="byline">
-                \(byline.avatarHTML(showName: false))
-                <span>\(escapeHTML(byline.name))</span>
-              </footer>
-            </article>
-            """
-        } else {
-            content = context.coordinator.detailHTML ?? verses.map(\.html).joined()
-        }
+        let content = context.coordinator.detailHTML ?? verses.map(\.html).joined()
+        let mode = single ? "single" : previewCursor != nil ? "preview" : ""
         web.loadHTMLString("""
         <!doctype html>
         <html lang="ja" dir="rtl">
@@ -466,15 +498,10 @@ struct Paper: UIViewRepresentable {
         footer { margin-top:auto; padding-top:20px; font-size:12px }
         .publication { display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:11px }
         [data-poem] { cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
-        body:has(.byline) { width:100%; padding-inline:28px }
-        article:has(.byline) { flex:1 }
-        .byline {
-          display:flex; align-items:center; gap:10px; font-size:15px; line-height:1.6;
-          padding-top:40px; max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap;
-        }
-        .byline span { min-width:0; text-align:start; text-wrap:balance }
-        .byline .author-avatar { flex:none }
+        body.single { width:100%; padding-inline:28px }
+        .single article { flex:1 }
         .author-avatar { border-radius:7px }
+        .publication button[data-author] { margin-top:-5px; margin-bottom:-11px }
         .publication button {
           -webkit-tap-highlight-color:transparent;
           -webkit-user-select:none; user-select:none;
@@ -489,7 +516,7 @@ struct Paper: UIViewRepresentable {
         button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
-        <body class="\(previewCursor != nil ? "preview" : "")">
+        <body class="\(mode)">
         \(content)
         <script>
         // WebKitの縦中横が解除され、一字分の高さを超えた場合だけ横組みを圧縮する。
@@ -520,16 +547,22 @@ struct Paper: UIViewRepresentable {
         \(previewCursor == nil ? "" : Self.previewScript)
         // iOSのWebKitでタッチによる :active を有効にする。
         document.addEventListener('touchstart', () => {}, {passive:true});
+        let tapped;
+        window.addEventListener('scroll', () => tapped = null);
         document.addEventListener('click', event => {
             const handlers = window.webkit.messageHandlers;
             const item = event.target.closest('[data-item]');
             const button = event.target.closest('.publication button');
             const poem = event.target.closest('[data-poem]');
             const heading = event.target.closest('section h1 button');
+            if (poem || button?.hasAttribute("data-author")) {
+                tapped = event.target.closest('article').querySelector('[data-poem]');
+            }
             if (heading) handlers.openSequence.postMessage(heading.closest('section').id);
             else if (item && (item !== event.target || event.detail === 0)) handlers.openItem.postMessage(item.dataset.item);
             else if (event.target.closest('h1 button')) handlers.editTitle.postMessage(null);
             else if (poem) handlers.openPoem.postMessage(Number(poem.dataset.poem));
+            else if (button?.hasAttribute("data-author")) handlers.openAuthor.postMessage(Number(button.dataset.author));
             else if (button) handlers.like.postMessage(Number(button.dataset.id));
             else handlers.showBar.postMessage(null);
         });
