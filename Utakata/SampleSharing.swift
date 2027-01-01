@@ -9,6 +9,7 @@ extension Sharing {
 }
 
 extension User {
+    static let yui = User(id: 8, name: "藤野 結", avatar: .avatarFlower, followingCount: 18, otherFollowers: 12)
     static let library = User(id: 1, name: "海辺の小さな移動図書館で水曜日の午後だけ貸出係をしているひと", avatar: .avatarLeaf,
         bio: "移動図書館で働いています。\n水曜日、海の見える広場にて。", followingCount: 15, otherFollowers: 60)
     static let mio = User(id: 2, name: "水原 澪", avatar: .avatarSea,

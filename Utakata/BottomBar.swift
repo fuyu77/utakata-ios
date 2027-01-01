@@ -91,8 +91,10 @@ struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
 
     private var barContent: some View {
         HStack(spacing: 0) {
-            leading()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leadingWidth = $0 }
+            HStack(spacing: ControlLayout.barActionSpacing) {
+                leading()
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leadingWidth = $0 }
             Spacer()
             expandedOnly(trailing())
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { trailingWidth = $0 }

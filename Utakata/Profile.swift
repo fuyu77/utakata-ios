@@ -6,17 +6,26 @@ struct Profile: View {
 
     var body: some View {
         let poems = sharing.poems.by(user)
+        let sequences = sharing.sequences.by(user)
+        let books = sharing.books.by(user)
         ProfileScreen(title: "プロフィール") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
                     ProfileHeader(user: user)
-                    if poems.isEmpty {
-                        Text("まだ作品がありません")
-                            .font(Typography.action)
-                            .foregroundStyle(Ink.secondary)
-                    } else {
+                    VStack(spacing: 0) {
+                        if poems.isEmpty && sequences.isEmpty && books.isEmpty {
+                            Text("まだ作品がありません")
+                                .font(Typography.action)
+                                .foregroundStyle(Ink.secondary)
+                        }
                         WorkListLink(type: .poem, count: poems.count) {
                             AuthorPoems(poems: poems)
+                        }
+                        WorkListLink(type: .sequence, count: sequences.count) {
+                            AuthorWorks(type: .sequence, works: sequences) { SharedSequenceDetail(work: $0) }
+                        }
+                        WorkListLink(type: .collection, count: books.count) {
+                            AuthorWorks(type: .collection, works: books) { SharedBookDetail(book: $0) }
                         }
                     }
                 }
@@ -127,25 +136,27 @@ private struct WorkListLink<Destination: View>: View {
     @ScaledMetric private var itemSize: CGFloat = 20
 
     var body: some View {
-        Button { presented = true } label: {
-            HStack(spacing: 10) {
-                Text(type.rawValue)
-                    .font(.custom(Typography.mincho, fixedSize: itemSize))
-                    .tracking(itemSize * 0.12)
-                Spacer()
-                Text(count.formatted()).font(Typography.secondaryAction)
-                    .foregroundStyle(Ink.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Ink.secondary)
+        if count > 0 {
+            Button { presented = true } label: {
+                HStack(spacing: 10) {
+                    Text(type.rawValue)
+                        .font(.custom(Typography.mincho, fixedSize: itemSize))
+                        .tracking(itemSize * 0.12)
+                    Spacer()
+                    Text(count.formatted()).font(Typography.secondaryAction)
+                        .foregroundStyle(Ink.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Ink.secondary)
+                }
+                .frame(minHeight: max(ControlLayout.barHeight, itemSize * 2.8))
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: max(ControlLayout.barHeight, itemSize * 2.8))
-            .contentShape(Rectangle())
+            .buttonStyle(ActionStyle())
+            .accessibilityLabel("\(type.rawValue)、\(count.formatted())")
+            .accessibilityHint("\(type.listTitle)を開きます")
+            .fullScreenCover(isPresented: $presented, content: destination)
         }
-        .buttonStyle(ActionStyle())
-        .accessibilityLabel("\(type.rawValue)、\(count.formatted())")
-        .accessibilityHint("\(type.listTitle)を開きます")
-        .fullScreenCover(isPresented: $presented, content: destination)
     }
 }
 
@@ -186,4 +197,32 @@ private struct AuthorPoems: View {
         }
         .fullScreenCover(item: $opened) { SharedPoemDetail(poem: $0, fromProfile: true) }
     }
+}
+
+private struct AuthorWorks<Content, Detail: View>: View {
+    typealias Work = PublishedWork<Content>
+    let type: WorkType
+    let works: [Work]
+    @ViewBuilder let detail: (Work) -> Detail
+    @Environment(Sharing.self) private var sharing
+    @State private var opened: Work?
+
+    var body: some View {
+        ProfileScreen(title: type.listTitle) {
+            WorkRows(works: works, open: { opened = $0 }) { work in
+                HStack(spacing: 12) {
+                    WorkTitle(title: work.title)
+                    LikeCount(count: work.publication.likeCount(liked: sharing[likes: type].contains(work.id)))
+                        .foregroundStyle(Ink.secondary)
+                        .fixedSize()
+                }
+            }
+        }
+        .fullScreenCover(item: $opened, content: detail)
+    }
+}
+
+#Preview("公開作品がないとき") {
+    Profile(user: .mio)
+        .environment(Sharing(poems: [], sequences: [], books: [], viewerID: User.tamaki.id, following: []))
 }

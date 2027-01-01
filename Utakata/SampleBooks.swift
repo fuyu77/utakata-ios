@@ -96,5 +96,47 @@ enum SampleBooks {
             ]),
             .prose(Prose(text: "　夜の船には潮の匂いがしない。"))
         ]),
+        Work(publication: .init(id: 15, author: .mio, likes: 3, daysAgo: 16), title: "海からの手紙", content: [
+            .sequence("風の庭", [
+                [.text("庭石に耳あてて聞く波の音いつかこの家も船になるのか")],
+                [.text("雨あとの物干し竿にひとつずつ小さな海を吊るして眠る")]
+            ])
+        ]),
+        Work(publication: .init(id: 16, author: .mio, likes: 15, daysAgo: 15), title: "市場の朝", content: [
+            .sequence("魚の眼", [
+                [.text("競りの声途切れて魚の目のなかをひとつの雲がゆっくり通る")],
+                [.text("氷ごと秤にのせる銀の背を指で押さえて父は笑った")]
+            ])
+        ]),
+        Work(publication: .init(id: 17, author: .mio, likes: 27, daysAgo: 14), title: "坂道の向こう", content: [
+            .sequence("夏の道", [
+                [.text("白線を塗りなおしたる坂の上やがて真昼の船があらわる")],
+                [.text("登りきるまでをひと息　青信号海へつづいていると思った")]
+            ])
+        ]),
+        Work(publication: .init(id: 18, author: .mio, likes: 39, daysAgo: 13), title: "誰もいない午後の待合室に降る光について", content: [
+            .sequence("待合室", [
+                [.text("帆をたたむように新聞折る人の隣に座る最後のひとり")],
+                [.text("待ち人の来ない夕べを海鳥が空いた椅子から空いた椅子へ")]
+            ])
+        ]),
+        Work(publication: .init(id: 19, author: .mio, likes: 51, daysAgo: 12), title: "遠い灯", content: [
+            .sequence("灯を運ぶ", [
+                [.text("冬の桟橋はじからはじまで歩くとき片側だけに風があたるね")],
+                [.text("掌に包んだ缶のあたたかさ船の灯りを数え終わるまで")]
+            ])
+        ]),
+        Work(publication: .init(id: 20, author: .mio, likes: 63, daysAgo: 11), title: "小舟の郵便局", content: [
+            .sequence("切手", [
+                [.text("島宛の手紙はいつも軽すぎて切手の海を一枚足した")],
+                [.text("岸壁に自転車ならぶ日曜日沖から届く子供らの声")]
+            ])
+        ]),
+        Work(publication: .init(id: 21, author: .yui, likes: 75, daysAgo: 10), title: "葦の舟", content: [
+            .sequence("葦", [
+                [.text("葦原をひらいて風のゆくさきに列車の窓がひかりはじめる")],
+                [.text("川べりの道を歩けば靴底の小石ひとつが秋を刻んだ")]
+            ])
+        ])
     ]
 }
