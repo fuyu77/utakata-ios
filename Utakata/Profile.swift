@@ -22,10 +22,10 @@ struct Profile: View {
                             AuthorPoems(poems: poems)
                         }
                         WorkListLink(type: .sequence, count: sequences.count) {
-                            AuthorWorks(type: .sequence, works: sequences) { SharedSequenceDetail(work: $0) }
+                            AuthorWorks(type: .sequence, works: sequences) { SharedSequenceDetail(work: $0, showsAuthor: false) }
                         }
                         WorkListLink(type: .collection, count: books.count) {
-                            AuthorWorks(type: .collection, works: books) { SharedBookDetail(book: $0) }
+                            AuthorWorks(type: .collection, works: books) { SharedBookDetail(book: $0, showsAuthor: false) }
                         }
                     }
                 }
@@ -195,7 +195,7 @@ private struct AuthorPoems: View {
             Paper(verses: verses, liked: $sharing[likes: .poem], onReading: { minimized = $0 },
                   onOpenPoem: { id in opened = poems.first { $0.id == id } })
         }
-        .fullScreenCover(item: $opened) { SharedPoemDetail(poem: $0, fromProfile: true) }
+        .fullScreenCover(item: $opened) { SharedPoemDetail(poem: $0, showsAuthor: false) }
     }
 }
 

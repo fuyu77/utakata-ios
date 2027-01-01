@@ -14,11 +14,13 @@ private extension PublishedEntry {
 
 struct SharedBookDetail: View {
     let book: PublishedWork<[PublishedEntry]>
+    let showsAuthor: Bool
     @State private var navigation = BookNavigation()
 
     var body: some View {
         let sections = book.content.map(\.section)
-        SharedDetail(type: .collection, publication: book.publication, contents: navigation.openContents) { reading in
+        SharedDetail(type: .collection, publication: book.publication, showsAuthor: showsAuthor,
+                     contents: navigation.openContents) { reading in
             Paper(verses: [], liked: .constant([]), onReading: reading,
                   title: .init(text: book.title, isBook: true, authorName: book.publication.author.name),
                   bookHTML: sections.map(\.html).joined(), navigation: navigation)

@@ -7,9 +7,18 @@ struct LikeCount: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: selected == false ? "heart" : "heart.fill")
+                .frame(width: 17)
                 .opacity(selected == nil ? 0.72 : 1)
-            Text(verbatim: String(count)).monospacedDigit()
+            // いいね後の桁数を確保し、ハートとバー中央の表示幅を保つ。
+            ZStack(alignment: .leading) {
+                if let selected {
+                    Text(verbatim: String(selected ? count : count + 1)).hidden()
+                }
+                Text(verbatim: String(count))
+            }
+            .monospacedDigit()
         }
+        .contentTransition(.identity)
         .font(.system(size: 14))
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
@@ -18,7 +27,7 @@ struct LikeCount: View {
     }
 }
 
-struct LikeButton: View {
+private struct LikeButton: View {
     let type: WorkType
     let publication: Publication
     @Environment(Sharing.self) private var sharing
@@ -43,7 +52,7 @@ struct LikeButton: View {
 struct SharedDetail<Content: View>: View {
     let type: WorkType
     let publication: Publication
-    var showsAuthor = false
+    let showsAuthor: Bool
     var contents: (() -> Void)?
     @ViewBuilder let paper: (@escaping (Bool) -> Void) -> Content
     @Environment(\.dismiss) private var dismiss
@@ -104,10 +113,10 @@ private struct AuthorButton: View {
 
 struct SharedPoemDetail: View {
     let poem: PublishedPoem
-    let fromProfile: Bool
+    let showsAuthor: Bool
 
     var body: some View {
-        SharedDetail(type: .poem, publication: poem.publication, showsAuthor: !fromProfile) { reading in
+        SharedDetail(type: .poem, publication: poem.publication, showsAuthor: showsAuthor) { reading in
             Paper(verses: [Verse(parts: poem.parts)], liked: .constant([]), onReading: reading, single: true)
         }
     }
@@ -115,9 +124,10 @@ struct SharedPoemDetail: View {
 
 struct SharedSequenceDetail: View {
     let work: PublishedWork<SequenceText>
+    let showsAuthor: Bool
 
     var body: some View {
-        SharedDetail(type: .sequence, publication: work.publication) { reading in
+        SharedDetail(type: .sequence, publication: work.publication, showsAuthor: showsAuthor) { reading in
             Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
                   onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
         }
