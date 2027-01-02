@@ -210,9 +210,3 @@ private struct AuthorWorks<Work: PublishedTitledWork, Detail: View>: View {
         .fullScreenCover(item: $opened, content: detail)
     }
 }
-
-#Preview("公開なし") {
-    Profile(user: .mio)
-        .environment(SharedWorks(poems: .init(works: []), sequences: .init(works: []),
-                             books: .init(works: []), viewerID: User.tamaki.id, following: []))
-}
