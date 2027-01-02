@@ -1,0 +1,88 @@
+import SwiftUI
+
+struct User: Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let avatar: ImageResource
+}
+
+struct Publication: Equatable {
+    let id: Int
+    let author: User
+    let likes: Int
+    let publishedAt: Date
+
+    func likeCount(liked: Bool) -> Int { likes + (liked ? 1 : 0) }
+}
+
+protocol Published {
+    var publication: Publication { get }
+}
+
+struct PublishedPoem: Published, Identifiable {
+    let parts: [Poem.Part]
+    var id: Int { publication.id }
+    let publication: Publication
+
+    var verse: Verse { Verse(parts: parts, publication: publication) }
+}
+
+struct PublishedWork<Content>: Published, Identifiable {
+    var id: Int { publication.id }
+    let publication: Publication
+    let title: String
+    let content: Content
+}
+
+struct SequenceText {
+    let poems: [[Poem.Part]]
+}
+
+enum PublishedEntry {
+    case sequence(String, [[Poem.Part]], id: UUID = UUID())
+    case prose(Prose)
+}
+
+struct Publications<Work: Published> {
+    let featured: [Work]
+
+    let recent: [Work]
+
+    init(featured: [Work]) {
+        self.featured = featured
+        recent = featured.sorted { $0.publication.publishedAt > $1.publication.publishedAt }
+    }
+
+    func by(_ author: User) -> [Work] {
+        recent.filter { $0.publication.author.id == author.id }
+    }
+}
+
+@Observable final class Sharing {
+    let poems: Publications<PublishedPoem>
+    let sequences: Publications<PublishedWork<SequenceText>>
+    let books: Publications<PublishedWork<[PublishedEntry]>>
+    var following: Set<User.ID>
+    private var likes: [WorkType: Set<Int>] = [:]
+
+    subscript(likes type: WorkType) -> Set<Int> {
+        get { likes[type, default: []] }
+        set { likes[type] = newValue }
+    }
+
+    init(poems: [PublishedPoem], sequences: [PublishedWork<SequenceText>],
+         books: [PublishedWork<[PublishedEntry]>], following: Set<User.ID>) {
+        self.poems = Publications(featured: poems)
+        self.sequences = Publications(featured: sequences)
+        self.books = Publications(featured: books)
+        self.following = following
+    }
+
+    func works<Work>(_ source: Publications<Work>, in feed: Feed) -> [Work] {
+        switch feed {
+        case .featured: source.featured
+        case .recent: source.recent
+        case .following: source.recent.filter { following.contains($0.publication.author.id) }
+        }
+    }
+}

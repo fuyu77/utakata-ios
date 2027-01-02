@@ -1,31 +1,24 @@
 import SwiftUI
 
-struct PublishedWork<Content>: Identifiable {
-    let publication: Publication
-    let title: String
-    let content: Content
-
-    var id: Int { publication.id }
-}
-
 struct SharedWorkList<Content, Detail: View>: View {
     typealias Work = PublishedWork<Content>
 
     let selection: Feed
-    let works: (Feed) -> [Work]
-    @ViewBuilder let detail: (Work, Binding<Set<Int>>) -> Detail
-    @State private var liked = Set<Int>()
+    let type: WorkType
+    let works: Publications<Work>
+    @ViewBuilder let detail: (Work) -> Detail
+    @Environment(Sharing.self) private var sharing
     @State private var opened: Work?
 
     var body: some View {
         FeedPages(selection: selection) { tab in
-            WorkRows(works: works(tab), open: { opened = $0 }) { work in
+            WorkRows(works: sharing.works(works, in: tab), open: { opened = $0 }) { work in
                 VStack(alignment: .leading, spacing: 10) {
                     WorkTitle(title: work.title)
                     HStack(spacing: 12) {
                         AuthorLabel(author: work.publication.author)
                         Spacer(minLength: 0)
-                        LikeCount(count: work.publication.likeCount(liked: liked.contains(work.id)))
+                        LikeCount(count: work.publication.likeCount(liked: sharing[likes: type].contains(work.id)))
                             .fixedSize()
                     }
                     .foregroundStyle(Ink.secondary)
@@ -33,7 +26,7 @@ struct SharedWorkList<Content, Detail: View>: View {
             }
         }
         .fullScreenCover(item: $opened) { work in
-            detail(work, $liked)
+            detail(work)
         }
     }
 }

@@ -1,9 +1,6 @@
 import SwiftUI
 
-enum PublishedEntry {
-    case sequence(String, [[Poem.Part]], id: UUID = UUID())
-    case prose(Prose)
-
+private extension PublishedEntry {
     var section: BookSection {
         switch self {
         case .sequence(let title, let poems, let id):
@@ -17,12 +14,11 @@ enum PublishedEntry {
 
 struct SharedBookDetail: View {
     let book: PublishedWork<[PublishedEntry]>
-    @Binding var liked: Set<Int>
     @State private var navigation = BookNavigation()
 
     var body: some View {
         let sections = book.content.map(\.section)
-        SharedDetail(type: .collection, publication: book.publication, liked: $liked, contents: navigation.openContents) { reading in
+        SharedDetail(type: .collection, publication: book.publication, contents: navigation.openContents) { reading in
             Paper(verses: [], liked: .constant([]), onReading: reading,
                   title: .init(text: book.title, isBook: true, authorName: book.publication.author.name),
                   bookHTML: sections.map(\.html).joined(), navigation: navigation)
