@@ -3,20 +3,19 @@ import SwiftUI
 private struct LikeButton: View {
     let type: WorkType
     let publication: Publication
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
 
     var body: some View {
-        let selected = sharing.isLiked(publication.id, in: type)
-        let count = sharing.likeCount(for: publication, in: type)
+        let state = sharedWorks.likeState(for: publication, in: type)
         Button {
-            sharing.toggleLike(publication.id, in: type)
+            sharedWorks.toggleLike(publication.id, in: type)
         } label: {
-            LikeCount(count: count, selected: selected)
-                .foregroundStyle(selected ? Color(red: 0.83, green: 0.35, blue: 0.45) : Ink.primary)
+            LikeCount(state: state, showsSelection: true)
+                .foregroundStyle(state.isLiked ? Color(red: 0.83, green: 0.35, blue: 0.45) : Ink.primary)
                 .padding(.horizontal, 8)
         }
         .accessibilityLabel("この\(type.rawValue)にいいね")
-        .accessibilityValue("\(selected ? "いいね済み" : "未選択")、\(count)件")
+        .accessibilityValue("\(state.isLiked ? "いいね済み" : "未選択")、\(state.count)件")
         .buttonStyle(ActionStyle())
     }
 }
@@ -79,29 +78,6 @@ private struct AuthorButton: View {
             .buttonStyle(ActionStyle())
             .accessibilityLabel("\(author.name)のプロフィール")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-}
-
-struct SharedPoemDetail: View {
-    let poem: PublishedPoem
-    let showsAuthor: Bool
-
-    var body: some View {
-        SharedDetail(type: .poem, publication: poem.publication, showsAuthor: showsAuthor) { reading in
-            Paper(verses: [Verse(parts: poem.parts)], onReading: reading, single: true)
-        }
-    }
-}
-
-struct SharedSequenceDetail: View {
-    let work: PublishedWork<SequenceText>
-    let showsAuthor: Bool
-
-    var body: some View {
-        SharedDetail(type: .sequence, publication: work.publication, showsAuthor: showsAuthor) { reading in
-            Paper(verses: work.content.poems.map { Verse(parts: $0) },
-                  onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
         }
     }
 }

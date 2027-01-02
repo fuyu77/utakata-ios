@@ -19,14 +19,8 @@ struct ProseEditor: View {
         _draft = State(initialValue: original)
     }
 
-    private var normalized: Prose {
-        var value = draft
-        value.title = value.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return value
-    }
-
     private func close() {
-        guard normalized != original else { dismiss(); return }
+        guard draft.normalized != original else { dismiss(); return }
         resumeTitle = titleFocused
         resumeText = textFocused
         titleFocused = false
@@ -53,8 +47,8 @@ struct ProseEditor: View {
 
             EditorBar(title: isNew ? "文章作成" : "文章編集",
                       close: close, action: isNew ? "追加" : "完了",
-                      enabled: !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                save(normalized)
+                      enabled: draft.canSave) {
+                save(draft)
             }
         }
         .onAppear { if isNew { textFocused = true } }

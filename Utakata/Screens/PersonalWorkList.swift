@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct WorkList<Work: TitledWork>: View {
+struct PersonalWorkList<Work: TitledWork>: View {
     let works: [Work]
     let createLabel: String
     let create: () -> Void

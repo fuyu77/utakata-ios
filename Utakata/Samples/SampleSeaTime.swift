@@ -1,9 +1,9 @@
 enum SampleSeaTime {
-    private static func sequence(_ title: String, _ poems: [String]) -> PublishedEntry {
+    private static func sequence(_ title: String, _ poems: [String]) -> PublishedBookEntry {
         .sequence(title, poems.map { [.text($0)] })
     }
 
-    static let entries: [PublishedEntry] = [
+    static let entries: [PublishedBookEntry] = [
         .sequence("海へ向く", [
             [.text("海沿ひの町に時計を買ひに来て時刻を訊けば波の音する")],
             [.text("冬の"), .ruby("駅", "えき"), .text("　ひとりが海の方を向きやがてみんなが海の方向く")],

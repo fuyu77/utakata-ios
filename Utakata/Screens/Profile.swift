@@ -2,12 +2,12 @@ import SwiftUI
 
 struct Profile: View {
     let user: User
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
 
     var body: some View {
-        let poems = sharing.poems.by(user)
-        let sequences = sharing.sequences.by(user)
-        let books = sharing.books.by(user)
+        let poems = sharedWorks.poems.by(user)
+        let sequences = sharedWorks.sequences.by(user)
+        let books = sharedWorks.books.by(user)
         ProfileScreen(title: "プロフィール") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
@@ -22,7 +22,7 @@ struct Profile: View {
                             AuthorPoems(poems: poems)
                         }
                         WorkListLink(type: .sequence, count: sequences.count) {
-                            AuthorWorks(type: .sequence, works: sequences) { SharedSequenceDetail(work: $0, showsAuthor: false) }
+                            AuthorWorks(type: .sequence, works: sequences) { SharedSequenceDetail(sequence: $0, showsAuthor: false) }
                         }
                         WorkListLink(type: .book, count: books.count) {
                             AuthorWorks(type: .book, works: books) { SharedBookDetail(book: $0, showsAuthor: false) }
@@ -74,18 +74,18 @@ private struct ProfileHeader: View {
 
 private struct FollowRow: View {
     let user: User
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let following = sharing.isFollowing(user.id)
-        let followers = user.otherFollowers + (following ? 1 : 0)
+        let state = sharedWorks.followState(for: user)
+        let following = state.isFollowing
         let counts = Group {
-            Text("フォロー \(user.followingCount)")
+            Text("フォロー \(state.followingCount)")
             // 桁の増減で横並びと縦並びが切り替わらないようにする。
             ZStack(alignment: .leading) {
-                Text("フォロワー \(user.otherFollowers + 1)").hidden()
-                Text("フォロワー \(followers)")
+                Text("フォロワー \(state.countWhenFollowing)").hidden()
+                Text("フォロワー \(state.followerCount)")
             }
             .monospacedDigit()
         }
@@ -101,9 +101,9 @@ private struct FollowRow: View {
                 VStack(alignment: .leading, spacing: 6) { counts }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if user.id != sharing.viewerID {
+            if state.canFollow {
                 Button {
-                    sharing.toggleFollow(user.id)
+                    sharedWorks.toggleFollow(user.id)
                 } label: {
                     ZStack {
                         Text("フォロー中").hidden()
@@ -194,12 +194,11 @@ private struct AuthorPoems: View {
     }
 }
 
-private struct AuthorWorks<Content, Detail: View>: View {
-    typealias Work = PublishedWork<Content>
+private struct AuthorWorks<Work: PublishedTitledWork, Detail: View>: View {
     let type: WorkType
     let works: [Work]
     @ViewBuilder let detail: (Work) -> Detail
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
     @State private var opened: Work?
 
     var body: some View {
@@ -207,7 +206,7 @@ private struct AuthorWorks<Content, Detail: View>: View {
             WorkRows(works: works, open: { opened = $0 }) { work in
                 HStack(spacing: 12) {
                     WorkTitle(title: work.title)
-                    LikeCount(count: sharing.likeCount(for: work.publication, in: type))
+                    LikeCount(state: sharedWorks.likeState(for: work.publication, in: type))
                         .foregroundStyle(Ink.secondary)
                         .fixedSize()
                 }
@@ -219,6 +218,6 @@ private struct AuthorWorks<Content, Detail: View>: View {
 
 #Preview("公開作品がないとき") {
     Profile(user: .mio)
-        .environment(Sharing(poems: .init(works: []), sequences: .init(works: []),
+        .environment(SharedWorks(poems: .init(works: []), sequences: .init(works: []),
                              books: .init(works: []), viewerID: User.tamaki.id, following: []))
 }

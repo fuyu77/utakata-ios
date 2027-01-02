@@ -1,10 +1,6 @@
 import SwiftUI
 
 struct BookContents: View {
-    struct Location: Identifiable {
-        let id: UUID?
-    }
-
     let title: String
     let sections: [BookSection]
     let current: UUID?

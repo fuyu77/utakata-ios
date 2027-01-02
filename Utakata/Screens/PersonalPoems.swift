@@ -6,7 +6,7 @@ struct PersonalPoems: View {
     let onReading: (Bool) -> Void
 
     var body: some View {
-        let poems = works.newestPoemsFirst
+        let poems = works.poemsNewestFirst
         Group {
             if poems.isEmpty {
                 Button("短歌を作る") { composing = true }
@@ -14,7 +14,7 @@ struct PersonalPoems: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .onAppear { onReading(false) }
             } else {
-                PersonalPaper(poems: poems, onReading: onReading)
+                PersonalPoemPaper(poems: poems, onReading: onReading)
             }
         }
         .fullScreenCover(isPresented: $composing) {

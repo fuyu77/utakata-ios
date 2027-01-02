@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct PersonalPaper: View {
+struct PersonalPoemPaper: View {
     let poems: [Poem]
     var title: Paper.Title?
     var start: PoemLocation?

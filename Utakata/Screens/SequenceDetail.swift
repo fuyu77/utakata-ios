@@ -23,7 +23,7 @@ struct SequenceDetail: View {
         if let sequence = works.sequence(id) {
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
-                PersonalPaper(poems: works.poems(in: sequence),
+                PersonalPoemPaper(poems: works.poems(in: sequence),
                               title: .init(text: sequence.title, edit: edit), start: start) { reading in
                     minimized = reading
                 }
@@ -37,8 +37,7 @@ struct SequenceDetail: View {
                                confirm: "削除する", role: .destructive, action: delete)
             .fullScreenCover(isPresented: $editing) {
                 SequenceEditor(original: sequence) { updated in
-                    works.updateSequence(updated)
-                    editing = false
+                    if works.updateSequence(updated) { editing = false }
                 }
             }
         }

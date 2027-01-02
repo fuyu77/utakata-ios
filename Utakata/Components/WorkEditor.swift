@@ -1,12 +1,5 @@
 import SwiftUI
 
-struct EditorScroll {
-    @Binding var position: ScrollPosition
-    @Binding var geometry: ScrollGeometry?
-    let viewport: CGRect
-    let dismissKeyboard: () -> Void
-}
-
 struct WorkEditor<Work: TitledWork, Content: View>: View {
     let type: WorkType
     let label: String
@@ -42,14 +35,8 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
         _focusTitleOnAppear = State(initialValue: isNew)
     }
 
-    private var trimmed: Work {
-        var result = draft
-        result.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return result
-    }
-
     private func close() {
-        if trimmed == original && discardMessage == nil {
+        if draft.normalized == original && discardMessage == nil {
             dismiss()
         } else {
             resumeTitle = focused
@@ -89,8 +76,8 @@ struct WorkEditor<Work: TitledWork, Content: View>: View {
             }
             .scrollDismissesKeyboard(.immediately)
             EditorBar(title: isNew ? type.createTitle : type.editTitle,
-                      close: close, action: "保存", enabled: !trimmed.title.isEmpty) {
-                save(trimmed)
+                      close: close, action: "保存", enabled: draft.canSave) {
+                save(draft)
             }
         }
         .tint(.primary)

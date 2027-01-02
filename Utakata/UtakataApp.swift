@@ -8,12 +8,12 @@ struct UtakataApp: App {
 }
 
 private struct RootView: View {
-    @State private var sharing = Sharing.sample()
+    @State private var sharedWorks = SharedWorks.sample()
     @State private var works = PersonalWorks(poems: SamplePoems.personal)
 
     var body: some View {
         MainView()
             .environment(works)
-            .environment(sharing)
+            .environment(sharedWorks)
     }
 }

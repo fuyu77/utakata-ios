@@ -52,7 +52,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
         didSet { textView.locked = pending != nil }
     }
     private(set) var parts: [Poem.Part] = []
-    private(set) var isBlank = true
     private(set) var target = NSRange()
     private(set) var combineTarget = NSRange()
     private(set) var rubyText: String?
@@ -134,7 +133,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
                 storage.deleteCharacters(in: NSRange(index...index, in: text))
             }
         }
-        isBlank = storage.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         parts = parts(from: storage)
         textView.invalidateIntrinsicContentSize()
         textViewDidChangeSelection(view)

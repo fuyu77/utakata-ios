@@ -1,21 +1,13 @@
 import Foundation
 
-struct Prose: Identifiable, Equatable {
-    let id = UUID()
-    var title = ""
-    var text = ""
-
-    var excerpt: String {
-        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
-            .components(separatedBy: .newlines).first ?? ""
-    }
-
-    var label: String { title.isEmpty ? excerpt : title }
-}
-
 enum BookEntry: Identifiable, Equatable {
     case sequence(PoemSequence.ID)
     case prose(Prose)
+
+    fileprivate var proseID: Prose.ID? {
+        guard case .prose(let prose) = self else { return nil }
+        return prose.id
+    }
 
     var id: UUID {
         switch self {
@@ -36,7 +28,7 @@ struct Book: @MainActor TitledWork {
     }
 
     mutating func addSequence(_ id: PoemSequence.ID) {
-        guard !containsSequence(id) else { return }
+        guard !containsSequence(id), !containsProse(id) else { return }
         entries.append(.sequence(id))
     }
 
@@ -45,11 +37,13 @@ struct Book: @MainActor TitledWork {
     }
 
     func containsProse(_ id: Prose.ID) -> Bool {
-        entries.contains { $0.id == id }
+        entries.contains { $0.proseID == id }
     }
 
     mutating func saveProse(_ prose: Prose) {
-        if let index = entries.firstIndex(where: { $0.id == prose.id }) {
+        guard prose.canSave, !containsSequence(prose.id) else { return }
+        let prose = prose.normalized
+        if let index = entries.firstIndex(where: { $0.proseID == prose.id }) {
             entries[index] = .prose(prose)
         } else {
             entries.append(.prose(prose))
@@ -57,7 +51,7 @@ struct Book: @MainActor TitledWork {
     }
 
     mutating func deleteProse(_ id: Prose.ID) {
-        entries.removeAll { $0.id == id }
+        entries.removeAll { $0.proseID == id }
     }
 
     mutating func moveEntry(_ id: BookEntry.ID, by distance: Int) {

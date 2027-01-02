@@ -41,21 +41,25 @@ struct Poem: Identifiable {
         drafts = [Draft(body: body)]
     }
 
+    static func canSave(_ body: [Part]) -> Bool {
+        !body.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var current: Draft { drafts[currentIndex] }
     var body: [Part] {
         get { current.body }
-        set { drafts[currentIndex].body = newValue }
+        set { editDraft(current.id, body: newValue) }
     }
 
     var canAddDraft: Bool { drafts.count < 6 }
 
     mutating func addDraft(_ body: [Part]) {
-        guard canAddDraft else { return }
+        guard canAddDraft, Self.canSave(body) else { return }
         drafts.append(Draft(body: body))
     }
 
     mutating func editDraft(_ id: Draft.ID, body: [Part]) {
-        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return }
+        guard Self.canSave(body), let index = drafts.firstIndex(where: { $0.id == id }) else { return }
         drafts[index].body = body
     }
 

@@ -1,18 +1,17 @@
 import SwiftUI
 
-struct SharedWorkList<Content, Detail: View>: View {
-    typealias Work = PublishedWork<Content>
+struct SharedWorkList<Work: PublishedTitledWork, Detail: View>: View {
 
     let selection: Feed
     let type: WorkType
     let works: Publications<Work>
     @ViewBuilder let detail: (Work) -> Detail
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
     @State private var opened: Work?
 
     var body: some View {
         FeedPages(selection: selection) { tab in
-            let items = sharing.works(works, in: tab)
+            let items = sharedWorks.works(works, in: tab)
             if items.isEmpty {
                 Text("まだ\(type.rawValue)がありません").font(Typography.action).foregroundStyle(Ink.secondary)
             } else {
@@ -22,7 +21,7 @@ struct SharedWorkList<Content, Detail: View>: View {
                         HStack(spacing: 12) {
                             AuthorLabel(author: work.publication.author)
                             Spacer(minLength: 0)
-                            LikeCount(count: sharing.likeCount(for: work.publication, in: type))
+                            LikeCount(state: sharedWorks.likeState(for: work.publication, in: type))
                                 .fixedSize()
                         }
                         .foregroundStyle(Ink.secondary)

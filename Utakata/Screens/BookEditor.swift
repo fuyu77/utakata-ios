@@ -19,7 +19,7 @@ struct BookEditor: View {
     var body: some View {
         WorkEditor(type: .book, label: "タイトル", original: original,
                    empty: Book(title: ""), save: save) { $draft, scroll in
-            let candidates = works.newestSequencesFirst.filter { !draft.containsSequence($0.id) }
+            let candidates = works.availableSequences(for: draft)
             HStack(spacing: ControlLayout.barActionSpacing) {
                 Button("連作を選ぶ") {
                     scroll.dismissKeyboard()

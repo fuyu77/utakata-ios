@@ -24,7 +24,7 @@ struct BookDetail: View {
 
     var body: some View {
         if let book = works.book(id) {
-            let sections = BookSection.sections(for: book, in: works)
+            let sections = works.contents(of: book).map(BookSection.init)
             let contents: (() -> Void)? = book.entries.isEmpty ? nil : { navigation.openContents() }
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
@@ -44,8 +44,7 @@ struct BookDetail: View {
             .bookContents(title: book.title, sections: sections, navigation: navigation)
             .fullScreenCover(isPresented: $editing) {
                 BookEditor(original: book) { updated in
-                    works.updateBook(updated)
-                    editing = false
+                    if works.updateBook(updated) { editing = false }
                 }
             }
         }

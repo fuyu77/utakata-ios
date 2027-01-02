@@ -130,7 +130,7 @@ struct PoemEditor: View {
                 }
             }
             .buttonStyle(ActionStyle(.emphasized))
-            .disabled(pending == nil ? input.isBlank : change == nil)
+            .disabled(pending == nil ? !Poem.canSave(input.parts) : change == nil)
             .accessibilityLabel(pending.map { $0.kind.rawValue + "を確定" } ?? "短歌を保存")
         }
         .actionBar()

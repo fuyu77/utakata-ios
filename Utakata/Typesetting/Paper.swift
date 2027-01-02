@@ -37,19 +37,20 @@ struct Verse: Equatable {
         }.joined()
     }
 
-    var html: String {
+    func html(like: LikeState? = nil) -> String {
         let body = bodyHTML
         let footer: String
-        if let publication {
+        if let publication, let like {
             let author = publication.author
             footer = """
             <footer class="publication">
-              <button type="button" aria-pressed="false" aria-labelledby="like-\(publication.id) poem-\(publication.id)"
-                      id="like-\(publication.id)" data-id="\(publication.id)" data-count="\(publication.likes)">
+              <button type="button" aria-pressed="\(like.isLiked)" aria-label="いいね \(like.count)件"
+                      aria-labelledby="like-\(publication.id) poem-\(publication.id)"
+                      id="like-\(publication.id)" data-id="\(publication.id)">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
                   <path d="M8 14C6 12 1 9 1 5.5A3.8 3.8 0 0 1 8 3.5A3.8 3.8 0 0 1 15 5.5C15 9 10 12 8 14Z"/>
                 </svg>
-                <span>\(publication.likes)</span>
+                <span>\(like.count)</span>
               </button>
               \(showsAuthor ? author.avatarHTML : "")
             </footer>
@@ -89,7 +90,7 @@ struct Verse: Equatable {
 
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
-    var liked: Set<Int> = []
+    var likes: [Int: LikeState] = [:]
     var onLike: ((Int) -> Void)?
     let onReading: (Bool) -> Void
 
@@ -133,7 +134,7 @@ struct Paper: UIViewRepresentable {
         var pendingDetailHTML: String?
         var onOpenSequence: ((UUID) -> Void)?
         var previous: [Verse]?
-        var liked = Set<Int>()
+        var likes: [Int: LikeState] = [:]
         var onOpenItem: ((UUID) -> Void)?
         var loading: [Verse]?
         var onOpenPoem: ((Int) -> Void)?
@@ -275,7 +276,7 @@ struct Paper: UIViewRepresentable {
         func render(_ verses: [Verse], replacing old: [Verse], in web: WKWebView, scrollTo index: Int? = nil) {
             let changes = verses.enumerated().compactMap { index, verse -> [String: Any]? in
                 guard verse != old[index] else { return nil }
-                return ["index": index, "html": verse.html]
+                return ["index": index, "html": html(for: verse)]
             }
             web.callAsyncJavaScript("""
                 const articles = document.getElementsByTagName('article');
@@ -307,20 +308,29 @@ struct Paper: UIViewRepresentable {
                     window.scrollTo(window.scrollX + target.getBoundingClientRect().right - right, y);
                     break;
                 }
-                """, arguments: ["html": verses.map(\.html).joined(), "scale": web.scrollView.zoomScale],
+                """, arguments: ["html": verses.map(html(for:)).joined(), "scale": web.scrollView.zoomScale],
                 in: nil, in: .page)
         }
 
-        func updateLikes(in web: WKWebView) {
+        func html(for verse: Verse) -> String {
+            verse.html(like: verse.publication.flatMap { likes[$0.id] })
+        }
+
+        func updateLikes(in web: WKWebView, replacing previous: [Int: LikeState] = [:]) {
+            let states: [[String: Any]] = likes.compactMap { id, state in
+                guard previous[id] != state else { return nil }
+                return ["id": id, "pressed": state.isLiked, "count": state.count]
+            }
+            guard !states.isEmpty else { return }
             web.callAsyncJavaScript("""
-                for (const button of document.querySelectorAll('.publication button[data-id]')) {
-                    const pressed = liked.includes(Number(button.dataset.id));
-                    const count = Number(button.dataset.count) + Number(pressed);
+                for (const {id, pressed, count} of states) {
+                    const button = document.getElementById('like-' + id);
+                    if (!button) continue;
                     button.setAttribute('aria-pressed', String(pressed));
                     button.setAttribute('aria-label', 'いいね ' + count + '件');
                     button.querySelector('span').textContent = count;
                 }
-                """, arguments: ["liked": Array(liked)], in: nil, in: .page)
+                """, arguments: ["states": states], in: nil, in: .page)
         }
     }
 
@@ -353,12 +363,12 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onOpenItem = onOpenItem
         context.coordinator.onReading = onReading
         context.coordinator.onLike = onLike
-        let likesChanged = context.coordinator.liked != liked
-        context.coordinator.liked = liked
+        let previousLikes = context.coordinator.likes
+        context.coordinator.likes = likes
         context.coordinator.title = title
         context.coordinator.onOpenSequence = onOpenSequence
         if let title {
-            let html = title.html + (bookHTML ?? verses.map(\.html).joined())
+            let html = title.html + (bookHTML ?? verses.map(context.coordinator.html(for:)).joined())
             let previous = context.coordinator.detailHTML
             context.coordinator.detailHTML = html
             if let previous {
@@ -372,7 +382,9 @@ struct Paper: UIViewRepresentable {
             }
         } else if context.coordinator.previous == verses {
             if cursorChanged && context.coordinator.loading == nil { context.coordinator.revealCursor(in: web) }
-            if likesChanged { context.coordinator.updateLikes(in: web) }
+            if previousLikes != likes, context.coordinator.loading == nil {
+                context.coordinator.updateLikes(in: web, replacing: previousLikes)
+            }
             return
         }
         let old = context.coordinator.previous
@@ -380,7 +392,6 @@ struct Paper: UIViewRepresentable {
         if let old, old.contains(where: { $0.publication != nil }) {
             if context.coordinator.loading == nil {
                 context.coordinator.replaceFeed(verses, in: web)
-                context.coordinator.updateLikes(in: web)
             }
             return
         }
@@ -398,7 +409,6 @@ struct Paper: UIViewRepresentable {
                 }
                 context.coordinator.render(verses, replacing: old, in: web, scrollTo: scrollTo)
                 context.coordinator.revealCursor(in: web)
-                if verses.contains(where: { $0.publication != nil }) { context.coordinator.updateLikes(in: web) }
             }
             return
         }
@@ -410,7 +420,7 @@ struct Paper: UIViewRepresentable {
                 last.insertAdjacentHTML('afterend', html);
                 fitCombined(last.nextElementSibling);
                 last.nextElementSibling.scrollIntoView({block: 'start', inline: 'nearest'});
-                """, arguments: ["html": added.html], in: nil, in: .page)
+                """, arguments: ["html": added.html()], in: nil, in: .page)
             return
         }
         // 削除時も同じ紙面を保ち、端の一首を消した場合は隣の歌を表示する。
@@ -430,7 +440,7 @@ struct Paper: UIViewRepresentable {
             return
         }
         context.coordinator.loading = verses
-        let content = context.coordinator.detailHTML ?? verses.map(\.html).joined()
+        let content = context.coordinator.detailHTML ?? verses.map(context.coordinator.html(for:)).joined()
         let mode = single ? "single" : previewCursor != nil ? "preview" : ""
         web.loadHTMLString("""
         <!doctype html>

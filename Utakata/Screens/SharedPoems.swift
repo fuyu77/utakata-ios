@@ -3,13 +3,13 @@ import SwiftUI
 struct SharedPoems: View {
     let selection: Feed
     let onReading: (Bool) -> Void
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
     @State private var opened: PublishedPoem?
     @State private var author: User?
 
     var body: some View {
         FeedPages(selection: selection) { tab in
-            let poems = sharing.works(sharing.poems, in: tab)
+            let poems = sharedWorks.works(sharedWorks.poems, in: tab)
             if poems.isEmpty {
                 Text("まだ短歌がありません").font(Typography.action).foregroundStyle(Ink.secondary)
             } else {

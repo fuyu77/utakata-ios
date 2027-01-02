@@ -1,20 +1,20 @@
 import SwiftUI
 
 struct LikeCount: View {
-    let count: Int
-    var selected: Bool?
+    let state: LikeState
+    var showsSelection = false
 
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: selected == false ? "heart" : "heart.fill")
+            Image(systemName: showsSelection && !state.isLiked ? "heart" : "heart.fill")
                 .frame(width: 17)
-                .opacity(selected == nil ? 0.72 : 1)
+                .opacity(showsSelection ? 1 : 0.72)
             // いいね後の桁数を確保し、ハートとバー中央の表示幅を保つ。
             ZStack(alignment: .leading) {
-                if let selected {
-                    Text(verbatim: String(selected ? count : count + 1)).hidden()
+                if showsSelection {
+                    Text(verbatim: String(state.countWhenLiked)).hidden()
                 }
-                Text(verbatim: String(count))
+                Text(verbatim: String(state.count))
             }
             .monospacedDigit()
         }
@@ -23,6 +23,6 @@ struct LikeCount: View {
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("いいね")
-        .accessibilityValue("\(count)件")
+        .accessibilityValue("\(state.count)件")
     }
 }

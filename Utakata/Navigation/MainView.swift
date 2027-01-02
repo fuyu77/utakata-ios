@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainView: View {
-    @Environment(Sharing.self) private var sharing
+    @Environment(SharedWorks.self) private var sharedWorks
     @Environment(PersonalWorks.self) private var works
     @State private var screen = Screen.shared(.poem)
     @State private var selections: [WorkType: Feed] = [:]
@@ -47,12 +47,12 @@ struct MainView: View {
             }
             .visible(screen == .shared(.poem))
 
-            SharedWorkList(selection: selectedFeed(.sequence), type: .sequence, works: sharing.sequences) { work in
-                SharedSequenceDetail(work: work, showsAuthor: true)
+            SharedWorkList(selection: selectedFeed(.sequence), type: .sequence, works: sharedWorks.sequences) { work in
+                SharedSequenceDetail(sequence: work, showsAuthor: true)
             }
             .visible(screen == .shared(.sequence))
 
-            SharedWorkList(selection: selectedFeed(.book), type: .book, works: sharing.books) { work in
+            SharedWorkList(selection: selectedFeed(.book), type: .book, works: sharedWorks.books) { work in
                 SharedBookDetail(book: work, showsAuthor: true)
             }
             .visible(screen == .shared(.book))
@@ -62,12 +62,12 @@ struct MainView: View {
             }
             .visible(screen == .personal(.poem))
 
-            WorkList(works: works.newestSequencesFirst, createLabel: "連作を作る",
-                     create: { creating = .sequence }, open: { history.open(.sequence($0)) })
+            PersonalWorkList(works: works.sequencesNewestFirst, createLabel: "連作を作る",
+                             create: { creating = .sequence }, open: { history.open(.sequence($0)) })
                 .visible(screen == .personal(.sequence))
 
-            WorkList(works: works.newestBooksFirst, createLabel: "歌集を作る",
-                     create: { creating = .book }, open: { history.open(.book($0)) })
+            PersonalWorkList(works: works.booksNewestFirst, createLabel: "歌集を作る",
+                             create: { creating = .book }, open: { history.open(.book($0)) })
                 .visible(screen == .personal(.book))
         }
         .overlay(alignment: .bottom) {
@@ -91,12 +91,14 @@ struct MainView: View {
             switch creating {
             case .sequence:
                 SequenceEditor { draft in
-                    history.open(.sequence(works.createSequence(draft)))
+                    guard let id = works.createSequence(draft) else { return }
+                    history.open(.sequence(id))
                     creating = nil
                 }
             case .book:
                 BookEditor { draft in
-                    history.open(.book(works.createBook(draft)))
+                    guard let id = works.createBook(draft) else { return }
+                    history.open(.book(id))
                     creating = nil
                 }
             case nil:

@@ -2,13 +2,13 @@ import Foundation
 
 private extension Publications {
     init(sample works: [Work]) {
-        self.init(works: works, featuredIDs: works.map { $0.publication.id })
+        self.init(works: works, featuredIDs: works.map(\.id))
     }
 }
 
-extension Sharing {
-    static func sample() -> Sharing {
-        Sharing(poems: .init(sample: SamplePoems.featured), sequences: .init(sample: SampleSequences.featured),
+extension SharedWorks {
+    static func sample() -> SharedWorks {
+        SharedWorks(poems: .init(sample: SamplePoems.featured), sequences: .init(sample: SampleSequences.featured),
                 books: .init(sample: SampleBooks.featured), viewerID: User.tamaki.id,
                 following: [User.mio.id, User.nagi.id, User.ritsu.id])
     }
@@ -34,7 +34,7 @@ extension User {
 
 extension Publication {
     init(id: Int, author: User, likes: Int, daysAgo: Int) {
-        self.init(id: id, author: author, likes: likes,
+        self.init(id: id, author: author, likesByOthers: likes,
                   publishedAt: .now.addingTimeInterval(-Double(daysAgo) * 86400))
     }
 }

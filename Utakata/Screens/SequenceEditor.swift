@@ -13,7 +13,7 @@ struct SequenceEditor: View {
                    empty: PoemSequence(title: ""),
                    discardMessage: createdPoem ? "作成した短歌は削除されません。" : nil,
                    save: save) { $draft, scroll in
-            let candidates = works.newestPoemsFirst.filter { !draft.containsPoem($0.id) }
+            let candidates = works.availablePoems(for: draft)
             HStack(spacing: ControlLayout.barActionSpacing) {
                 Button("短歌を選ぶ") {
                     scroll.dismissKeyboard()
@@ -30,7 +30,7 @@ struct SequenceEditor: View {
             SequencePoems(poems: works.poems(in: draft), draft: $draft, scroll: scroll)
             .fullScreenCover(isPresented: $composing) {
                 PoemEditor { body in
-                    let id = works.createPoem(body)
+                    guard let id = works.createPoem(body) else { return }
                     draft.addPoem(id)
                     createdPoem = true
                 }
