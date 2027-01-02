@@ -224,5 +224,6 @@ private struct AuthorWorks<Content, Detail: View>: View {
 
 #Preview("公開作品がないとき") {
     Profile(user: .mio)
-        .environment(Sharing(poems: [], sequences: [], books: [], viewerID: User.tamaki.id, following: []))
+        .environment(Sharing(poems: .init(works: []), sequences: .init(works: []),
+                             books: .init(works: []), viewerID: User.tamaki.id, following: []))
 }

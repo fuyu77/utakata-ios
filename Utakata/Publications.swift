@@ -52,9 +52,10 @@ struct Publications<Work: Published> {
 
     let recent: [Work]
 
-    init(featured: [Work]) {
-        self.featured = featured
-        recent = featured.sorted { $0.publication.publishedAt > $1.publication.publishedAt }
+    init(works: [Work], featuredIDs: [Int] = []) {
+        recent = works.sorted { $0.publication.publishedAt > $1.publication.publishedAt }
+        let byID = Dictionary(uniqueKeysWithValues: works.map { ($0.publication.id, $0) })
+        featured = featuredIDs.compactMap { byID[$0] }
     }
 
     func by(_ author: User) -> [Work] {
@@ -75,11 +76,11 @@ struct Publications<Work: Published> {
         set { likes[type] = newValue }
     }
 
-    init(poems: [PublishedPoem], sequences: [PublishedWork<SequenceText>],
-         books: [PublishedWork<[PublishedEntry]>], viewerID: User.ID, following: Set<User.ID>) {
-        self.poems = Publications(featured: poems)
-        self.sequences = Publications(featured: sequences)
-        self.books = Publications(featured: books)
+    init(poems: Publications<PublishedPoem>, sequences: Publications<PublishedWork<SequenceText>>,
+         books: Publications<PublishedWork<[PublishedEntry]>>, viewerID: User.ID, following: Set<User.ID>) {
+        self.poems = poems
+        self.sequences = sequences
+        self.books = books
         self.viewerID = viewerID
         self.following = following
     }

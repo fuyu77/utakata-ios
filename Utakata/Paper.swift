@@ -253,8 +253,11 @@ struct Paper: UIViewRepresentable {
                 replaceDetail(pendingDetailHTML, in: webView)
                 self.pendingDetailHTML = nil
             } else if let loading, let previous, loading != previous {
-                if onOpenAuthor != nil { replaceFeed(previous, in: webView) }
-                else { render(previous, replacing: loading, in: webView) }
+                if loading.contains(where: { $0.publication != nil }) {
+                    replaceFeed(previous, in: webView)
+                } else {
+                    render(previous, replacing: loading, in: webView)
+                }
             }
             loading = nil
             revealCursor(in: webView)
@@ -375,7 +378,7 @@ struct Paper: UIViewRepresentable {
         }
         let old = context.coordinator.previous
         context.coordinator.previous = verses
-        if old != nil, onOpenAuthor != nil {
+        if let old, old.contains(where: { $0.publication != nil }) {
             if context.coordinator.loading == nil {
                 context.coordinator.replaceFeed(verses, in: web)
                 context.coordinator.updateLikes(in: web)
