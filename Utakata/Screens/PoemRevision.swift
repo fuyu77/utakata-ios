@@ -1,0 +1,95 @@
+import SwiftUI
+
+struct PoemRevision: View {
+    @State var poem: Poem
+    let save: (Poem) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected: Poem.Draft?
+    @State private var showingMenu = false
+    @State private var confirmingDeletion = false
+    @State private var editor: Editor?
+
+    private enum Editor: Identifiable {
+        case add
+        case edit(Poem.Draft)
+
+        var id: Poem.Draft.ID? {
+            switch self {
+            case .add: nil
+            case .edit(let draft): draft.id
+            }
+        }
+    }
+
+    private var verses: [Verse] {
+        poem.drafts.map {
+            Verse(parts: $0.body, itemID: $0.id, isCurrent: $0.id == poem.current.id)
+        }
+    }
+
+    private var selectedDraftText: String {
+        selected?.body.map(\.text).joined() ?? ""
+    }
+
+    var body: some View {
+        Paper(verses: verses, onReading: { _ in }, onOpenItem: { id in
+            selected = poem.drafts.first { $0.id == id }
+            showingMenu = selected != nil
+        })
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 0) {
+                Button { dismiss() } label: { BarIcon.close }
+                    .accessibilityLabel("閉じる")
+                Spacer()
+                Button("案を追加") { editor = .add }
+                    .buttonStyle(ActionStyle(.emphasized))
+                    .disabled(!poem.canAddDraft)
+            }
+            .actionBar(title: "推敲")
+        }
+        .accessibilityAction(.escape) { dismiss() }
+        .actionModal(selectedDraftText, isPresented: showingMenu, cancel: { showingMenu = false }) {
+            if let selected {
+                VStack(spacing: 0) {
+                    Button("編集する") {
+                        showingMenu = false
+                        editor = .edit(selected)
+                    }
+                    Divider()
+                    Button("この案を採用する") {
+                        showingMenu = false
+                        poem.useDraft(selected.id)
+                        save(poem)
+                    }
+                    .disabled(selected.id == poem.current.id)
+                    Divider()
+                    Button("削除する", role: .destructive) {
+                        showingMenu = false
+                        confirmingDeletion = true
+                    }
+                    .disabled(selected.id == poem.current.id)
+                }
+            }
+        }
+        .confirmationModal(selectedDraftText, isPresented: $confirmingDeletion,
+                           confirm: "削除する", role: .destructive) {
+            guard let selected else { return }
+            poem.deleteDraft(selected.id)
+            save(poem)
+        }
+        .fullScreenCover(item: $editor) { editor in
+            switch editor {
+            case .add:
+                PoemEditor(parts: poem.body) { body in
+                    poem.addDraft(body)
+                    save(poem)
+                }
+            case .edit(let draft):
+                PoemEditor(parts: draft.body) { body in
+                    poem.editDraft(draft.id, body: body)
+                    save(poem)
+                }
+            }
+        }
+    }
+}
