@@ -510,7 +510,7 @@ struct Paper: UIViewRepresentable {
           -webkit-user-select:none; user-select:none;
           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
           width:46px; height:\(ControlLayout.target)px; padding:0; border:0; background:none;
-          font:12px/1 -apple-system,sans-serif; color:#666b70; touch-action:manipulation;
+          font:12px/1 -apple-system,sans-serif; color:light-dark(#666b70, #b3b3b3); touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
         [data-poem]:active, h1 button:active,

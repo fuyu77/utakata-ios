@@ -8,7 +8,7 @@ struct GlassCapsule: View {
 
     var body: some View {
         let action = role == .action
-        let edge = action && colorScheme == .dark
+        let edge = colorScheme == .dark
             ? Color(red: 0.68, green: 0.88, blue: 0.89)
             : Color(red: 0.09, green: 0.23, blue: 0.25)
         let rim = [0.46, 0.31, 0.21, 0.255, 0.35].map { edge.opacity($0 * (action ? 1.5 : 1)) }
