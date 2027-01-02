@@ -53,12 +53,12 @@ struct MainView: View {
             .visible(screen == .shared(.poem))
 
             SharedWorkList(selection: selectedFeed(.sequence), type: .sequence, works: sharing.sequences) { work in
-                SharedSequenceDetail(work: work)
+                SharedSequenceDetail(work: work, showsAuthor: true)
             }
             .visible(screen == .shared(.sequence))
 
             SharedWorkList(selection: selectedFeed(.collection), type: .collection, works: sharing.books) { work in
-                SharedBookDetail(book: work)
+                SharedBookDetail(book: work, showsAuthor: true)
             }
             .visible(screen == .shared(.collection))
 
@@ -146,7 +146,7 @@ private struct SharedPoems: View {
             }
         }
         .fullScreenCover(item: $opened) { poem in
-            SharedPoemDetail(poem: poem, fromProfile: false)
+            SharedPoemDetail(poem: poem, showsAuthor: true)
         }
         .fullScreenCover(item: $author) { Profile(user: $0) }
     }

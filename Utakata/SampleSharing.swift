@@ -1,9 +1,15 @@
 import Foundation
 
+private extension Publications {
+    init(sample works: [Work]) {
+        self.init(works: works, featuredIDs: works.map { $0.publication.id })
+    }
+}
+
 extension Sharing {
     static func sample() -> Sharing {
-        Sharing(poems: SamplePoems.featured, sequences: SampleSequences.featured,
-                books: SampleBooks.featured, viewerID: User.tamaki.id,
+        Sharing(poems: .init(sample: SamplePoems.featured), sequences: .init(sample: SampleSequences.featured),
+                books: .init(sample: SampleBooks.featured), viewerID: User.tamaki.id,
                 following: [User.mio.id, User.nagi.id, User.ritsu.id])
     }
 }
