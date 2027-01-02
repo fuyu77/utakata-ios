@@ -7,6 +7,7 @@ struct BarTabs<Tab: Hashable>: View {
     let select: (Tab) -> Void
     @State private var labelWidths: [Tab: CGFloat] = [:]
     @State private var tabWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private func labelOffset(for tab: Tab) -> CGFloat {
@@ -27,6 +28,35 @@ struct BarTabs<Tab: Hashable>: View {
     }
 
     var body: some View {
+        // 拡大時はラベルを省略せず、選択中の項目から全候補を開く。
+        if typeSize >= .xxxLarge {
+            Menu {
+                Picker("表示する作品", selection: Binding(get: { selection }, set: select)) {
+                    ForEach(tabs, id: \.self) { tab in
+                        Text(label(tab)).tag(tab)
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(label(selection))
+                        .font(Typography.tab)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Image(systemName: "chevron.down")
+                        .font(.caption)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: ControlLayout.target)
+                .contentShape(Rectangle())
+            }
+            .foregroundStyle(Ink.primary)
+            .accessibilityHint("表示する作品を切り替えます")
+        } else {
+            tabsRow
+        }
+    }
+
+    private var tabsRow: some View {
         let slide = Animation.timingCurve(0.35, 0, 0.28, 1, duration: 0.22)
         return HStack(spacing: 0) {
             ForEach(tabs, id: \.self) { tab in
@@ -36,9 +66,9 @@ struct BarTabs<Tab: Hashable>: View {
                 } label: {
                     Text(label(tab))
                         .font(Typography.tab)
-                        .tracking(1.2)
+                        .tracking(typeSize > .large ? 0 : 1.2)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(selected ? Ink.primary : Ink.secondary)
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                             labelWidths[tab] = width

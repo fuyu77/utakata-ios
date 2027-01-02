@@ -11,9 +11,9 @@ enum Typography {
     }
     static let question = Font.custom(mincho, size: 18)
     static let action = Font.custom(mincho, size: 16)
-    static let secondaryAction = Font.custom(mincho, size: 15)
+    static let secondaryAction = Font.custom("HiraMinProN-W6", size: 15)
     static let actionSpacing: CGFloat = 1
-    static let tab = Font.custom(mincho, size: 15)
+    static let tab = Font.custom("HiraMinProN-W6", size: 15)
     static let note = Font.custom(mincho, size: 14)
 }
 
