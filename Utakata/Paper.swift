@@ -446,11 +446,11 @@ struct Paper: UIViewRepresentable {
         <html lang="ja" dir="rtl">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
-        :root { color-scheme:light dark; font:-apple-system-body; -webkit-text-size-adjust:100% }
+        :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
           justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(ControlLayout.barHeight)px) 45px;
-          font:calc(1rem * \(Typography.textSize) / 17) "Hiragino Mincho ProN",serif; color:#191919;
+          font:\(Typography.textSize)px "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         body:has(h1) { justify-content:flex-start }
@@ -472,26 +472,26 @@ struct Paper: UIViewRepresentable {
         header h1 { --signature:calc(var(--author-name-height) + var(--gap)); margin:0 }
         header .author-name {
           direction:ltr; writing-mode:vertical-rl; white-space:pre;
-          font-size:1rem; letter-spacing:.1em; line-height:1.7;
+          font-size:17px; letter-spacing:.1em; line-height:1.7;
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
-        button:focus-visible, [role=button]:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+        button:focus-visible, [role=button]:focus-visible { outline:1px solid currentColor }
         body > h1.book { margin-right:24px }
         header:has(.book) { margin:16px 30px 0 0; --gap:56px }
         header .book + .author-name { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
-        section h1 { line-height:max(63px, 2em) }
+        section h1 { line-height:63px }
         .prose {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
           overflow-wrap:anywhere; height:calc(100svh - 92px - \(ControlLayout.barHeight)px);
-          margin-top:20px; font-size:1rem; line-height:2; letter-spacing:.035em;
+          margin-top:20px; font-size:17px; line-height:2; letter-spacing:.035em;
         }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 max(63px, 2em); min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
+          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
         }
         article > div {
-          writing-mode:vertical-rl; white-space:pre; line-height:max(63px, 2em);
+          writing-mode:vertical-rl; white-space:pre; line-height:63px;
           font-kerning:none; font-variant-east-asian:full-width;
         }
         article[data-item] { -webkit-tap-highlight-color:transparent }
@@ -518,13 +518,13 @@ struct Paper: UIViewRepresentable {
           -webkit-user-select:none; user-select:none;
           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
           width:46px; height:\(ControlLayout.target)px; padding:0; border:0; background:none;
-          font:clamp(12px, .71rem, 17px)/1 -apple-system,sans-serif; color:light-dark(#666b70, #b3b3b3); touch-action:manipulation;
+          font:12px/1 -apple-system,sans-serif; color:light-dark(#666b70, #b3b3b3); touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
         [data-poem]:active, h1 button:active,
         article[data-item]:has(> div:active, > footer:active),
         .publication button:active { opacity:\(ControlLayout.pressedOpacity) }
-        button[aria-pressed="true"] { color:light-dark(#b03755, #ff95aa) }
+        button[aria-pressed="true"] { color:#d45972 }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(mode)">

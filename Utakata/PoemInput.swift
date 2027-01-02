@@ -71,7 +71,6 @@ final class PoemInput: NSObject, UITextViewDelegate {
     init(parts: [Poem.Part]) {
         super.init()
         view.backgroundColor = .clear
-        view.adjustsFontForContentSizeCategory = true
         view.returnKeyType = .done
         view.keyboardDismissMode = .interactive
         view.accessibilityLabel = "短歌の本文"

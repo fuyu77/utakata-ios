@@ -26,7 +26,7 @@
 
 ## ナビゲーション
 
-メニューは項目自体が主役となるよう文字を大きめにし、字数に応じて字間を調整する（[MainMenu](Utakata/MainMenu.swift)）。タブは限られた幅で選択肢を見渡せるよう文字を小さめにし（[BarTabs](Utakata/BarTabs.swift)）、選択中の位置を細い輪郭で示す（[GlassCapsule](Utakata/GlassCapsule.swift)）。文字を大きくしてタブ名が収まらなくなる場合は、現在の選択を表示し、メニューで候補を全文読めるようにする。
+メニューは項目自体が主役となるよう文字を大きめにし、字数に応じて字間を調整する（[MainMenu](Utakata/MainMenu.swift)）。タブは限られた幅で選択肢を見渡せるよう文字を小さめにし（[BarTabs](Utakata/BarTabs.swift)）、選択中の位置を細い輪郭で示す（[GlassCapsule](Utakata/GlassCapsule.swift)）。
 
 操作バーは紙面の余白や奥行きを残す一枚のガラスとする（`barSurface()`）。画面を行き来しても同じ位置で操作できるよう、バーの高さ、左右の余白、同じ操作グループ内のボタン間隔を揃える（`ControlLayout`）。
 

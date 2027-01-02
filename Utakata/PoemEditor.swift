@@ -107,7 +107,7 @@ struct PoemEditor: View {
     private var controls: some View {
         HStack(spacing: 0) {
             Button(action: close) { BarIcon.close }
-                .keyboardShortcut(.cancelAction)
+                .keyboardShortcut(confirmingDiscard ? nil : .cancelAction)
                 .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
             Spacer(minLength: 4)
             if let pending {

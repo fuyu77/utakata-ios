@@ -12,7 +12,6 @@ extension View {
         }
         return actionModal(title, reading: reading, message: message, isPresented: isPresented.wrappedValue, cancel: cancel) {
             let cancelButton = Button("キャンセル", role: .cancel, action: cancel)
-                .keyboardShortcut(.cancelAction)
             let confirmButton = Button(confirm, role: role) {
                 isPresented.wrappedValue = false
                 action()
@@ -65,20 +64,18 @@ extension View {
         .accessibilityAction(.escape, cancel)
 
         return self
-            .disabled(isPresented)
+            .allowsHitTesting(!isPresented)
             .accessibilityHidden(isPresented)
             .overlay {
                 if isPresented {
                     ZStack {
-                        Color.black.opacity(0.16)
+                        Button(action: cancel) { Color.clear.contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .background(Color.black.opacity(0.16))
                             .ignoresSafeArea()
-                            .onTapGesture(perform: cancel)
+                            .keyboardShortcut(.escape, modifiers: [])
                             .accessibilityHidden(true)
-                        ViewThatFits(in: .vertical) {
-                            modal.fixedSize(horizontal: false, vertical: true)
-                            ScrollView { modal }
-                        }
-                        .padding(.horizontal, 20)
+                        modal.padding(.horizontal, 20)
                     }
                     .ignoresSafeArea(.keyboard)
                 }

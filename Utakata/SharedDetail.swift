@@ -40,7 +40,7 @@ private struct LikeButton: View {
             else { sharing[likes: type].insert(publication.id) }
         } label: {
             LikeCount(count: count, selected: selected)
-                .foregroundStyle(selected ? Ink.liked : Ink.primary)
+                .foregroundStyle(selected ? Color(red: 0.83, green: 0.35, blue: 0.45) : Ink.primary)
                 .padding(.horizontal, 8)
         }
         .accessibilityLabel("この\(type.rawValue)にいいね")
