@@ -33,7 +33,7 @@ struct MainView: View {
             .init(label: "短歌を作る") { composing = true }
         case .personal(.sequence):
             .init(label: "連作を作る") { creating = .sequence }
-        case .personal(.collection):
+        case .personal(.book):
             .init(label: "歌集を作る") { creating = .book }
         default:
             nil
@@ -52,10 +52,10 @@ struct MainView: View {
             }
             .visible(screen == .shared(.sequence))
 
-            SharedWorkList(selection: selectedFeed(.collection), type: .collection, works: sharing.books) { work in
+            SharedWorkList(selection: selectedFeed(.book), type: .book, works: sharing.books) { work in
                 SharedBookDetail(book: work, showsAuthor: true)
             }
-            .visible(screen == .shared(.collection))
+            .visible(screen == .shared(.book))
 
             PersonalPoems(composing: $composing) { reading in
                 if screen == .personal(.poem) { minimized = reading }
@@ -68,7 +68,7 @@ struct MainView: View {
 
             WorkList(works: works.books, createLabel: "歌集を作る",
                      create: { creating = .book }, open: { history.open(.book($0)) })
-                .visible(screen == .personal(.collection))
+                .visible(screen == .personal(.book))
         }
         .overlay(alignment: .bottom) {
             MainBar(

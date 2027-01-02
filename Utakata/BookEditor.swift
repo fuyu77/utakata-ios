@@ -10,7 +10,7 @@ struct BookEditor: View {
     @State private var deleteProse: (() -> Void)?
 
     var body: some View {
-        WorkEditor(type: .collection, label: "タイトル", original: original,
+        WorkEditor(type: .book, label: "タイトル", original: original,
                    empty: Book(title: ""), save: save) { $draft, scroll in
             let candidates = works.newestSequencesFirst.filter { !draft.entries.contains(.sequence($0.id)) }
             HStack(spacing: ControlLayout.barActionSpacing) {

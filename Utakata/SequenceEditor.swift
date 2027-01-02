@@ -30,7 +30,7 @@ struct SequenceEditor: View {
             SequencePoems(poems: works.poems(in: draft), ids: $draft.poemIDs, scroll: scroll)
             .fullScreenCover(isPresented: $composing) {
                 PoemEditor { body in
-                    draft.poemIDs.append(works.create(body))
+                    draft.poemIDs.append(works.createPoem(body))
                     createdPoem = true
                 }
             }

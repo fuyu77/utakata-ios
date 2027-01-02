@@ -24,8 +24,8 @@ struct Profile: View {
                         WorkListLink(type: .sequence, count: sequences.count) {
                             AuthorWorks(type: .sequence, works: sequences) { SharedSequenceDetail(work: $0, showsAuthor: false) }
                         }
-                        WorkListLink(type: .collection, count: books.count) {
-                            AuthorWorks(type: .collection, works: books) { SharedBookDetail(book: $0, showsAuthor: false) }
+                        WorkListLink(type: .book, count: books.count) {
+                            AuthorWorks(type: .book, works: books) { SharedBookDetail(book: $0, showsAuthor: false) }
                         }
                     }
                 }

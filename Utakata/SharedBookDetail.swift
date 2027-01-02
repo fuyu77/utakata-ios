@@ -19,7 +19,7 @@ struct SharedBookDetail: View {
 
     var body: some View {
         let sections = book.content.map(\.section)
-        SharedDetail(type: .collection, publication: book.publication, showsAuthor: showsAuthor,
+        SharedDetail(type: .book, publication: book.publication, showsAuthor: showsAuthor,
                      contents: navigation.openContents) { reading in
             Paper(verses: [], liked: .constant([]), onReading: reading,
                   title: .init(text: book.title, isBook: true, authorName: book.publication.author.name),
