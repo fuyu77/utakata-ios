@@ -53,10 +53,7 @@ struct MainView: View {
             .visible(screen == .shared(.poem))
 
             SharedWorkList(selection: selectedFeed(.sequence), type: .sequence, works: sharing.sequences) { work in
-                SharedDetail(type: .sequence, publication: work.publication) { reading in
-                    Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
-                          onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
-                }
+                SharedSequenceDetail(work: work)
             }
             .visible(screen == .shared(.sequence))
 

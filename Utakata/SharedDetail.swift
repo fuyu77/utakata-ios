@@ -56,11 +56,13 @@ struct SharedDetail<Content: View>: View {
             CollapsibleBar(compact: $minimized) {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
+                if let contents {
+                    Button("目次", action: contents)
+                        .buttonStyle(ActionStyle(.secondary))
+                }
             } center: {
                 if showsAuthor {
                     AuthorButton(author: publication.author) { showingProfile = true }
-                } else if let contents {
-                    Button("目次", action: contents).buttonStyle(ActionStyle(.secondary))
                 } else {
                     BarTitle(title: type.rawValue)
                 }
@@ -107,6 +109,17 @@ struct SharedPoemDetail: View {
     var body: some View {
         SharedDetail(type: .poem, publication: poem.publication, showsAuthor: !fromProfile) { reading in
             Paper(verses: [Verse(parts: poem.parts)], liked: .constant([]), onReading: reading, single: true)
+        }
+    }
+}
+
+struct SharedSequenceDetail: View {
+    let work: PublishedWork<SequenceText>
+
+    var body: some View {
+        SharedDetail(type: .sequence, publication: work.publication) { reading in
+            Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
+                  onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
         }
     }
 }
