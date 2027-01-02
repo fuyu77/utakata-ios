@@ -70,3 +70,9 @@ struct Poem: Identifiable {
         if index < currentIndex { currentIndex -= 1 }
     }
 }
+
+extension Array where Element == Poem.Part {
+    var reading: String {
+        map { $0.rubyText ?? $0.text }.joined()
+    }
+}

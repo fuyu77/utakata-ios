@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     func confirmationModal(
-        _ title: String, message: String? = nil, isPresented: Binding<Bool>,
+        _ title: String, reading: String? = nil, message: String? = nil, isPresented: Binding<Bool>,
         confirm: String, role: ButtonRole, action: @escaping () -> Void,
         onCancel: @escaping () -> Void = {}
     ) -> some View {
@@ -10,8 +10,9 @@ extension View {
             isPresented.wrappedValue = false
             onCancel()
         }
-        return actionModal(title, message: message, isPresented: isPresented.wrappedValue, cancel: cancel) {
+        return actionModal(title, reading: reading, message: message, isPresented: isPresented.wrappedValue, cancel: cancel) {
             let cancelButton = Button("キャンセル", role: .cancel, action: cancel)
+                .keyboardShortcut(.cancelAction)
             let confirmButton = Button(confirm, role: role) {
                 isPresented.wrappedValue = false
                 action()
@@ -33,7 +34,7 @@ extension View {
     }
 
     func actionModal(
-        _ title: String, message: String? = nil, isPresented: Bool,
+        _ title: String, reading: String? = nil, message: String? = nil, isPresented: Bool,
         cancel: @escaping () -> Void, @ViewBuilder actions: () -> some View
     ) -> some View {
         let modal = VStack(spacing: 0) {
@@ -42,6 +43,7 @@ extension View {
                     .font(Typography.question)
                     .tracking(0.6)
                     .foregroundStyle(Ink.primary)
+                    .accessibilityLabel(Text(reading ?? title))
                     .accessibilityAddTraits(.isHeader)
                 if let message {
                     Text(message)
@@ -63,7 +65,7 @@ extension View {
         .accessibilityAction(.escape, cancel)
 
         return self
-            .allowsHitTesting(!isPresented)
+            .disabled(isPresented)
             .accessibilityHidden(isPresented)
             .overlay {
                 if isPresented {
@@ -72,7 +74,11 @@ extension View {
                             .ignoresSafeArea()
                             .onTapGesture(perform: cancel)
                             .accessibilityHidden(true)
-                        modal.padding(.horizontal, 20)
+                        ViewThatFits(in: .vertical) {
+                            modal.fixedSize(horizontal: false, vertical: true)
+                            ScrollView { modal }
+                        }
+                        .padding(.horizontal, 20)
                     }
                     .ignoresSafeArea(.keyboard)
                 }

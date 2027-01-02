@@ -31,6 +31,7 @@ struct HorizontalPoem: UIViewRepresentable {
 
     func updateUIView(_ label: UILabel, context: Context) {
         label.attributedText = text
+        label.accessibilityLabel = parts.reading
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {

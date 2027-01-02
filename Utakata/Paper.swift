@@ -4,7 +4,7 @@ import WebKit
 private extension User {
     var avatarHTML: String {
         let data = UIImage(resource: avatar).pngData()?.base64EncodedString() ?? ""
-        let alt = escapeHTML(name).replacingOccurrences(of: "\"", with: "&quot;")
+        let alt = escapeAttribute(name)
         return """
         <button data-author="\(id)" aria-label="\(alt)のプロフィール"><img class="author-avatar" src="data:image/png;base64,\(data)" width="22" height="22" alt=""></button>
         """
@@ -15,6 +15,10 @@ func escapeHTML(_ value: String) -> String {
     value.replacingOccurrences(of: "&", with: "&amp;")
         .replacingOccurrences(of: "<", with: "&lt;")
         .replacingOccurrences(of: ">", with: "&gt;")
+}
+
+private func escapeAttribute(_ value: String) -> String {
+    escapeHTML(value).replacingOccurrences(of: "\"", with: "&quot;")
 }
 
 struct Verse: Equatable {
@@ -39,13 +43,14 @@ struct Verse: Equatable {
 
     var html: String {
         let body = bodyHTML
+        let label = escapeAttribute(parts.reading)
         let footer: String
         if let publication {
             let author = publication.author
             footer = """
             <footer class="publication">
-              <button type="button" aria-pressed="false" aria-labelledby="like-\(publication.id) poem-\(publication.id)"
-                      id="like-\(publication.id)" data-id="\(publication.id)" data-count="\(publication.likes)">
+              <button type="button" aria-pressed="false" aria-label="いいね \(publication.likes)件"
+                      data-id="\(publication.id)" data-count="\(publication.likes)">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
                   <path d="M8 14C6 12 1 9 1 5.5A3.8 3.8 0 0 1 8 3.5A3.8 3.8 0 0 1 15 5.5C15 9 10 12 8 14Z"/>
                 </svg>
@@ -55,12 +60,12 @@ struct Verse: Equatable {
             </footer>
             """
             return """
-            <article><div><span role="button" tabindex="0" id="poem-\(publication.id)" data-poem="\(publication.id)">\(body)</span></div>\(footer)</article>
+            <article><div><span role="button" tabindex="0" aria-label="\(label)" id="poem-\(publication.id)" data-poem="\(publication.id)">\(body)</span></div>\(footer)</article>
             """
         } else if isCurrent {
             let flower = "M0 -7 3 -4 1.4 -1.5 4 -3 6 0 4 2 1.4 1 1.4 4H-1.4V1L-4 2 -6 0 -4 -3 -1.4 -1.5 -3 -4Z"
             footer = """
-            <footer aria-label="採用中の案">
+            <footer aria-hidden="true">
               <svg width="22" height="19" viewBox="0 0 48 42" fill="currentColor" opacity=".8">
                 <path d="\(flower)" transform="translate(4 16) rotate(-32) scale(.64)"/>
                 <path d="\(flower)" transform="translate(13 11) rotate(-14) scale(.72)"/>
@@ -80,10 +85,13 @@ struct Verse: Equatable {
         }
         if let itemID {
             return """
-            <article data-item="\(itemID)" role="button" tabindex="0"><div>\(body)</div>\(footer)</article>
+            <article data-item="\(itemID)" role="button" tabindex="0"
+                     aria-label="\(isCurrent ? "採用中の案、" : "")\(label)"><div>\(body)</div>\(footer)</article>
             """
         }
-        return "<article><div>\(body)</div>\(footer)</article>"
+        return """
+        <article><div role="text" aria-label="\(label)">\(body)</div></article>
+        """
     }
 }
 
@@ -438,11 +446,11 @@ struct Paper: UIViewRepresentable {
         <html lang="ja" dir="rtl">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
-        :root { color-scheme:light dark; -webkit-text-size-adjust:100% }
+        :root { color-scheme:light dark; font:-apple-system-body; -webkit-text-size-adjust:100% }
         body {
           margin:0; display:flex; width:max-content; min-width:100%;
           justify-content:center; align-items:flex-start; box-sizing:border-box; padding:27px 13.5px calc(23px + \(ControlLayout.barHeight)px) 45px;
-          font:\(Typography.textSize)px "Hiragino Mincho ProN",serif; color:#191919;
+          font:calc(1rem * \(Typography.textSize) / 17) "Hiragino Mincho ProN",serif; color:#191919;
         }
         @media (prefers-color-scheme: dark) { body { color:#efefed } }
         body:has(h1) { justify-content:flex-start }
@@ -464,26 +472,26 @@ struct Paper: UIViewRepresentable {
         header h1 { --signature:calc(var(--author-name-height) + var(--gap)); margin:0 }
         header .author-name {
           direction:ltr; writing-mode:vertical-rl; white-space:pre;
-          font-size:17px; letter-spacing:.1em; line-height:1.7;
+          font-size:1rem; letter-spacing:.1em; line-height:1.7;
         }
         h1 button { all:unset; cursor:pointer; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
-        h1 button:focus-visible { outline:1px solid currentColor }
+        button:focus-visible, [role=button]:focus-visible { outline:2px solid currentColor; outline-offset:2px }
         body > h1.book { margin-right:24px }
         header:has(.book) { margin:16px 30px 0 0; --gap:56px }
         header .book + .author-name { font-size:19px }
         section { display:flex; align-items:flex-start; flex:none; margin-right:96px }
-        section h1 { line-height:63px }
+        section h1 { line-height:max(63px, 2em) }
         .prose {
           direction:ltr; writing-mode:vertical-rl; white-space:pre-wrap; line-break:strict;
           overflow-wrap:anywhere; height:calc(100svh - 92px - \(ControlLayout.barHeight)px);
-          margin-top:20px; font-size:17px; line-height:2; letter-spacing:.035em;
+          margin-top:20px; font-size:1rem; line-height:2; letter-spacing:.035em;
         }
         article {
           direction:ltr; display:flex; flex-direction:column;
-          align-items:center; flex:0 0 63px; min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
+          align-items:center; flex:0 0 max(63px, 2em); min-width:0; min-height:calc(100svh - 50px - \(ControlLayout.barHeight)px);
         }
         article > div {
-          writing-mode:vertical-rl; white-space:pre; line-height:63px;
+          writing-mode:vertical-rl; white-space:pre; line-height:max(63px, 2em);
           font-kerning:none; font-variant-east-asian:full-width;
         }
         article[data-item] { -webkit-tap-highlight-color:transparent }
@@ -510,13 +518,13 @@ struct Paper: UIViewRepresentable {
           -webkit-user-select:none; user-select:none;
           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
           width:46px; height:\(ControlLayout.target)px; padding:0; border:0; background:none;
-          font:12px/1 -apple-system,sans-serif; color:light-dark(#666b70, #b3b3b3); touch-action:manipulation;
+          font:clamp(12px, .71rem, 17px)/1 -apple-system,sans-serif; color:light-dark(#666b70, #b3b3b3); touch-action:manipulation;
         }
         button svg { fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round }
         [data-poem]:active, h1 button:active,
         article[data-item]:has(> div:active, > footer:active),
         .publication button:active { opacity:\(ControlLayout.pressedOpacity) }
-        button[aria-pressed="true"] { color:#d45972 }
+        button[aria-pressed="true"] { color:light-dark(#b03755, #ff95aa) }
         button[aria-pressed="true"] svg { fill:currentColor }
         </style>
         <body class="\(mode)">
@@ -550,6 +558,13 @@ struct Paper: UIViewRepresentable {
         \(previewCursor == nil ? "" : Self.previewScript)
         // iOSのWebKitでタッチによる :active を有効にする。
         document.addEventListener('touchstart', () => {}, {passive:true});
+        // role=button の一首も通常のボタンと同じ経路で開く。
+        document.addEventListener('keydown', event => {
+            if (!event.target.matches('[role=button]') || event.altKey || event.ctrlKey || event.metaKey) return;
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            if (!event.repeat) event.target.click();
+        });
         let tapped;
         window.addEventListener('scroll', () => tapped = null);
         document.addEventListener('click', event => {
@@ -612,6 +627,10 @@ struct Paper: UIViewRepresentable {
         const section = document.getElementById(id);
         const x = section ? window.scrollX + section.getBoundingClientRect().right - window.innerWidth + 24 : 0;
         window.scrollTo(x, 0);
+        const target = section?.firstElementChild ?? document.querySelector('h1');
+        const focus = target.querySelector('button') ?? target;
+        if (focus === target) focus.tabIndex = -1;
+        focus.focus({preventScroll: true});
         // 終端付近で先頭を右端に寄せきれない場合も、選んだ項目を記憶する。
         if (section) remember(section);
     }

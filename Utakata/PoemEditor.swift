@@ -35,6 +35,7 @@ struct PoemEditor: View {
 
     var body: some View {
         editor
+            .accessibilityAction(.escape, close)
             .confirmationModal("変更を破棄しますか？", isPresented: $confirmingDiscard,
                                confirm: "破棄する", role: .destructive, action: { dismiss() }) {
                 if resumeAfterDiscard { input.view.becomeFirstResponder() }
@@ -49,9 +50,11 @@ struct PoemEditor: View {
                     .padding(.horizontal, 19)
                     .padding(.vertical, 17)
                     .allowsHitTesting(pending == nil)
+                    .accessibilityHidden(pending != nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .background {
                         Color.clear.contentShape(Rectangle()).onTapGesture(perform: tapManuscriptSpace)
+                            .accessibilityHidden(true)
                     }
                 Divider().padding(.vertical, 24)
                 paper.frame(width: 82)
@@ -66,7 +69,10 @@ struct PoemEditor: View {
         return Paper(verses: [Verse(parts: preview)], liked: .constant([]),
                      onReading: { _ in }, previewCursor: cursor,
                      onPreviewInteraction: dismissKeyboard)
-            .accessibilityHint("タップしてキーボードを閉じる")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("プレビュー")
+            .accessibilityValue(preview.reading)
+            .accessibilityAction(named: "キーボードを閉じる", dismissKeyboard)
     }
 
     private func tapManuscriptSpace() {
@@ -87,19 +93,22 @@ struct PoemEditor: View {
         input.view.resignFirstResponder()
     }
 
+    private func close() {
+        if pending != nil { finishNotation(apply: false) }
+        else if input.parts == original { dismiss() }
+        else {
+            selectionHint = nil
+            resumeAfterDiscard = input.view.isFirstResponder
+            input.view.resignFirstResponder()
+            confirmingDiscard = true
+        }
+    }
+
     private var controls: some View {
         HStack(spacing: 0) {
-            Button {
-                if pending != nil { finishNotation(apply: false) }
-                else if input.parts == original { dismiss() }
-                else {
-                    selectionHint = nil
-                    resumeAfterDiscard = input.view.isFirstResponder
-                    input.view.resignFirstResponder()
-                    confirmingDiscard = true
-                }
-            } label: { BarIcon.close }
-            .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
+            Button(action: close) { BarIcon.close }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(pending.map { $0.kind.rawValue + "の編集を取り消す" } ?? "閉じる")
             Spacer(minLength: 4)
             if let pending {
                 Text((input.view.text as NSString).substring(with: pending.range))

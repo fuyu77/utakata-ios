@@ -48,7 +48,7 @@ struct PoemRevision: View {
             .actionBar(title: "推敲")
         }
         .accessibilityAction(.escape) { dismiss() }
-        .actionModal(selectedDraftText, isPresented: showingMenu, cancel: { showingMenu = false }) {
+        .actionModal(selectedDraftText, reading: selected?.body.reading, isPresented: showingMenu, cancel: { showingMenu = false }) {
             if let selected {
                 VStack(spacing: 0) {
                     Button("編集する") {
@@ -68,10 +68,13 @@ struct PoemRevision: View {
                         confirmingDeletion = true
                     }
                     .disabled(selected.id == poem.current.id)
+                    Divider()
+                    Button("キャンセル", role: .cancel) { showingMenu = false }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
-        .confirmationModal(selectedDraftText, isPresented: $confirmingDeletion,
+        .confirmationModal(selectedDraftText, reading: selected?.body.reading, isPresented: $confirmingDeletion,
                            confirm: "削除する", role: .destructive) {
             guard let selected else { return }
             poem.deleteDraft(selected.id)

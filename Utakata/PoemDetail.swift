@@ -19,7 +19,7 @@ struct PoemDetail: View {
                         HorizontalPoem(parts: poem.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .accessibilityLabel(poem.body.map(\.text).joined())
+                    .accessibilityLabel(poem.body.reading)
                     .accessibilityHint("本文を編集")
 
                     DateTimeField(label: "作成日時", date: poem.createdAt) { editingDate = true }

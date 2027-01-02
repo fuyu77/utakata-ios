@@ -5,7 +5,10 @@ enum Typography {
     static let textSize: CGFloat = 18
     static let bookTitleSize: CGFloat = 32
     static let sequenceTitleSize: CGFloat = 23
-    static let manuscript = UIFont(name: mincho, size: textSize) ?? .systemFont(ofSize: textSize)
+    static var manuscript: UIFont {
+        let font = UIFont(name: mincho, size: textSize) ?? .systemFont(ofSize: textSize)
+        return UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+    }
     static let question = Font.custom(mincho, size: 18)
     static let action = Font.custom(mincho, size: 16)
     static let secondaryAction = Font.custom(mincho, size: 15)
@@ -18,6 +21,11 @@ enum Ink {
     static let primary = Color(uiColor: .label)
     static let secondary = Color(uiColor: UIColor { traits in
         UIColor(white: traits.userInterfaceStyle == .dark ? 0.7 : 0.37, alpha: 1)
+    })
+    static let liked = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 1, green: 0.58, blue: 0.67, alpha: 1)
+            : UIColor(red: 0.69, green: 0.22, blue: 0.33, alpha: 1)
     })
     static let warning = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
@@ -44,6 +52,7 @@ struct BarTitle: View {
         Text(title)
             .font(Typography.action)
             .tracking(2)
+            .accessibilityAddTraits(.isHeader)
             .lineLimit(1)
             .allowsHitTesting(false)
     }

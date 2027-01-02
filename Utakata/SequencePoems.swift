@@ -7,7 +7,7 @@ struct SequencePoems: View {
 
     var body: some View {
         let ordered = Binding(get: { poems }, set: { ids = $0.map(\.id) })
-        OrderedRows(items: ordered, scroll: scroll, label: { $0.body.map(\.text).joined() }) { poem in
+        OrderedRows(items: ordered, scroll: scroll, label: { $0.body.reading }) { poem in
             Button {
                 scroll.dismissKeyboard()
                 ids.removeAll { $0 == poem.id }
@@ -16,7 +16,7 @@ struct SequencePoems: View {
             }
             .buttonStyle(ActionStyle())
             .accessibilityLabel("連作から外す")
-            .accessibilityValue(poem.body.map(\.text).joined())
+            .accessibilityValue(poem.body.reading)
 
             HorizontalPoem(parts: poem.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
