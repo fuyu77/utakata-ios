@@ -20,7 +20,7 @@ struct PoemDetail: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .accessibilityLabel(poem.body.map(\.text).joined())
-                    .accessibilityHint("本文を編集")
+                    .accessibilityHint("短歌を編集")
 
                     DateTimeField(label: "作成日時", date: poem.createdAt) { editingDate = true }
 

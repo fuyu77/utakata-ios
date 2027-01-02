@@ -184,7 +184,7 @@ struct PoemEditor: View {
     private func finishNotation(apply: Bool, submittedFromKeyboard: Bool = false) {
         guard let pending else { return }
         let notation = change
-        // ルビ欄を外す前に本文へ入力を引き継ぎ、キーボードを閉じずに書き続ける。
+        // ルビ欄を外す前に短歌の入力欄にフォーカスを戻し、キーボードを閉じずに書き続ける。
         if rubyFocused || submittedFromKeyboard { input.view.becomeFirstResponder() }
         input.pending = nil
         if apply, let change = notation { input.apply(change, in: pending.range) }

@@ -25,7 +25,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         case clear
     }
 
-    // 変換中の文字など、デリゲートの変更判定を通らない入力も本文に反映させない。
+    // 変換中の文字など、デリゲートの変更判定を通らない入力も短歌に反映させない。
     private final class TextView: UITextView {
         var locked = false
 
@@ -72,7 +72,7 @@ final class PoemInput: NSObject, UITextViewDelegate {
         view.backgroundColor = .clear
         view.returnKeyType = .done
         view.keyboardDismissMode = .interactive
-        view.accessibilityLabel = "短歌の本文"
+        view.accessibilityLabel = "短歌"
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         for part in parts {
             let start = storage.length
@@ -272,7 +272,7 @@ struct PoemTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView { input.view }
     func updateUIView(_ uiView: UITextView, context: Context) {}
 
-    // 本文とその下の余白を分け、長い歌は入力欄の中でスクロールする。
+    // 入力欄とその下の余白を分け、長い歌は入力欄の中でスクロールする。
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         guard let width = proposal.width else { return nil }
         let textHeight = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
