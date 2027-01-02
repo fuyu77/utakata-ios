@@ -56,15 +56,15 @@ struct BookSection: Identifiable {
     }
 }
 
-extension PersonalWorks {
-    func sections(for book: Book) -> [BookSection] {
+extension BookSection {
+    static func sections(for book: Book, in works: PersonalWorks) -> [BookSection] {
         book.entries.compactMap { entry in
             switch entry {
             case .prose(let prose):
                 return BookSection(id: prose.id, content: .prose(prose))
             case .sequence(let id):
-                guard let sequence = sequence(id) else { return nil }
-                let verses = poems(in: sequence).map { Verse(parts: $0.body, itemID: $0.id) }
+                guard let sequence = works.sequence(id) else { return nil }
+                let verses = works.poems(in: sequence).map { Verse(parts: $0.body, itemID: $0.id) }
                 return BookSection(id: id, content: .sequence(title: sequence.title, verses: verses, canOpen: true))
             }
         }

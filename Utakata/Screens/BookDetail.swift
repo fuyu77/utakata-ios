@@ -23,12 +23,12 @@ struct BookDetail: View {
     }
 
     var body: some View {
-        if let book = works.books.first(where: { $0.id == id }) {
-            let sections = works.sections(for: book)
+        if let book = works.book(id) {
+            let sections = BookSection.sections(for: book, in: works)
             let contents: (() -> Void)? = book.entries.isEmpty ? nil : { navigation.openContents() }
             ZStack(alignment: .bottom) {
                 let edit = { editing = true }
-                Paper(verses: [], liked: .constant([]), onReading: { minimized = $0 },
+                Paper(verses: [], onReading: { minimized = $0 },
                       title: .init(text: book.title, edit: edit, isBook: true),
                       start: start, bookHTML: sections.map(\.html).joined(), navigation: navigation,
                       onOpenSequence: { history.open(.sequence($0)) },
@@ -44,9 +44,7 @@ struct BookDetail: View {
             .bookContents(title: book.title, sections: sections, navigation: navigation)
             .fullScreenCover(isPresented: $editing) {
                 BookEditor(original: book) { updated in
-                    if let index = works.books.firstIndex(where: { $0.id == id }) {
-                        works.books[index] = updated
-                    }
+                    works.updateBook(updated)
                     editing = false
                 }
             }

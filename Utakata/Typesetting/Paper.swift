@@ -89,7 +89,8 @@ struct Verse: Equatable {
 
 struct Paper: UIViewRepresentable {
     let verses: [Verse]
-    @Binding var liked: Set<Int>
+    var liked: Set<Int> = []
+    var onLike: ((Int) -> Void)?
     let onReading: (Bool) -> Void
 
     struct Title {
@@ -351,9 +352,7 @@ struct Paper: UIViewRepresentable {
         context.coordinator.onOpenPoem = onOpenPoem
         context.coordinator.onOpenItem = onOpenItem
         context.coordinator.onReading = onReading
-        context.coordinator.onLike = { id in
-            if !liked.insert(id).inserted { liked.remove(id) }
-        }
+        context.coordinator.onLike = onLike
         let likesChanged = context.coordinator.liked != liked
         context.coordinator.liked = liked
         context.coordinator.title = title

@@ -1,10 +1,10 @@
 # 画面設計の判断基準
 
-短歌を読むときは歌に集中でき、書くときは次の操作が分かるようにする。書体・色・寸法・操作の共通定義は [Design.swift](Utakata/Design.swift) にある。
+短歌を読むときは歌に集中でき、書くときは次の操作が分かるようにする。書体・色・寸法・操作の共通定義は [Design.swift](Utakata/Components/Design.swift) にある。
 
 ## 書体・組版
 
-明朝体を基本とする。鑑賞・通読の紙面は縦組み（[Paper](Utakata/Paper.swift)）とし、横書きで短歌を確認する場合もルビを保つ（[HorizontalPoem](Utakata/HorizontalPoem.swift)）。作歌中の入力は文字の選択や修正がしやすい横組みにする（[PoemTextView](Utakata/PoemInput.swift)）。推敲中も通常表示と同じ組版を保つ。
+明朝体を基本とする。鑑賞・通読の紙面は縦組み（[Paper](Utakata/Typesetting/Paper.swift)）とし、横書きで短歌を確認する場合もルビを保つ（[HorizontalPoem](Utakata/Typesetting/HorizontalPoem.swift)）。作歌中の入力は文字の選択や修正がしやすい横組みにする（[PoemTextView](Utakata/Components/PoemInput.swift)）。推敲中も通常表示と同じ組版を保つ。
 
 作品の階層やまとまりは文字サイズと余白で示し、まとまりの境には内部より広い余白を取る。通読する紙面の終端には、作品の長さによらず読了の余韻を残す余白を確保する。散文は短歌より行送りを詰め、字下げ・改行・空行を保つ。
 
@@ -17,14 +17,14 @@
 本文と通常の操作は墨色（`Ink.primary`）、補足や未選択タブは薄い墨色（`Ink.secondary`）で表現する。
 
 - 形で操作が分かるアイコンは簡潔に示す（`ActionStyle()`）。
-- 保存・確定など、その場の主要な文字ボタンは強い輪郭で囲み、見つけやすくする（`ActionStyle(.emphasized)`・[GlassCapsule](Utakata/GlassCapsule.swift)）。
+- 保存・確定など、その場の主要な文字ボタンは強い輪郭で囲み、見つけやすくする（`ActionStyle(.emphasized)`・[GlassCapsule](Utakata/Components/GlassCapsule.swift)）。
 - 補助的な文字ボタンには囲みを付けず、押せることが伝わる細く淡い下線を添える（`ActionStyle(.secondary)`）。表示された値をタップして編集する場合も下線で操作対象を示す（`secondaryActionLabel()`）。色以外での区別やボタンの形を求める設定では下線を強める。
 - ボタン・タブ・メニューは押すと薄く、無効時はさらに薄くする。
 - 小さなアイコンや文字を正確に狙わずに済むよう、メニューは行全体、タブや確認の選択肢は区画全体を押せるようにする。
 
 ## ナビゲーション
 
-メニューは項目自体が主役となるよう文字を大きめにし、字数に応じて字間を調整する（[MainMenu](Utakata/MainMenu.swift)）。タブは限られた幅で選択肢を見渡せるよう文字を小さめにし（[BarTabs](Utakata/BarTabs.swift)）、選択中の位置を細い輪郭で示す（[GlassCapsule](Utakata/GlassCapsule.swift)）。
+メニューは項目自体が主役となるよう文字を大きめにし、字数に応じて字間を調整する（[MainMenu](Utakata/Navigation/MainMenu.swift)）。タブは限られた幅で選択肢を見渡せるよう文字を小さめにし（[BarTabs](Utakata/Components/BarTabs.swift)）、選択中の位置を細い輪郭で示す（[GlassCapsule](Utakata/Components/GlassCapsule.swift)）。
 
 操作バーは紙面の余白や奥行きを残す一枚のガラスとする（`barSurface()`）。画面を行き来しても同じ位置で操作できるよう、バーの高さ、左右の余白、同じ操作グループ内のボタン間隔を揃える（`ControlLayout`）。
 
@@ -34,19 +34,19 @@
 
 作品の一覧・作成・編集・選択画面は作品種別に「一覧」「作成」「編集」「選択」を付け、個別の作品表示には作品種別をそのまま用いる。文芸上の自然な作業名がある場合はそれを用いる。
 
-新しい作品を作る操作には＋、個別の作品を編集する操作には鉛筆を用い、いずれも下部バーの右端に置く。画面を閉じる操作は左側に置き、作品に対する操作は右側にまとめる。操作を追加しても、頻繁に使う操作の位置を保つ（[MainBar・WorkDetailBar](Utakata/BottomBar.swift)）。
+新しい作品を作る操作には＋、個別の作品を編集する操作には鉛筆を用い、いずれも下部バーの右端に置く。画面を閉じる操作は左側に置き、作品に対する操作は右側にまとめる。操作を追加しても、頻繁に使う操作の位置を保つ（[MainBar・WorkDetailBar](Utakata/Components/BottomBar.swift)）。
 
 ## 入力・編集
 
-項目名を伴うテキスト入力では、項目名を入力後も小さく上に残し、下線で入力範囲を示す。入力値は一行に保ち、長いテキストは折り返して表示する。改行キーは入力の完了に使い、行数が変わっても最終行と下線の間隔を保つ（[LabeledTextField](Utakata/LabeledTextField.swift)）。
+項目名を伴うテキスト入力では、項目名を入力後も小さく上に残し、下線で入力範囲を示す。入力値は一行に保ち、長いテキストは折り返して表示する。改行キーは入力の完了に使い、行数が変わっても最終行と下線の間隔を保つ（[LabeledTextField](Utakata/Components/LabeledTextField.swift)）。
 
-日時は日付と時刻を一つのシートで確認・編集できるようにする（[DateTimeEditor](Utakata/DateTimeEditor.swift)）。
+日時は日付と時刻を一つのシートで確認・編集できるようにする（[DateTimeEditor](Utakata/Components/DateTimeEditor.swift)）。
 
 作品の作成・編集を確定する操作は「保存」、編集中の作品に要素を加える操作は「追加」、部分的な編集を終えて元の編集画面に戻る操作は「完了」とする。
 
 ## 確認・削除
 
-確認や操作の選択は画面全体に適用するモーダルで行う。操作の起点やキーボードの位置に左右されないよう、対象や確認内容を中央に置き、背後の操作を止める（[confirmationModal()・actionModal()](Utakata/ConfirmationModal.swift)）。
+確認や操作の選択は画面全体に適用するモーダルで行う。操作の起点やキーボードの位置に左右されないよう、対象や確認内容を中央に置き、背後の操作を止める（[confirmationModal()・actionModal()](Utakata/Components/ConfirmationModal.swift)）。
 
 確認の問いを主にし、操作の影響などの補足はその下に小さく、薄い墨色で添える。問いと補足の間は、選択肢との間より狭くしてひとまとまりに見せる。選択肢は一枚の面を等分し、確認では左に「キャンセル」、右に決定を置く。キャンセルした場合は確認前の作業をそのまま再開できるようにする。
 

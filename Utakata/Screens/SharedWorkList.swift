@@ -22,7 +22,7 @@ struct SharedWorkList<Content, Detail: View>: View {
                         HStack(spacing: 12) {
                             AuthorLabel(author: work.publication.author)
                             Spacer(minLength: 0)
-                            LikeCount(count: work.publication.likeCount(liked: sharing[likes: type].contains(work.id)))
+                            LikeCount(count: sharing.likeCount(for: work.publication, in: type))
                                 .fixedSize()
                         }
                         .foregroundStyle(Ink.secondary)

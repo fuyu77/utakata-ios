@@ -13,7 +13,7 @@ struct SequenceEditor: View {
                    empty: PoemSequence(title: ""),
                    discardMessage: createdPoem ? "作成した短歌は削除されません。" : nil,
                    save: save) { $draft, scroll in
-            let candidates = works.newestPoemsFirst.filter { !draft.poemIDs.contains($0.id) }
+            let candidates = works.newestPoemsFirst.filter { !draft.containsPoem($0.id) }
             HStack(spacing: ControlLayout.barActionSpacing) {
                 Button("短歌を選ぶ") {
                     scroll.dismissKeyboard()
@@ -27,17 +27,18 @@ struct SequenceEditor: View {
             }
             .buttonStyle(ActionStyle(.emphasized))
 
-            SequencePoems(poems: works.poems(in: draft), ids: $draft.poemIDs, scroll: scroll)
+            SequencePoems(poems: works.poems(in: draft), draft: $draft, scroll: scroll)
             .fullScreenCover(isPresented: $composing) {
                 PoemEditor { body in
-                    draft.poemIDs.append(works.createPoem(body))
+                    let id = works.createPoem(body)
+                    draft.addPoem(id)
                     createdPoem = true
                 }
             }
             .fullScreenCover(isPresented: $choosing) {
                 OrderedPicker(title: WorkType.poem.selectTitle, label: { $0.body.map(\.text).joined() },
                               row: { HorizontalPoem(parts: $0.body) }, candidates: candidates) { ids in
-                    draft.poemIDs.append(contentsOf: ids)
+                    for id in ids { draft.addPoem(id) }
                     choosing = false
                 }
             }

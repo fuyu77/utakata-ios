@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct OrderedRows<Item: Identifiable, Row: View>: View where Item.ID: Sendable {
-    @Binding var items: [Item]
+    let items: [Item]
+    let onMove: (Item.ID, Int) -> Void
     let scroll: EditorScroll
     let label: (Item) -> String
     @ViewBuilder let row: (Item) -> Row
@@ -113,7 +114,7 @@ struct OrderedRows<Item: Identifiable, Row: View>: View where Item.ID: Sendable 
         guard distance != 0, let index = items.firstIndex(where: { $0.id == id }),
               items.indices.contains(index + distance) else { return }
         scroll.dismissKeyboard()
-        items.move(fromOffsets: [index], toOffset: index + distance + (distance > 0 ? 1 : 0))
+        onMove(id, distance)
         scroll.position.scrollTo(id: id)
     }
 

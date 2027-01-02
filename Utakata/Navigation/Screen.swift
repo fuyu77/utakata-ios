@@ -1,14 +1,8 @@
-enum WorkType: String, CaseIterable {
-    case poem = "短歌", sequence = "連作", book = "歌集"
-
+extension WorkType {
     var listTitle: String { rawValue + "一覧" }
     var createTitle: String { rawValue + "作成" }
     var editTitle: String { rawValue + "編集" }
     var selectTitle: String { rawValue + "選択" }
-}
-
-enum Feed: String, CaseIterable {
-    case featured = "おすすめ", recent = "新着", following = "フォロー中"
 }
 
 enum Screen: Hashable {

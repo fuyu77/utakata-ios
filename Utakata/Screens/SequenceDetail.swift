@@ -12,7 +12,7 @@ struct SequenceDetail: View {
 
     private func deletionMessage(_ sequence: PoemSequence) -> String? {
         var messages: [String] = []
-        if works.books.contains(where: { $0.entries.contains(.sequence(id)) }) {
+        if works.isIncludedInBook(id) {
             messages.append("収録先の歌集からも外れます。")
         }
         if !sequence.poemIDs.isEmpty { messages.append("短歌は削除されません。") }
@@ -37,9 +37,7 @@ struct SequenceDetail: View {
                                confirm: "削除する", role: .destructive, action: delete)
             .fullScreenCover(isPresented: $editing) {
                 SequenceEditor(original: sequence) { updated in
-                    if let index = works.sequences.firstIndex(where: { $0.id == id }) {
-                        works.sequences[index] = updated
-                    }
+                    works.updateSequence(updated)
                     editing = false
                 }
             }

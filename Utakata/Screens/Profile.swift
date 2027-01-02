@@ -78,7 +78,7 @@ private struct FollowRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let following = sharing.following.contains(user.id)
+        let following = sharing.isFollowing(user.id)
         let followers = user.otherFollowers + (following ? 1 : 0)
         let counts = Group {
             Text("フォロー \(user.followingCount)")
@@ -103,8 +103,7 @@ private struct FollowRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if user.id != sharing.viewerID {
                 Button {
-                    if following { sharing.following.remove(user.id) }
-                    else { sharing.following.insert(user.id) }
+                    sharing.toggleFollow(user.id)
                 } label: {
                     ZStack {
                         Text("フォロー中").hidden()
@@ -184,16 +183,12 @@ private struct ProfileScreen<Content: View>: View {
 
 private struct AuthorPoems: View {
     let poems: [PublishedPoem]
-    @Environment(Sharing.self) private var sharing
     @State private var opened: PublishedPoem?
     @State private var minimized = false
 
     var body: some View {
-        @Bindable var sharing = sharing
         ProfileScreen(title: WorkType.poem.listTitle, compact: $minimized) {
-            let verses = poems.map { Verse(parts: $0.parts, publication: $0.publication, showsAuthor: false) }
-            Paper(verses: verses, liked: $sharing[likes: .poem], onReading: { minimized = $0 },
-                  onOpenPoem: { id in opened = poems.first { $0.id == id } })
+            SharedPoemPaper(poems: poems, onReading: { minimized = $0 }, onOpenPoem: { opened = $0 })
         }
         .fullScreenCover(item: $opened) { SharedPoemDetail(poem: $0, showsAuthor: false) }
     }
@@ -212,7 +207,7 @@ private struct AuthorWorks<Content, Detail: View>: View {
             WorkRows(works: works, open: { opened = $0 }) { work in
                 HStack(spacing: 12) {
                     WorkTitle(title: work.title)
-                    LikeCount(count: work.publication.likeCount(liked: sharing[likes: type].contains(work.id)))
+                    LikeCount(count: sharing.likeCount(for: work.publication, in: type))
                         .foregroundStyle(Ink.secondary)
                         .fixedSize()
                 }

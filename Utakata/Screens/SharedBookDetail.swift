@@ -21,7 +21,7 @@ struct SharedBookDetail: View {
         let sections = book.content.map(\.section)
         SharedDetail(type: .book, publication: book.publication, showsAuthor: showsAuthor,
                      contents: navigation.openContents) { reading in
-            Paper(verses: [], liked: .constant([]), onReading: reading,
+            Paper(verses: [], onReading: reading,
                   title: .init(text: book.title, isBook: true, authorName: book.publication.author.name),
                   bookHTML: sections.map(\.html).joined(), navigation: navigation)
         }

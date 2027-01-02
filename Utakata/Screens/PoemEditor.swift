@@ -63,7 +63,7 @@ struct PoemEditor: View {
 
     private var paper: some View {
         let cursor = pending.map { NSMaxRange($0.range) } ?? input.cursor
-        return Paper(verses: [Verse(parts: preview)], liked: .constant([]),
+        return Paper(verses: [Verse(parts: preview)],
                      onReading: { _ in }, previewCursor: cursor,
                      onPreviewInteraction: dismissKeyboard)
             .accessibilityHint("タップしてキーボードを閉じる")

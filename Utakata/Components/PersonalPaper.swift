@@ -14,7 +14,7 @@ struct PersonalPaper: View {
 
     var body: some View {
         Paper(verses: poems.map { Verse(parts: $0.body, itemID: $0.id) },
-              liked: .constant([]), onReading: onReading, title: title, start: start,
+              onReading: onReading, title: title, start: start,
               selectedPoemID: selectedPoemID,
               onOpenItem: { history.open(.poem($0)) })
     }

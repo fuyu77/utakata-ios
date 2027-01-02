@@ -32,7 +32,7 @@ struct PoemRevision: View {
     }
 
     var body: some View {
-        Paper(verses: verses, liked: .constant([]), onReading: { _ in }, onOpenItem: { id in
+        Paper(verses: verses, onReading: { _ in }, onOpenItem: { id in
             selected = poem.drafts.first { $0.id == id }
             showingMenu = selected != nil
         })

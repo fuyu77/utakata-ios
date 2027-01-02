@@ -1,43 +1,15 @@
 import SwiftUI
 
-struct LikeCount: View {
-    let count: Int
-    var selected: Bool?
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: selected == false ? "heart" : "heart.fill")
-                .frame(width: 17)
-                .opacity(selected == nil ? 0.72 : 1)
-            // いいね後の桁数を確保し、ハートとバー中央の表示幅を保つ。
-            ZStack(alignment: .leading) {
-                if let selected {
-                    Text(verbatim: String(selected ? count : count + 1)).hidden()
-                }
-                Text(verbatim: String(count))
-            }
-            .monospacedDigit()
-        }
-        .contentTransition(.identity)
-        .font(.system(size: 14))
-        .lineLimit(1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("いいね")
-        .accessibilityValue("\(count)件")
-    }
-}
-
 private struct LikeButton: View {
     let type: WorkType
     let publication: Publication
     @Environment(Sharing.self) private var sharing
 
     var body: some View {
-        let selected = sharing[likes: type].contains(publication.id)
-        let count = publication.likeCount(liked: selected)
+        let selected = sharing.isLiked(publication.id, in: type)
+        let count = sharing.likeCount(for: publication, in: type)
         Button {
-            if selected { sharing[likes: type].remove(publication.id) }
-            else { sharing[likes: type].insert(publication.id) }
+            sharing.toggleLike(publication.id, in: type)
         } label: {
             LikeCount(count: count, selected: selected)
                 .foregroundStyle(selected ? Color(red: 0.83, green: 0.35, blue: 0.45) : Ink.primary)
@@ -117,7 +89,7 @@ struct SharedPoemDetail: View {
 
     var body: some View {
         SharedDetail(type: .poem, publication: poem.publication, showsAuthor: showsAuthor) { reading in
-            Paper(verses: [Verse(parts: poem.parts)], liked: .constant([]), onReading: reading, single: true)
+            Paper(verses: [Verse(parts: poem.parts)], onReading: reading, single: true)
         }
     }
 }
@@ -128,7 +100,7 @@ struct SharedSequenceDetail: View {
 
     var body: some View {
         SharedDetail(type: .sequence, publication: work.publication, showsAuthor: showsAuthor) { reading in
-            Paper(verses: work.content.poems.map { Verse(parts: $0) }, liked: .constant([]),
+            Paper(verses: work.content.poems.map { Verse(parts: $0) },
                   onReading: reading, title: .init(text: work.title, authorName: work.publication.author.name))
         }
     }

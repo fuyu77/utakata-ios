@@ -9,10 +9,17 @@ struct BookEditor: View {
     @State private var confirmingDeletion = false
     @State private var deleteProse: (() -> Void)?
 
+    private func label(for entry: BookEntry) -> String {
+        switch entry {
+        case .sequence(let id): works.sequence(id)?.title ?? ""
+        case .prose(let prose): prose.label
+        }
+    }
+
     var body: some View {
         WorkEditor(type: .book, label: "タイトル", original: original,
                    empty: Book(title: ""), save: save) { $draft, scroll in
-            let candidates = works.newestSequencesFirst.filter { !draft.entries.contains(.sequence($0.id)) }
+            let candidates = works.newestSequencesFirst.filter { !draft.containsSequence($0.id) }
             HStack(spacing: ControlLayout.barActionSpacing) {
                 Button("連作を選ぶ") {
                     scroll.dismissKeyboard()
@@ -26,28 +33,27 @@ struct BookEditor: View {
             }
             .buttonStyle(ActionStyle(.emphasized))
             .fullScreenCover(item: $writing) { prose in
-                let index = draft.entries.firstIndex { $0.id == prose.id }
-                ProseEditor(original: prose, isNew: index == nil) { updated in
-                    if let index { draft.entries[index] = .prose(updated) }
-                    else { draft.entries.append(.prose(updated)) }
+                ProseEditor(original: prose, isNew: !draft.containsProse(prose.id)) { updated in
+                    draft.saveProse(updated)
                     writing = nil
                 }
             }
             .fullScreenCover(isPresented: $choosing) {
                 OrderedPicker(title: WorkType.sequence.selectTitle, label: { "\($0.title)、\($0.poemIDs.count)首" },
                               row: { SequenceLabel(sequence: $0) }, candidates: candidates) { ids in
-                    draft.entries.append(contentsOf: ids.map(BookEntry.sequence))
+                    for id in ids { draft.addSequence(id) }
                     choosing = false
                 }
             }
 
-            OrderedRows(items: $draft.entries, scroll: scroll, label: works.label) { entry in
+            OrderedRows(items: draft.entries, onMove: { draft.moveEntry($0, by: $1) },
+                        scroll: scroll, label: label) { entry in
                 switch entry {
                 case .sequence(let id):
                     if let sequence = works.sequence(id) {
                         Button {
                             scroll.dismissKeyboard()
-                            draft.entries.removeAll { $0 == entry }
+                            draft.removeSequence(id)
                         } label: {
                             Image(systemName: "minus.circle").font(.system(size: 16, weight: .light))
                         }
@@ -59,7 +65,7 @@ struct BookEditor: View {
                 case .prose(let prose):
                     Button {
                         scroll.dismissKeyboard()
-                        deleteProse = { draft.entries.removeAll { $0.id == prose.id } }
+                        deleteProse = { draft.deleteProse(prose.id) }
                         confirmingDeletion = true
                     } label: { BarIcon.trash }
                     .buttonStyle(ActionStyle())
