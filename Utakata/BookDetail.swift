@@ -33,7 +33,7 @@ struct BookDetail: View {
                       start: start, bookHTML: sections.map(\.html).joined(), navigation: navigation,
                       onOpenSequence: { history.open(.sequence($0)) },
                       onOpenItem: { history.open(.poem($0)) })
-                WorkDetailBar(type: .collection, compact: $minimized,
+                WorkDetailBar(type: .book, compact: $minimized,
                               delete: { confirmingDeletion = true }, edit: edit, contents: contents)
             }
             .accessibilityAction(.escape) { history.close() }

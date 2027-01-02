@@ -1,5 +1,5 @@
 enum WorkType: String, CaseIterable {
-    case poem = "短歌", sequence = "連作", collection = "歌集"
+    case poem = "短歌", sequence = "連作", book = "歌集"
 
     var listTitle: String { rawValue + "一覧" }
     var createTitle: String { rawValue + "作成" }

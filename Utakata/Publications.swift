@@ -19,11 +19,11 @@ struct Publication: Equatable {
     func likeCount(liked: Bool) -> Int { likes + (liked ? 1 : 0) }
 }
 
-protocol Published {
+protocol PublishedItem {
     var publication: Publication { get }
 }
 
-struct PublishedPoem: Published, Identifiable {
+struct PublishedPoem: PublishedItem, Identifiable {
     let parts: [Poem.Part]
     var id: Int { publication.id }
     let publication: Publication
@@ -31,7 +31,7 @@ struct PublishedPoem: Published, Identifiable {
     var verse: Verse { Verse(parts: parts, publication: publication) }
 }
 
-struct PublishedWork<Content>: Published, Identifiable {
+struct PublishedWork<Content>: PublishedItem, Identifiable {
     var id: Int { publication.id }
     let publication: Publication
     let title: String
@@ -47,7 +47,7 @@ enum PublishedEntry {
     case prose(Prose)
 }
 
-struct Publications<Work: Published> {
+struct Publications<Work: PublishedItem> {
     let featured: [Work]
 
     let recent: [Work]

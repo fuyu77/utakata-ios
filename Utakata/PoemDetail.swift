@@ -50,17 +50,17 @@ struct PoemDetail: View {
             DateTimeEditor(label: "作成日時", date: poem.createdAt, action: "保存") { date in
                 var updated = poem
                 updated.createdAt = date
-                works.update(updated)
+                works.updatePoem(updated)
             }
         }
         .fullScreenCover(isPresented: $revising) {
-            PoemRevision(poem: poem, save: works.update)
+            PoemRevision(poem: poem, save: works.updatePoem)
         }
         .fullScreenCover(isPresented: $editing) {
             PoemEditor(parts: poem.body) { body in
                 var updated = poem
                 updated.body = body
-                works.update(updated)
+                works.updatePoem(updated)
             }
         }
     }
@@ -84,7 +84,7 @@ private struct PoemInclusions: View {
                         history.open(.sequence(sequence.id), at: .init(poemID: poemID))
                     }
                     ForEach(inclusion.books) { book in
-                        row(.collection, title: book.title) {
+                        row(.book, title: book.title) {
                             history.open(.book(book.id), at: .init(poemID: poemID, sequenceID: sequence.id))
                         }
                         .accessibilityLabel("歌集、\(book.title)、連作、\(sequence.title)に収録された短歌")

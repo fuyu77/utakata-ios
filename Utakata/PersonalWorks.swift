@@ -70,13 +70,13 @@ final class PersonalWorks {
     }
 
     @discardableResult
-    func create(_ body: [Poem.Part]) -> Poem.ID {
+    func createPoem(_ body: [Poem.Part]) -> Poem.ID {
         let poem = Poem(createdAt: .now, body: body)
         poems.append(poem)
         return poem.id
     }
 
-    func update(_ poem: Poem) {
+    func updatePoem(_ poem: Poem) {
         guard let index = poems.firstIndex(where: { $0.id == poem.id }) else { return }
         poems[index] = poem
     }
