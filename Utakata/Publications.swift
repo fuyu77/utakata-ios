@@ -4,6 +4,10 @@ struct User: Identifiable, Equatable {
     let id: Int
     let name: String
     let avatar: ImageResource
+    var bio = ""
+    var x: String?
+    let followingCount: Int
+    let otherFollowers: Int
 }
 
 struct Publication: Equatable {
@@ -62,6 +66,7 @@ struct Publications<Work: Published> {
     let poems: Publications<PublishedPoem>
     let sequences: Publications<PublishedWork<SequenceText>>
     let books: Publications<PublishedWork<[PublishedEntry]>>
+    let viewerID: User.ID
     var following: Set<User.ID>
     private var likes: [WorkType: Set<Int>] = [:]
 
@@ -71,10 +76,11 @@ struct Publications<Work: Published> {
     }
 
     init(poems: [PublishedPoem], sequences: [PublishedWork<SequenceText>],
-         books: [PublishedWork<[PublishedEntry]>], following: Set<User.ID>) {
+         books: [PublishedWork<[PublishedEntry]>], viewerID: User.ID, following: Set<User.ID>) {
         self.poems = Publications(featured: poems)
         self.sequences = Publications(featured: sequences)
         self.books = Publications(featured: books)
+        self.viewerID = viewerID
         self.following = following
     }
 

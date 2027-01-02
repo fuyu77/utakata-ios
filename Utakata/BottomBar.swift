@@ -73,6 +73,9 @@ struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
+    @State private var leadingWidth: CGFloat = 0
+    @State private var trailingWidth: CGFloat = 0
+
     private var isCompact: Bool { compact && !voiceOver }
 
     private var barAnimation: Animation? {
@@ -89,8 +92,10 @@ struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
     private var barContent: some View {
         HStack(spacing: 0) {
             leading()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leadingWidth = $0 }
             Spacer()
             expandedOnly(trailing())
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { trailingWidth = $0 }
         }
         .font(Typography.action)
         .buttonStyle(ActionStyle())
@@ -98,7 +103,7 @@ struct CollapsibleBar<Leading: View, Center: View, Trailing: View>: View {
         .frame(height: ControlLayout.barHeight)
         .overlay {
             expandedOnly(center())
-                .padding(.horizontal, ControlLayout.barInset + ControlLayout.barHeight)
+                .padding(.horizontal, ControlLayout.barInset + max(ControlLayout.barHeight, leadingWidth, trailingWidth))
         }
     }
 

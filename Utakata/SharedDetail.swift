@@ -43,9 +43,11 @@ struct LikeButton: View {
 struct SharedDetail<Content: View>: View {
     let type: WorkType
     let publication: Publication
+    var showsAuthor = false
     var contents: (() -> Void)?
     @ViewBuilder let paper: (@escaping (Bool) -> Void) -> Content
     @Environment(\.dismiss) private var dismiss
+    @State private var showingProfile = false
     @State private var minimized = false
 
     var body: some View {
@@ -55,7 +57,9 @@ struct SharedDetail<Content: View>: View {
                 Button { dismiss() } label: { BarIcon.close }
                     .accessibilityLabel("閉じる")
             } center: {
-                if let contents {
+                if showsAuthor {
+                    AuthorButton(author: publication.author) { showingProfile = true }
+                } else if let contents {
                     Button("目次", action: contents).buttonStyle(ActionStyle(.secondary))
                 } else {
                     BarTitle(title: type.rawValue)
@@ -64,6 +68,45 @@ struct SharedDetail<Content: View>: View {
                 LikeButton(type: type, publication: publication)
             }
         }
+        .fullScreenCover(isPresented: $showingProfile) { Profile(user: publication.author) }
         .accessibilityAction(.escape) { dismiss() }
+    }
+}
+
+private struct AuthorButton: View {
+    let author: User
+    let open: () -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var minimumNameWidth: CGFloat = 48
+
+    var body: some View {
+        GeometryReader { bounds in
+            Button(action: open) {
+                HStack(spacing: 8) {
+                    Image(author.avatar)
+                        .resizable()
+                        .frame(width: 22, height: 22)
+                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                    if bounds.size.width >= 30 + minimumNameWidth {
+                        Text(author.name)
+                            .lineLimit(1)
+                            .secondaryActionLabel()
+                    }
+                }
+            }
+            .buttonStyle(ActionStyle())
+            .accessibilityLabel("\(author.name)のプロフィール")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+struct SharedPoemDetail: View {
+    let poem: PublishedPoem
+    let fromProfile: Bool
+
+    var body: some View {
+        SharedDetail(type: .poem, publication: poem.publication, showsAuthor: !fromProfile) { reading in
+            Paper(verses: [Verse(parts: poem.parts)], liked: .constant([]), onReading: reading, single: true)
+        }
     }
 }

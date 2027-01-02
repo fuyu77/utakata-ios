@@ -12,16 +12,21 @@ struct SharedWorkList<Content, Detail: View>: View {
 
     var body: some View {
         FeedPages(selection: selection) { tab in
-            WorkRows(works: sharing.works(works, in: tab), open: { opened = $0 }) { work in
-                VStack(alignment: .leading, spacing: 10) {
-                    WorkTitle(title: work.title)
-                    HStack(spacing: 12) {
-                        AuthorLabel(author: work.publication.author)
-                        Spacer(minLength: 0)
-                        LikeCount(count: work.publication.likeCount(liked: sharing[likes: type].contains(work.id)))
-                            .fixedSize()
+            let items = sharing.works(works, in: tab)
+            if items.isEmpty {
+                Text("まだ\(type.rawValue)がありません").font(Typography.action).foregroundStyle(Ink.secondary)
+            } else {
+                WorkRows(works: items, openedID: tab == selection ? opened?.id : nil, open: { opened = $0 }) { work in
+                    VStack(alignment: .leading, spacing: 10) {
+                        WorkTitle(title: work.title)
+                        HStack(spacing: 12) {
+                            AuthorLabel(author: work.publication.author)
+                            Spacer(minLength: 0)
+                            LikeCount(count: work.publication.likeCount(liked: sharing[likes: type].contains(work.id)))
+                                .fixedSize()
+                        }
+                        .foregroundStyle(Ink.secondary)
                     }
-                    .foregroundStyle(Ink.secondary)
                 }
             }
         }
