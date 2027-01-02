@@ -31,7 +31,7 @@ struct BarTabs<Tab: Hashable>: View {
         // 拡大時はラベルを省略せず、選択中の項目から全候補を開く。
         if typeSize >= .xxxLarge {
             Menu {
-                Picker("表示する作品", selection: Binding(get: { selection }, set: select)) {
+                Picker("表示する作品", selection: Binding(get: { selection }, set: { select($0) })) {
                     ForEach(tabs, id: \.self) { tab in
                         Text(label(tab)).tag(tab)
                     }
