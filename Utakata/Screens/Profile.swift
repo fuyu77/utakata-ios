@@ -13,11 +13,6 @@ struct Profile: View {
                 VStack(alignment: .leading, spacing: 36) {
                     ProfileHeader(user: user)
                     VStack(spacing: 0) {
-                        if poems.isEmpty && sequences.isEmpty && books.isEmpty {
-                            Text("まだ作品がありません")
-                                .font(Typography.action)
-                                .foregroundStyle(Ink.secondary)
-                        }
                         WorkListLink(type: .poem, count: poems.count) {
                             AuthorPoems(poems: poems)
                         }
@@ -214,10 +209,4 @@ private struct AuthorWorks<Work: PublishedTitledWork, Detail: View>: View {
         }
         .fullScreenCover(item: $opened, content: detail)
     }
-}
-
-#Preview("公開作品がないとき") {
-    Profile(user: .mio)
-        .environment(SharedWorks(poems: .init(works: []), sequences: .init(works: []),
-                             books: .init(works: []), viewerID: User.tamaki.id, following: []))
 }

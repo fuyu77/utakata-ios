@@ -22,9 +22,3 @@ struct PersonalPoems: View {
         }
     }
 }
-
-#Preview("短歌がないとき") {
-    @Previewable @State var composing = false
-    PersonalPoems(composing: $composing) { _ in }
-        .environment(PersonalWorks(poems: []))
-}
