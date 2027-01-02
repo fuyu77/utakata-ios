@@ -27,11 +27,6 @@ struct MainView: View {
         selections[type] ?? .featured
     }
 
-    private var colorScheme: ColorScheme? {
-        if case .personal = screen { return nil }
-        return .light
-    }
-
     private var createAction: MainBar.CreateAction? {
         switch screen {
         case .personal(.poem):
@@ -117,7 +112,6 @@ struct MainView: View {
         .environment(history)
         .environment(works)
         .environment(sharing)
-        .preferredColorScheme(colorScheme)
         .fullScreenCover(isPresented: $showingMenu) {
             MainMenu(screen: $screen)
         }

@@ -36,11 +36,10 @@ struct MainMenu: View {
                 .accessibilityLabel("閉じる")
                 .padding(.horizontal, ControlLayout.barMargin + ControlLayout.barInset)
                 .frame(maxWidth: .infinity, minHeight: ControlLayout.barHeight, alignment: .leading)
-                .background(.white)
+                .background(Color(uiColor: .systemBackground))
         }
         .foregroundStyle(Ink.primary)
         .buttonStyle(ActionStyle())
-        .preferredColorScheme(.light)
         .accessibilityAction(.escape) { dismiss() }
     }
 
